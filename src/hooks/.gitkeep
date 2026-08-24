@@ -1,0 +1,3 @@
+// Placeholder — custom React hooks.
+// Hooks bridge components to data-fetching / client-side logic.
+// Example: useCart, useWishlist, useProductFilters.

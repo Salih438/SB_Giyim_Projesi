@@ -1,0 +1,3 @@
+// Placeholder — business-logic services.
+// Services depend on repository INTERFACES, never on Prisma or SDKs directly.
+// Example: ProductService, OrderService, CartService, PaymentService.

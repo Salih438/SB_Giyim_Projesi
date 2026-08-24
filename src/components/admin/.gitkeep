@@ -1,0 +1,2 @@
+// Placeholder — admin dashboard components (DataTable, StatsCard, etc.)
+// Only rendered inside /app/admin routes which are Clerk-protected.

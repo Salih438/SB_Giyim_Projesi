@@ -1,0 +1,3 @@
+// Placeholder — data-access repositories.
+// Each repository implements an interface and owns all Prisma calls for one domain.
+// Example: PrismaProductRepository, PrismaOrderRepository.

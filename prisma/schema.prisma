@@ -1,0 +1,65 @@
+// This is your Prisma schema file.
+// Learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  // Pooled connection via Supabase PgBouncer — used at runtime by the app.
+  // The ?pgbouncer=true param disables prepared statements (required for pooling).
+  url       = env("DATABASE_URL")
+  // Direct (non-pooled) connection — used ONLY by `prisma migrate` / `prisma db push`.
+  // Required because PgBouncer's transaction-mode pooling breaks DDL migrations.
+  directUrl = env("DIRECT_URL")
+}
+
+// ─── Auth / Users ─────────────────────────────────────────────────────────────
+// Authentication is handled by Supabase Auth.
+// We store a shadow record keyed by Supabase's auth.users.id (UUID) to allow
+// Prisma relations from other tables. Row Level Security (RLS) is enforced
+// at the database level on all user-owned tables.
+
+model User {
+  id        String   @id @default(cuid())
+  supabaseId String  @unique // References auth.users.id in Supabase
+  email     String   @unique
+  name      String?
+  role      UserRole @default(CUSTOMER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations — will be populated in later phases
+  // orders    Order[]
+  // reviews   Review[]
+
+  @@map("users")
+}
+
+enum UserRole {
+  CUSTOMER
+  ADMIN
+}
+
+// ─── Products ─────────────────────────────────────────────────────────────────
+
+model Product {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String?
+  price       Int      // stored in smallest currency unit (kuruş)
+  stock       Int      @default(0)
+  published   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations — will be expanded in product phase
+  // category    Category?  @relation(fields: [categoryId], references: [id])
+  // categoryId  String?
+  // images      ProductImage[]
+  // variants    ProductVariant[]
+
+  @@map("products")
+}

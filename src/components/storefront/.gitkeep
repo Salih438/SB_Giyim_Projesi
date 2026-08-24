@@ -1,0 +1,2 @@
+// Placeholder — customer-facing components (ProductCard, CartDrawer, etc.)
+// These compose UI primitives and may call hooks, but never call services directly.

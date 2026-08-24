@@ -1,0 +1,3 @@
+// Placeholder — pure utility functions.
+// No side effects, no external dependencies.
+// Example: formatCurrency, slugify, generateSKU, truncateText.

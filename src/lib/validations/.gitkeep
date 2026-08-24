@@ -1,0 +1,4 @@
+// Placeholder — Zod validation schemas.
+// Every external input (API body, form data, query params) must be validated here
+// before reaching the service layer.
+// Example: createProductSchema, checkoutSchema, updateUserSchema.
