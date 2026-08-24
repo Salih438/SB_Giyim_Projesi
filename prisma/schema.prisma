@@ -7,59 +7,235 @@ generator client {
 
 datasource db {
   provider  = "postgresql"
-  // Pooled connection via Supabase PgBouncer — used at runtime by the app.
-  // The ?pgbouncer=true param disables prepared statements (required for pooling).
+  // Pooled connection via Supabase PgBouncer — used by the app at runtime.
   url       = env("DATABASE_URL")
-  // Direct (non-pooled) connection — used ONLY by `prisma migrate` / `prisma db push`.
-  // Required because PgBouncer's transaction-mode pooling breaks DDL migrations.
+  // Direct (non-pooled) connection — used ONLY by prisma migrate / db push.
   directUrl = env("DIRECT_URL")
 }
 
-// ─── Auth / Users ─────────────────────────────────────────────────────────────
-// Authentication is handled by Supabase Auth.
-// We store a shadow record keyed by Supabase's auth.users.id (UUID) to allow
-// Prisma relations from other tables. Row Level Security (RLS) is enforced
-// at the database level on all user-owned tables.
-
-model User {
-  id        String   @id @default(cuid())
-  supabaseId String  @unique // References auth.users.id in Supabase
-  email     String   @unique
-  name      String?
-  role      UserRole @default(CUSTOMER)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  // Relations — will be populated in later phases
-  // orders    Order[]
-  // reviews   Review[]
-
-  @@map("users")
-}
+// ─── Enums ────────────────────────────────────────────────────────────────────
 
 enum UserRole {
   CUSTOMER
   ADMIN
 }
 
-// ─── Products ─────────────────────────────────────────────────────────────────
+enum OrderStatus {
+  PENDING
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+// ─── Profile ──────────────────────────────────────────────────────────────────
+// Mirrors Supabase auth.users via a database trigger (see prisma/sql/auth_trigger.sql).
+// Profile.id is the SAME UUID as auth.users.id — never generate it manually.
+// Do NOT create Profile rows directly; the on_auth_user_created trigger handles this.
+
+model Profile {
+  id        String   @id @db.Uuid
+  role      UserRole @default(CUSTOMER)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  carts  Cart[]
+  orders Order[]
+
+  @@map("profiles")
+}
+
+// ─── Category ─────────────────────────────────────────────────────────────────
+// Supports a one-level hierarchy (e.g. Men > Shirts) via a self-relation.
+// Deeper nesting is intentionally not modelled — kept flat for performance.
+
+model Category {
+  id       String  @id @default(cuid())
+  name     String
+  slug     String  @unique
+  parentId String? @map("parent_id")
+
+  parent   Category?  @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: Restrict)
+  children Category[] @relation("CategoryHierarchy")
+  products Product[]
+
+  @@index([parentId])
+  @@map("categories")
+}
+
+// ─── Product ──────────────────────────────────────────────────────────────────
+// Uses a soft-delete pattern (deletedAt) instead of hard DELETE because:
+//   - OrderItems hold a reference to Variant → Product; hard deletes would break history.
+//   - Allows un-deleting products without data loss.
+// basePrice is the canonical price; OrderItem.unitPrice is the purchase-time snapshot.
 
 model Product {
-  id          String   @id @default(cuid())
+  id          String    @id @default(cuid())
   name        String
-  slug        String   @unique
   description String?
-  price       Int      // stored in smallest currency unit (kuruş)
-  stock       Int      @default(0)
-  published   Boolean  @default(false)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  basePrice   Int       @map("base_price") // kuruş (smallest unit); never modify after OrderItem created
+  categoryId  String    @map("category_id")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at") // null = active; non-null = soft-deleted
 
-  // Relations — will be expanded in product phase
-  // category    Category?  @relation(fields: [categoryId], references: [id])
-  // categoryId  String?
-  // images      ProductImage[]
-  // variants    ProductVariant[]
+  category Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  variants Variant[]
+  images   ProductImage[]
 
+  @@index([categoryId])
+  @@index([deletedAt]) // most queries filter `WHERE deleted_at IS NULL`
   @@map("products")
+}
+
+// ─── ProductImage ─────────────────────────────────────────────────────────────
+// Supports multiple images per product and optionally color/variant associations.
+
+model ProductImage {
+  id           String   @id @default(cuid())
+  productId    String   @map("product_id")
+  variantId    String?  @map("variant_id")
+  url          String
+  altText      String?  @map("alt_text")
+  displayOrder Int      @default(0) @map("display_order")
+  isPrimary    Boolean  @default(false) @map("is_primary")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  product Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variant Variant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+
+  @@index([productId])
+  @@index([variantId])
+  @@map("product_images")
+}
+
+// ─── Variant ──────────────────────────────────────────────────────────────────
+// A Variant is a specific (color, size) combination of a Product.
+// SKU must be globally unique across all products.
+
+model Variant {
+  id        String @id @default(cuid())
+  productId String @map("product_id")
+  color     String
+  size      String
+  sku       String @unique
+
+  product    Product        @relation(fields: [productId], references: [id], onDelete: Cascade)
+  inventory  Inventory?
+  cartItems  CartItem[]
+  orderItems OrderItem[]
+  images     ProductImage[]
+
+  @@index([productId])
+  @@map("variants")
+}
+
+// ─── Inventory ────────────────────────────────────────────────────────────────
+// One-to-one with Variant. Separated to keep stock management concerns isolated.
+
+model Inventory {
+  id                String @id @default(cuid())
+  variantId         String @unique @map("variant_id")
+  quantity          Int    @default(0)
+  lowStockThreshold Int    @default(5) @map("low_stock_threshold")
+
+  variant Variant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@map("inventory")
+}
+
+// ─── Cart ─────────────────────────────────────────────────────────────────────
+// Supports both authenticated users (userId set) and guests (sessionId set).
+// On login, guest cart (identified by sessionId) is merged into the user cart.
+
+model Cart {
+  id        String   @id @default(cuid())
+  userId    String?  @db.Uuid @map("user_id")   // null = guest cart
+  sessionId String?  @map("session_id")          // identifies guest browser session
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  profile Profile?   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items   CartItem[]
+
+  @@index([userId])
+  @@index([sessionId])
+  @@map("carts")
+}
+
+// ─── CartItem ─────────────────────────────────────────────────────────────────
+// Unique constraint on (cartId, variantId) prevents duplicate line items.
+// onDelete: Restrict on variant — removing a Variant with cart items requires
+// explicit cleanup (e.g. clearing carts that reference it).
+
+model CartItem {
+  id        String @id @default(cuid())
+  cartId    String @map("cart_id")
+  variantId String @map("variant_id")
+  quantity  Int
+
+  cart    Cart    @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  variant Variant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@unique([cartId, variantId])
+  @@map("cart_items")
+}
+
+// ─── Order ────────────────────────────────────────────────────────────────────
+// Orders belong to an authenticated user (no guest orders — requires checkout login).
+// onDelete: Restrict on profile — deleting a user account requires manual order archival.
+
+model Order {
+  id          String      @id @default(cuid())
+  userId      String      @db.Uuid @map("user_id")
+  status      OrderStatus @default(PENDING)
+  totalAmount Int         @map("total_amount") // purchase-time snapshot of the cart total
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+
+  profile Profile     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  items   OrderItem[]
+
+  @@index([userId])
+  @@map("orders")
+}
+
+// ─── OrderItem ────────────────────────────────────────────────────────────────
+// unitPrice is a SNAPSHOT of the variant's price at purchase time.
+// Rationale: product prices change over time; order history must be immutable.
+// onDelete: Restrict on variant prevents deleting a variant that has order history.
+
+model OrderItem {
+  id        String @id @default(cuid())
+  orderId   String @map("order_id")
+  variantId String @map("variant_id")
+  quantity  Int
+  unitPrice Int    @map("unit_price") // snapshot — never update after order is placed
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variant Variant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@map("order_items")
+}
+
+// ─── CMS & Dynamic Site Settings ──────────────────────────────────────────────
+
+model SiteSetting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String   @db.Text
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("site_settings")
+}
+
+model CustomPage {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  content     String   @db.Text
+  isPublished Boolean  @default(true) @map("is_published")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("custom_pages")
 }

@@ -26,10 +26,14 @@ responsibility and communicates only with the layer directly below it.
 
 ## Layer Responsibilities
 
-### 1. `src/app/` — UI & Routing Layer
+### 1. `src/app/` — UI & Routing Layer (Next.js 16.3.2 + React 19)
 
-- **What it does**: Renders React components, handles routing via the Next.js
-  App Router, and exposes Server Actions / Route Handlers as API surface.
+- **What it does**: Renders React Server Components, handles routing via the Next.js
+  App Router (v16), and exposes Server Actions / Route Handlers as API surface.
+- **Next.js 16 App Router Conventions**:
+  - `params` and `searchParams` in page/layout components are asynchronous `Promise`s and must be `await`ed before access.
+  - `cookies()` and `headers()` from `next/headers` are asynchronous and must be `await`ed.
+  - Server Actions must declare `'use server'` at the file or function level.
 - **What it must NOT do**: Import `@prisma/client` or call any repository
   function directly. All data must flow through a service.
 - **Validation**: All incoming data (form submissions, query params, route
@@ -242,7 +246,7 @@ Supabase provides two database connection strings:
 
 | Variable | Port | Use |
 |----------|------|-----|
-| `DATABASE_URL` | 5432 + `?pgbouncer=true` | Runtime app — goes through PgBouncer (pooled) |
+| `DATABASE_URL` | 6543 | Runtime app — goes through PgBouncer (pooled) |
 | `DIRECT_URL` | 5432 | `prisma migrate` / `prisma db push` — direct connection |
 
 Prisma's `datasource.directUrl` is set to `DIRECT_URL` so that migrations

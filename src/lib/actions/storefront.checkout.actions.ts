@@ -1,0 +1,126 @@
+'use server';
+
+import { createSupabaseServerClient } from '../supabase/server';
+import { prisma } from '../db';
+import { PrismaOrderRepository } from '../repositories/prisma/order.prisma.repository';
+import { PrismaCartRepository } from '../repositories/prisma/cart.prisma.repository';
+import { PrismaVariantRepository } from '../repositories/prisma/variant.prisma.repository';
+import { PrismaTransactionManager } from '../repositories/prisma/transaction.prisma.manager';
+import { OrderService } from '../services/order.service';
+import { CartService } from '../services/cart.service';
+import { StripePaymentProvider } from '../payments/stripe/stripe.payment.provider';
+import { checkoutFormSchema, type ShippingAddressInput } from '../validations';
+import { headers } from 'next/headers';
+
+export interface CheckoutActionResult {
+  success: boolean;
+  checkoutUrl?: string;
+  orderId?: string;
+  error?: string;
+}
+
+/**
+ * Initiates an atomic checkout process:
+ * Validates shipping address, verifies inventory, creates PENDING order,
+ * decrements stock, clears cart, and initiates Stripe payment session.
+ */
+export async function createCheckoutSessionAction(input: {
+  shippingAddress: ShippingAddressInput;
+  deliveryMethod: 'standard' | 'express';
+}): Promise<CheckoutActionResult> {
+  try {
+    const parsed = checkoutFormSchema.safeParse(input);
+    if (!parsed.success) {
+      return {
+        success: false,
+        error: parsed.error.issues[0]?.message ?? 'Geçersiz form bilgileri',
+      };
+    }
+
+    const supabase = await createSupabaseServerClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      return {
+        success: false,
+        error: 'Sipariş vermek için lütfen önce giriş yapınız.',
+      };
+    }
+
+    const orderRepo = new PrismaOrderRepository(prisma);
+    const cartRepo = new PrismaCartRepository(prisma);
+    const variantRepo = new PrismaVariantRepository(prisma);
+    const txManager = new PrismaTransactionManager(prisma);
+
+    const orderService = new OrderService(orderRepo, cartRepo, txManager);
+    const cartService = new CartService(cartRepo, variantRepo);
+
+    // Get user cart
+    const userCart = await cartService.getOrCreateCart({ userId: user.id });
+    if (!userCart.items || userCart.items.length === 0) {
+      return {
+        success: false,
+        error: 'Sepetiniz boş. Lütfen sepetinize ürün ekleyin.',
+      };
+    }
+
+    // Calculate subtotal & shipping
+    const subtotal = cartService.calculateTotal(userCart);
+    let shippingAmount = 0;
+
+    if (parsed.data.deliveryMethod === 'express') {
+      shippingAmount = 5990; // 59.90 TL
+    } else {
+      shippingAmount = subtotal >= 50000 ? 0 : 3990; // Free over 500 TL
+    }
+
+    // Atomic order creation & inventory decrement
+    const order = await orderService.createFromCart({
+      cartId: userCart.id,
+      userId: user.id,
+      shippingAmount,
+    });
+
+    // Determine host for redirect URLs
+    const headerList = await headers();
+    const host = headerList.get('host') || 'localhost:3000';
+    const protocol = process.env.NODE_ENV === 'production' ? 'https' : 'http';
+    const origin = `${protocol}://${host}`;
+
+    const paymentProvider = new StripePaymentProvider();
+    const paymentResult = await paymentProvider.initiatePayment({
+      orderId: order.id,
+      amount: order.totalAmount,
+      currency: 'try',
+      customerEmail: user.email,
+      customerName: parsed.data.shippingAddress.fullName,
+      items: order.items?.map((i) => ({
+        name: i.variant?.product?.name || `Ürün (${i.variant?.color} / ${i.variant?.size})`,
+        unitPrice: i.unitPrice,
+        quantity: i.quantity,
+      })),
+      successUrl: `${origin}/checkout/success?orderId=${order.id}`,
+      cancelUrl: `${origin}/checkout/cancel?orderId=${order.id}`,
+      metadata: {
+        orderId: order.id,
+        userId: user.id,
+        phone: parsed.data.shippingAddress.phone,
+        city: parsed.data.shippingAddress.city,
+      },
+    });
+
+    return {
+      success: true,
+      checkoutUrl: paymentResult.checkoutUrl,
+      orderId: order.id,
+    };
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Ödeme başlatılırken bir hata oluştu';
+    return {
+      success: false,
+      error: message,
+    };
+  }
+}

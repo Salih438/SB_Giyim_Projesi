@@ -1,0 +1,146 @@
+/**
+ * Core Domain Models and Types — SB_Giyim_Projesi
+ *
+ * Decoupled from ORM / Database implementation.
+ * Used by repository interfaces, services, and tests.
+ */
+
+export type UserRole = 'CUSTOMER' | 'ADMIN';
+
+export type OrderStatus = 'PENDING' | 'PROCESSING' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED';
+
+export interface ProfileEntity {
+  id: string;
+  role: UserRole;
+  createdAt: Date;
+}
+
+export interface CategoryEntity {
+  id: string;
+  name: string;
+  slug: string;
+  parentId: string | null;
+  children?: CategoryEntity[];
+  parent?: CategoryEntity | null;
+}
+
+export interface InventoryEntity {
+  id: string;
+  variantId: string;
+  quantity: number;
+  lowStockThreshold: number;
+  variant?: VariantEntity;
+}
+
+export interface ProductImageEntity {
+  id: string;
+  productId: string;
+  variantId: string | null;
+  url: string;
+  altText: string | null;
+  displayOrder: number;
+  isPrimary: boolean;
+  createdAt: Date;
+}
+
+export interface VariantEntity {
+  id: string;
+  productId: string;
+  color: string;
+  size: string;
+  sku: string;
+  inventory?: InventoryEntity | null;
+  product?: ProductEntity;
+  images?: ProductImageEntity[];
+}
+
+export interface ProductEntity {
+  id: string;
+  name: string;
+  description: string | null;
+  basePrice: number; // in kuruş
+  categoryId: string;
+  createdAt: Date;
+  updatedAt: Date;
+  deletedAt: Date | null;
+  category?: CategoryEntity;
+  variants?: VariantEntity[];
+  images?: ProductImageEntity[];
+}
+
+export interface CartItemEntity {
+  id: string;
+  cartId: string;
+  variantId: string;
+  quantity: number;
+  variant?: VariantEntity;
+}
+
+export interface CartEntity {
+  id: string;
+  userId: string | null;
+  sessionId: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+  items?: CartItemEntity[];
+}
+
+export interface OrderItemEntity {
+  id: string;
+  orderId: string;
+  variantId: string;
+  quantity: number;
+  unitPrice: number; // snapshot in kuruş
+  variant?: VariantEntity;
+}
+
+export interface OrderEntity {
+  id: string;
+  userId: string;
+  status: OrderStatus;
+  totalAmount: number; // snapshot in kuruş
+  createdAt: Date;
+  updatedAt: Date;
+  items?: OrderItemEntity[];
+}
+
+export interface SiteSettingEntity {
+  id: string;
+  key: string;
+  value: string;
+  updatedAt: Date;
+}
+
+export interface CustomPageEntity {
+  id: string;
+  slug: string;
+  title: string;
+  content: string;
+  isPublished: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export type ProductSortBy = 'newest' | 'price-asc' | 'price-desc';
+
+export interface ProductFilterParams {
+  categoryId?: string;
+  categoryIds?: string[];
+  size?: string;
+  color?: string;
+  search?: string;
+  minPrice?: number; // in kuruş
+  maxPrice?: number; // in kuruş
+  sortBy?: ProductSortBy;
+  page?: number;
+  limit?: number;
+  includeDeleted?: boolean;
+}
+
+export interface PaginatedProducts {
+  items: ProductEntity[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}

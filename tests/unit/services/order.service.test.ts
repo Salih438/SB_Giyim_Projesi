@@ -1,0 +1,204 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import { OrderService } from '@/lib/services/order.service';
+import { FakeOrderRepository } from '../fakes/fake.order.repository';
+import { FakeCartRepository } from '../fakes/fake.cart.repository';
+import { FakeInventoryRepository } from '../fakes/fake.inventory.repository';
+import { FakeProductRepository } from '../fakes/fake.product.repository';
+import { FakeVariantRepository } from '../fakes/fake.variant.repository';
+import { FakeTransactionManager } from '../fakes/fake.transaction.manager';
+import {
+  EmptyCartCheckoutError,
+  InsufficientStockError,
+  InvalidOrderStatusTransitionError,
+  OrderNotFoundError,
+} from '@/lib/errors';
+
+describe('OrderService', () => {
+  let orderRepo: FakeOrderRepository;
+  let cartRepo: FakeCartRepository;
+  let inventoryRepo: FakeInventoryRepository;
+  let productRepo: FakeProductRepository;
+  let variantRepo: FakeVariantRepository;
+  let txManager: FakeTransactionManager;
+  let service: OrderService;
+
+  const validUserId = '123e4567-e89b-12d3-a456-426614174000';
+
+  beforeEach(() => {
+    orderRepo = new FakeOrderRepository();
+    cartRepo = new FakeCartRepository();
+    inventoryRepo = new FakeInventoryRepository();
+    productRepo = new FakeProductRepository();
+    variantRepo = new FakeVariantRepository();
+    txManager = new FakeTransactionManager(
+      orderRepo,
+      inventoryRepo,
+      cartRepo,
+      productRepo,
+      variantRepo,
+    );
+
+    service = new OrderService(orderRepo, cartRepo, txManager);
+  });
+
+  describe('createFromCart', () => {
+    it('creates order, snapshots prices, decrements stock, and clears cart on happy path', async () => {
+      // 1. Setup product, variants and inventory
+      const product = await productRepo.create({
+        name: 'Linen Shirt',
+        basePrice: 55000, // 550 TL
+        categoryId: 'cat_shirts',
+      });
+
+      const variant = await variantRepo.create({
+        productId: product.id,
+        color: 'Beige',
+        size: 'M',
+        sku: 'LIN-BEJ-M',
+      });
+      variant.product = product;
+
+      await inventoryRepo.upsertStock(variant.id, 10);
+
+      // 2. Setup user cart with item
+      const cart = await cartRepo.getOrCreateForUser(validUserId);
+      await cartRepo.addItem(cart.id, variant.id, 2);
+
+      // 3. Execute checkout
+      const order = await service.createFromCart({
+        cartId: cart.id,
+        userId: validUserId,
+      });
+
+      // 4. Assertions
+      expect(order.id).toBeDefined();
+      expect(order.userId).toBe(validUserId);
+      expect(order.status).toBe('PENDING');
+      expect(order.totalAmount).toBe(110000); // 2 * 55000 = 110000 kuruş
+      expect(order.items).toHaveLength(1);
+      expect(order.items?.[0]?.unitPrice).toBe(55000);
+      expect(order.items?.[0]?.quantity).toBe(2);
+
+      // Stock was decremented from 10 to 8
+      const stock = await inventoryRepo.getByVariantId(variant.id);
+      expect(stock?.quantity).toBe(8);
+
+      // Cart was cleared
+      const remainingItems = await cartRepo.getItems(cart.id);
+      expect(remainingItems).toHaveLength(0);
+    });
+
+    it('rolls back transaction cleanly when any item has insufficient stock', async () => {
+      // 1. Setup two products
+      const p1 = await productRepo.create({ name: 'Item 1', basePrice: 10000, categoryId: 'c1' });
+      const v1 = await variantRepo.create({ productId: p1.id, color: 'Red', size: 'S', sku: 'SKU_1' });
+      v1.product = p1;
+      await inventoryRepo.upsertStock(v1.id, 10); // Sufficient stock
+
+      const p2 = await productRepo.create({ name: 'Item 2', basePrice: 20000, categoryId: 'c1' });
+      const v2 = await variantRepo.create({ productId: p2.id, color: 'Blue', size: 'M', sku: 'SKU_2' });
+      v2.product = p2;
+      await inventoryRepo.upsertStock(v2.id, 1); // Insufficient stock (only 1 available, cart requests 3)
+
+      // 2. Setup user cart with both items
+      const cart = await cartRepo.getOrCreateForUser(validUserId);
+      await cartRepo.addItem(cart.id, v1.id, 2);
+      await cartRepo.addItem(cart.id, v2.id, 3);
+
+      // 3. Execute checkout -> expect InsufficientStockError
+      await expect(
+        service.createFromCart({
+          cartId: cart.id,
+          userId: validUserId,
+        }),
+      ).rejects.toThrow(InsufficientStockError);
+
+      // 4. Verify Rollback: Item 1 stock was NOT decremented
+      const stockV1 = await inventoryRepo.getByVariantId(v1.id);
+      expect(stockV1?.quantity).toBe(10);
+
+      // Cart was NOT cleared
+      const itemsInCart = await cartRepo.getItems(cart.id);
+      expect(itemsInCart).toHaveLength(2);
+
+      // No order was created
+      expect(orderRepo.orders).toHaveLength(0);
+    });
+
+    it('throws EmptyCartCheckoutError when attempting to checkout an empty cart', async () => {
+      const emptyCart = await cartRepo.getOrCreateForUser(validUserId);
+
+      await expect(
+        service.createFromCart({
+          cartId: emptyCart.id,
+          userId: validUserId,
+        }),
+      ).rejects.toThrow(EmptyCartCheckoutError);
+    });
+  });
+
+  describe('listAll and updateStatus', () => {
+    it('lists all orders and filters by status', async () => {
+      await orderRepo.create({ userId: validUserId, totalAmount: 1000, status: 'PENDING', items: [] });
+      await orderRepo.create({ userId: validUserId, totalAmount: 2000, status: 'PROCESSING', items: [] });
+
+      const all = await service.listAll();
+      expect(all).toHaveLength(2);
+
+      const pending = await service.listAll({ status: 'PENDING' });
+      expect(pending).toHaveLength(1);
+      expect(pending[0]!.status).toBe('PENDING');
+    });
+
+    it('allows valid sequential status transitions', async () => {
+      const created = await orderRepo.create({
+        userId: validUserId,
+        totalAmount: 1000,
+        status: 'PENDING',
+        items: [],
+      });
+
+      // PENDING -> PROCESSING
+      const proc = await service.updateStatus(created.id, 'PROCESSING');
+      expect(proc.status).toBe('PROCESSING');
+
+      // PROCESSING -> SHIPPED
+      const shipped = await service.updateStatus(created.id, 'SHIPPED');
+      expect(shipped.status).toBe('SHIPPED');
+
+      // SHIPPED -> DELIVERED
+      const delivered = await service.updateStatus(created.id, 'DELIVERED');
+      expect(delivered.status).toBe('DELIVERED');
+    });
+
+    it('rejects invalid state transition from CANCELLED to PENDING', async () => {
+      const created = await orderRepo.create({
+        userId: validUserId,
+        totalAmount: 1000,
+        status: 'CANCELLED',
+        items: [],
+      });
+
+      await expect(service.updateStatus(created.id, 'PENDING')).rejects.toThrow(
+        InvalidOrderStatusTransitionError,
+      );
+    });
+
+    it('rejects invalid state transition from DELIVERED to PROCESSING', async () => {
+      const created = await orderRepo.create({
+        userId: validUserId,
+        totalAmount: 1000,
+        status: 'DELIVERED',
+        items: [],
+      });
+
+      await expect(service.updateStatus(created.id, 'PROCESSING')).rejects.toThrow(
+        InvalidOrderStatusTransitionError,
+      );
+    });
+
+    it('throws OrderNotFoundError when updating non-existent order', async () => {
+      await expect(service.updateStatus('fake-id', 'PROCESSING')).rejects.toThrow(OrderNotFoundError);
+    });
+  });
+});
