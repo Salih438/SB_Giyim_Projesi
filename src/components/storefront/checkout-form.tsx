@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react';
 import type { CartSummary } from '@/lib/services/cart.service';
 import { createCheckoutSessionAction } from '@/lib/actions/storefront.checkout.actions';
+import { shippingAddressSchema } from '@/lib/validations/order.validation';
 
 interface CheckoutFormProps {
   cartSummary: CartSummary;
@@ -12,6 +13,7 @@ interface CheckoutFormProps {
 export function CheckoutForm({ cartSummary, userEmail }: CheckoutFormProps) {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const [deliveryMethod, setDeliveryMethod] = useState<'standard' | 'express'>('standard');
   const [formData, setFormData] = useState({
@@ -46,15 +48,39 @@ export function CheckoutForm({ cartSummary, userEmail }: CheckoutFormProps) {
   });
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
+    const { name, value } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+
+    if (fieldErrors[name]) {
+      setFieldErrors((prev) => {
+        const next = { ...prev };
+        delete next[name];
+        return next;
+      });
+    }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setFieldErrors({});
+
+    // Client-side Zod validation
+    const parsed = shippingAddressSchema.safeParse(formData);
+    if (!parsed.success) {
+      const errors: Record<string, string> = {};
+      parsed.error.issues.forEach((issue) => {
+        const fieldName = issue.path[0] as string;
+        if (fieldName && !errors[fieldName]) {
+          errors[fieldName] = issue.message;
+        }
+      });
+      setFieldErrors(errors);
+      return;
+    }
 
     startTransition(async () => {
       const res = await createCheckoutSessionAction({
@@ -74,280 +100,295 @@ export function CheckoutForm({ cartSummary, userEmail }: CheckoutFormProps) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-      {/* Left Column: Delivery & Shipping Address Forms */}
-      <div className="lg:col-span-7 space-y-6">
+    <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-3 gap-10">
+      {/* Left: Shipping Details & Delivery Option */}
+      <div className="lg:col-span-2 space-y-8">
         {error && (
-          <div className="p-4 bg-red-950/50 border border-red-800 rounded-2xl text-xs text-red-300">
+          <div className="p-4 bg-red-50 border border-red-200 rounded-2xl text-xs text-red-700">
             {error}
           </div>
         )}
 
-        {/* Contact Info Card */}
-        <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 space-y-4">
-          <div className="flex items-center justify-between border-b border-zinc-800/80 pb-3">
-            <h2 className="text-base font-bold text-zinc-100 flex items-center gap-2">
-              <span>👤</span>
-              <span>1. İletişim Bilgileri</span>
-            </h2>
-            <span className="text-xs text-zinc-500 font-mono">{userEmail}</span>
-          </div>
-          <div className="text-xs text-zinc-400">
-            Sipariş onayınız ve kargo takip bilgileriniz <strong className="text-zinc-200">{userEmail}</strong> adresine gönderilecektir.
-          </div>
+        {/* Contact Email Pill */}
+        <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-2xl p-6">
+          <label className="block text-xs font-bold text-neutral-600 uppercase tracking-wider mb-2">
+            İletişim & Fatura E-Postası
+          </label>
+          <input
+            type="email"
+            value={userEmail}
+            disabled
+            className="w-full px-4 py-2.5 bg-white border border-[#EAE7E1] rounded-xl text-xs text-neutral-500 cursor-not-allowed"
+          />
         </div>
 
-        {/* Shipping Address Card */}
-        <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 space-y-4">
-          <h2 className="text-base font-bold text-zinc-100 flex items-center gap-2 border-b border-zinc-800/80 pb-3">
-            <span>📍</span>
-            <span>2. Teslimat Adresi</span>
+        {/* Delivery Address Form */}
+        <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-6 sm:p-8 space-y-6">
+          <h2 className="text-base font-bold text-neutral-950 tracking-tight">
+            1. Teslimat Adresi Bilgileri
           </h2>
 
-          <div className="space-y-3.5">
-            <div>
-              <label className="block text-xs font-semibold text-zinc-300 mb-1">
-                Ad Soyad *
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="sm:col-span-2">
+              <label htmlFor="fullName" className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                Ad Soyad
               </label>
               <input
+                id="fullName"
                 type="text"
                 name="fullName"
                 required
                 value={formData.fullName}
                 onChange={handleInputChange}
-                placeholder="Ahmet Yılmaz"
-                className="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-orange-500"
+                placeholder="Adınız ve Soyadınız"
+                className={`w-full px-4 py-2.5 bg-white border rounded-xl text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none transition-colors ${
+                  fieldErrors['fullName']
+                    ? 'border-red-400 focus:border-red-500 bg-red-50/20'
+                    : 'border-[#EAE7E1] focus:border-neutral-900'
+                }`}
               />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-zinc-300 mb-1">
-                  Şehir *
-                </label>
-                <input
-                  type="text"
-                  name="city"
-                  required
-                  value={formData.city}
-                  onChange={handleInputChange}
-                  placeholder="İstanbul"
-                  className="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-orange-500"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-zinc-300 mb-1">
-                  İlçe *
-                </label>
-                <input
-                  type="text"
-                  name="district"
-                  required
-                  value={formData.district}
-                  onChange={handleInputChange}
-                  placeholder="Kadıköy"
-                  className="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-orange-500"
-                />
-              </div>
+              {fieldErrors['fullName'] && (
+                <span className="text-[11px] text-red-600 font-medium block mt-1">
+                  {fieldErrors['fullName']}
+                </span>
+              )}
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-zinc-300 mb-1">
-                Açık Adres (Cadde, Sokak, No, Daire) *
+              <label htmlFor="phone" className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                Telefon Numarası
               </label>
               <input
+                id="phone"
+                type="tel"
+                name="phone"
+                required
+                value={formData.phone}
+                onChange={handleInputChange}
+                placeholder="05XX XXX XX XX"
+                className={`w-full px-4 py-2.5 bg-white border rounded-xl text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none transition-colors ${
+                  fieldErrors['phone']
+                    ? 'border-red-400 focus:border-red-500 bg-red-50/20'
+                    : 'border-[#EAE7E1] focus:border-neutral-900'
+                }`}
+              />
+              {fieldErrors['phone'] && (
+                <span className="text-[11px] text-red-600 font-medium block mt-1">
+                  {fieldErrors['phone']}
+                </span>
+              )}
+            </div>
+
+            <div>
+              <label htmlFor="city" className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                Şehir / İl
+              </label>
+              <input
+                id="city"
+                type="text"
+                name="city"
+                required
+                value={formData.city}
+                onChange={handleInputChange}
+                placeholder="İstanbul, Ankara vb."
+                className={`w-full px-4 py-2.5 bg-white border rounded-xl text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none transition-colors ${
+                  fieldErrors['city']
+                    ? 'border-red-400 focus:border-red-500 bg-red-50/20'
+                    : 'border-[#EAE7E1] focus:border-neutral-900'
+                }`}
+              />
+              {fieldErrors['city'] && (
+                <span className="text-[11px] text-red-600 font-medium block mt-1">
+                  {fieldErrors['city']}
+                </span>
+              )}
+            </div>
+
+            <div>
+              <label htmlFor="district" className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                İlçe
+              </label>
+              <input
+                id="district"
+                type="text"
+                name="district"
+                required
+                value={formData.district}
+                onChange={handleInputChange}
+                placeholder="Kadıköy, Beşiktaş vb."
+                className={`w-full px-4 py-2.5 bg-white border rounded-xl text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none transition-colors ${
+                  fieldErrors['district']
+                    ? 'border-red-400 focus:border-red-500 bg-red-50/20'
+                    : 'border-[#EAE7E1] focus:border-neutral-900'
+                }`}
+              />
+              {fieldErrors['district'] && (
+                <span className="text-[11px] text-red-600 font-medium block mt-1">
+                  {fieldErrors['district']}
+                </span>
+              )}
+            </div>
+
+            <div>
+              <label htmlFor="postalCode" className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                Posta Kodu
+              </label>
+              <input
+                id="postalCode"
+                type="text"
+                name="postalCode"
+                required
+                value={formData.postalCode}
+                onChange={handleInputChange}
+                placeholder="34000"
+                className={`w-full px-4 py-2.5 bg-white border rounded-xl text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none transition-colors ${
+                  fieldErrors['postalCode']
+                    ? 'border-red-400 focus:border-red-500 bg-red-50/20'
+                    : 'border-[#EAE7E1] focus:border-neutral-900'
+                }`}
+              />
+              {fieldErrors['postalCode'] && (
+                <span className="text-[11px] text-red-600 font-medium block mt-1">
+                  {fieldErrors['postalCode']}
+                </span>
+              )}
+            </div>
+
+            <div className="sm:col-span-2">
+              <label htmlFor="addressLine" className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                Açık Adres (Cadde, Mahalle, Sokak, Bina No)
+              </label>
+              <input
+                id="addressLine"
                 type="text"
                 name="addressLine"
                 required
                 value={formData.addressLine}
                 onChange={handleInputChange}
-                placeholder="Moda Cad. No: 12 Daire: 4"
-                className="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-orange-500"
+                placeholder="Mahalle, cadde ve kapı numaranızı eksiksiz giriniz"
+                className={`w-full px-4 py-2.5 bg-white border rounded-xl text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none transition-colors ${
+                  fieldErrors['addressLine']
+                    ? 'border-red-400 focus:border-red-500 bg-red-50/20'
+                    : 'border-[#EAE7E1] focus:border-neutral-900'
+                }`}
               />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-zinc-300 mb-1">
-                  Posta Kodu *
-                </label>
-                <input
-                  type="text"
-                  name="postalCode"
-                  required
-                  value={formData.postalCode}
-                  onChange={handleInputChange}
-                  placeholder="34710"
-                  className="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-orange-500 font-mono"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-zinc-300 mb-1">
-                  Telefon Numarası *
-                </label>
-                <input
-                  type="tel"
-                  name="phone"
-                  required
-                  value={formData.phone}
-                  onChange={handleInputChange}
-                  placeholder="0555 123 45 67"
-                  className="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-orange-500 font-mono"
-                />
-              </div>
+              {fieldErrors['addressLine'] && (
+                <span className="text-[11px] text-red-600 font-medium block mt-1">
+                  {fieldErrors['addressLine']}
+                </span>
+              )}
             </div>
           </div>
         </div>
 
-        {/* Delivery Method Selection */}
-        <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 space-y-4">
-          <h2 className="text-base font-bold text-zinc-100 flex items-center gap-2 border-b border-zinc-800/80 pb-3">
-            <span>🚚</span>
-            <span>3. Kargo & Teslimat Seçeneği</span>
+        {/* Delivery Method Selector */}
+        <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-6 sm:p-8 space-y-4">
+          <h2 className="text-base font-bold text-neutral-950 tracking-tight">
+            2. Teslimat Yöntemi
           </h2>
 
-          <div className="space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label
-              className={`flex items-center justify-between p-4 rounded-2xl border cursor-pointer transition-all ${
+              className={`p-4 rounded-2xl border cursor-pointer transition-all flex items-start justify-between ${
                 deliveryMethod === 'standard'
-                  ? 'bg-orange-600/10 border-orange-500/50 text-white'
-                  : 'bg-zinc-950/60 border-zinc-800 text-zinc-400 hover:border-zinc-700'
+                  ? 'border-neutral-950 bg-white shadow-xs'
+                  : 'border-[#EAE7E1] bg-white/60 hover:border-neutral-400'
               }`}
             >
-              <div className="flex items-center gap-3">
+              <div className="flex gap-3">
                 <input
                   type="radio"
-                  name="delivery"
+                  name="deliveryMethod"
                   value="standard"
                   checked={deliveryMethod === 'standard'}
                   onChange={() => setDeliveryMethod('standard')}
-                  className="text-orange-600 focus:ring-orange-500"
+                  className="mt-0.5 accent-neutral-950"
                 />
                 <div>
-                  <div className="font-semibold text-xs text-zinc-200">Standart Teslimat (2-3 İş Günü)</div>
-                  <div className="text-[11px] text-zinc-500">Yurtiçi Kargo güvencesiyle</div>
+                  <span className="text-xs font-bold text-neutral-900 block">Standart Kargo</span>
+                  <span className="text-[11px] text-neutral-500 block mt-0.5">2-4 İş Günü</span>
                 </div>
               </div>
-              <div className="font-mono text-xs font-bold text-zinc-200">
-                {isFreeShipping ? <span className="text-emerald-400">ÜCRETSİZ</span> : '39.90 TL'}
-              </div>
+              <span className="text-xs font-bold text-neutral-900">
+                {isFreeShipping ? 'ÜCRETSİZ' : '39,90 TL'}
+              </span>
             </label>
 
             <label
-              className={`flex items-center justify-between p-4 rounded-2xl border cursor-pointer transition-all ${
+              className={`p-4 rounded-2xl border cursor-pointer transition-all flex items-start justify-between ${
                 deliveryMethod === 'express'
-                  ? 'bg-orange-600/10 border-orange-500/50 text-white'
-                  : 'bg-zinc-950/60 border-zinc-800 text-zinc-400 hover:border-zinc-700'
+                  ? 'border-neutral-950 bg-white shadow-xs'
+                  : 'border-[#EAE7E1] bg-white/60 hover:border-neutral-400'
               }`}
             >
-              <div className="flex items-center gap-3">
+              <div className="flex gap-3">
                 <input
                   type="radio"
-                  name="delivery"
+                  name="deliveryMethod"
                   value="express"
                   checked={deliveryMethod === 'express'}
                   onChange={() => setDeliveryMethod('express')}
-                  className="text-orange-600 focus:ring-orange-500"
+                  className="mt-0.5 accent-neutral-950"
                 />
                 <div>
-                  <div className="font-semibold text-xs text-zinc-200">Hızlı / Express Kargo (24 Saat)</div>
-                  <div className="text-[11px] text-zinc-500">Öncelikli hazırlık ve aynı gün kargo</div>
+                  <span className="text-xs font-bold text-neutral-900 block">Express / Hızlı Kargo</span>
+                  <span className="text-[11px] text-neutral-500 block mt-0.5">24 Saatte Kargoda</span>
                 </div>
               </div>
-              <div className="font-mono text-xs font-bold text-zinc-200">59.90 TL</div>
+              <span className="text-xs font-bold text-neutral-900">59,90 TL</span>
             </label>
           </div>
         </div>
       </div>
 
-      {/* Right Column: Order Summary & Pay CTA */}
-      <div className="lg:col-span-5 bg-zinc-900 border border-zinc-800 rounded-3xl p-6 space-y-6 shadow-xl sticky top-24">
-        <h2 className="text-base font-bold text-zinc-100 border-b border-zinc-800 pb-3 flex items-center justify-between">
-          <span>Sipariş Özeti</span>
-          <span className="text-xs text-zinc-500 font-mono font-normal">
-            {items.length} Çeşit Ürün
-          </span>
-        </h2>
+      {/* Right: Order Summary */}
+      <div className="space-y-6">
+        <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-6 sm:p-8 space-y-6 shadow-xs">
+          <h2 className="text-xs font-bold uppercase tracking-widest text-neutral-950 border-b border-[#EAE7E1] pb-4">
+            Sipariş Özeti ({items.length} Ürün)
+          </h2>
 
-        {/* Item Breakdown */}
-        <div className="max-h-60 overflow-y-auto space-y-3 pr-1">
-          {items.map((item) => {
-            const product = item.variant?.product;
-            const itemPrice = (
-              ((product?.basePrice ?? 0) * item.quantity) /
-              100
-            ).toLocaleString('tr-TR', {
-              style: 'currency',
-              currency: 'TRY',
-            });
-
-            return (
-              <div key={item.id} className="flex justify-between items-center text-xs py-2 bg-zinc-950/40 px-3 rounded-xl border border-zinc-800/40">
-                <div className="flex items-center gap-2.5 truncate max-w-[200px]">
-                  <span className="text-base">👕</span>
-                  <div className="truncate">
-                    <div className="font-semibold text-zinc-200 truncate">{product?.name ?? 'Ürün'}</div>
-                    <div className="text-[11px] text-zinc-500">
-                      {item.variant?.color} / {item.variant?.size} × {item.quantity}
-                    </div>
-                  </div>
+          <div className="max-h-60 overflow-y-auto divide-y divide-[#F0EBE1] pr-1 space-y-3">
+            {items.map((item) => (
+              <div key={item.id} className="pt-3 first:pt-0 flex items-center justify-between text-xs">
+                <div>
+                  <h4 className="font-bold text-neutral-900 line-clamp-1">{item.variant?.product?.name}</h4>
+                  <span className="text-[11px] text-neutral-500">
+                    {item.variant?.color} / {item.variant?.size} × {item.quantity}
+                  </span>
                 </div>
-                <div className="font-mono font-bold text-zinc-200">{itemPrice}</div>
+                <span className="font-mono font-bold text-neutral-950 shrink-0">
+                  {(((item.variant?.product?.basePrice ?? 0) * item.quantity) / 100).toLocaleString('tr-TR', {
+                    style: 'currency',
+                    currency: 'TRY',
+                  })}
+                </span>
               </div>
-            );
-          })}
-        </div>
-
-        {/* Price Breakdown */}
-        <div className="space-y-2.5 text-xs border-t border-zinc-800 pt-4">
-          <div className="flex justify-between text-zinc-400">
-            <span>Ara Toplam</span>
-            <span className="font-mono text-zinc-200">{formattedSubtotal}</span>
+            ))}
           </div>
 
-          <div className="flex justify-between text-zinc-400">
-            <span>Kargo Tutarı</span>
-            <span className="font-mono text-zinc-200">
-              {shippingKurus === 0 ? <span className="text-emerald-400 font-bold">ÜCRETSİZ</span> : formattedShipping}
-            </span>
+          <div className="space-y-2 border-t border-[#EAE7E1] pt-4 text-xs">
+            <div className="flex justify-between text-neutral-600">
+              <span>Ara Toplam</span>
+              <span className="font-mono text-neutral-900">{formattedSubtotal}</span>
+            </div>
+            <div className="flex justify-between text-neutral-600">
+              <span>Kargo</span>
+              <span className="font-mono text-neutral-900">{formattedShipping}</span>
+            </div>
+            <div className="flex justify-between text-base font-bold text-neutral-950 pt-3 border-t border-[#EAE7E1]">
+              <span>Toplam Tutar</span>
+              <span className="font-mono">{formattedTotal}</span>
+            </div>
           </div>
 
-          <div className="flex justify-between text-zinc-400">
-            <span>KDV (%10 Dahil)</span>
-            <span className="font-mono text-zinc-400">
-              {((totalKurus * 0.1) / 100).toLocaleString('tr-TR', {
-                style: 'currency',
-                currency: 'TRY',
-              })}
-            </span>
-          </div>
-
-          <div className="border-t border-zinc-800 pt-3 flex justify-between text-lg font-black text-zinc-100">
-            <span>Ödenecek Tutar</span>
-            <span className="font-mono text-orange-400">{formattedTotal}</span>
-          </div>
-        </div>
-
-        {/* Pay Button */}
-        <div className="space-y-3 pt-2">
           <button
             type="submit"
             disabled={isPending}
-            className="w-full py-4 bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs rounded-xl transition-all shadow-lg shadow-orange-950/50 uppercase tracking-wider flex items-center justify-center gap-2 hover:scale-[1.02] disabled:opacity-50 disabled:hover:scale-100"
+            className="w-full py-4 bg-neutral-950 hover:bg-neutral-800 disabled:bg-neutral-300 text-white font-bold text-xs uppercase tracking-widest rounded-xl transition-all shadow-md flex items-center justify-center gap-2"
           >
-            {isPending ? (
-              'Ödeme Sayfasına Yönlendiriliyorsunuz...'
-            ) : (
-              <>
-                <span>🔒</span>
-                <span>Güvenli Ödemeye Geç ({formattedTotal})</span>
-              </>
-            )}
+            {isPending ? 'Ödeme Sayfası Açılıyor...' : 'Güvenli Ödemeye İlerle →'}
           </button>
-
-          <p className="text-[11px] text-center text-zinc-500">
-            256-Bit SSL şifreleme ve 3D Secure ile güvenli ödeme.
-          </p>
         </div>
       </div>
     </form>

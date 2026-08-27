@@ -7,6 +7,7 @@ import {
   EmptyCartCheckoutError,
   InvalidOrderStatusTransitionError,
   OrderNotFoundError,
+  UnauthorizedOrderAccessError,
   VariantNotFoundError,
 } from '../errors';
 import {
@@ -152,10 +153,18 @@ export class OrderService {
   }
 
   /**
-   * Retrieves an order by ID.
-   * Throws OrderNotFoundError if not found.
+   * Retrieves an order by ID, enforcing ownership and role authorization.
+   *
+   * @param orderId UUID of the order
+   * @param caller Authenticated caller context containing verified userId and/or role
+   *
+   * Throws OrderNotFoundError if the order does not exist.
+   * Throws UnauthorizedOrderAccessError if the caller is neither an admin nor the owner.
    */
-  async getById(orderId: string): Promise<OrderEntity> {
+  async getById(
+    orderId: string,
+    caller: { userId?: string; role?: 'CUSTOMER' | 'ADMIN' },
+  ): Promise<OrderEntity> {
     const validated = validate(getOrderByIdSchema, { orderId });
     const order = await this.orderRepo.getById(validated.orderId);
 
@@ -163,8 +172,16 @@ export class OrderService {
       throw new OrderNotFoundError(orderId);
     }
 
+    const isAuthorized =
+      caller.role === 'ADMIN' || (Boolean(caller.userId) && order.userId === caller.userId);
+
+    if (!isAuthorized) {
+      throw new UnauthorizedOrderAccessError(orderId);
+    }
+
     return order;
   }
+
 
   /**
    * Lists all orders for an authenticated user.

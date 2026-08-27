@@ -2,27 +2,22 @@
 
 import { createSupabaseServerClient } from '../supabase/server';
 import { getActiveCartContext } from '../cart/cart-session';
+import {
+  customerLoginSchema,
+  customerRegisterSchema,
+  forgotPasswordSchema,
+  updatePasswordSchema,
+  updateProfileSchema,
+} from '../validations/auth.validation';
+import { checkRateLimit } from '../security/rate-limiter';
 import { redirect } from 'next/navigation';
-import { z } from 'zod';
 
-const loginSchema = z.object({
-  email: z.string().email('Geçerli bir e-posta adresi giriniz'),
-  password: z.string().min(6, 'Şifre en az 6 karakter olmalıdır'),
-  redirectTo: z.string().optional(),
-});
-
-const registerSchema = z.object({
-  email: z.string().email('Geçerli bir e-posta adresi giriniz'),
-  password: z.string().min(6, 'Şifre en az 6 karakter olmalıdır'),
-  confirmPassword: z.string().min(6, 'Şifre tekrarı gereklidir'),
-}).refine((data) => data.password === data.confirmPassword, {
-  message: 'Şifreler birbiriyle eşleşmiyor',
-  path: ['confirmPassword'],
-});
-
-export interface AuthActionResult {
+export interface AuthActionResult<T = unknown> {
   success: boolean;
+  data?: T;
   error?: string;
+  message?: string;
+  requireVerification?: boolean;
 }
 
 /**
@@ -33,11 +28,20 @@ export async function customerLoginAction(formData: FormData): Promise<AuthActio
   const password = formData.get('password') as string;
   const redirectTo = (formData.get('redirectTo') as string) || '/account/orders';
 
-  const parsed = loginSchema.safeParse({ email, password, redirectTo });
+  const parsed = customerLoginSchema.safeParse({ email, password, redirectTo });
   if (!parsed.success) {
     return {
       success: false,
       error: parsed.error.issues[0]?.message ?? 'Geçersiz giriş bilgileri',
+    };
+  }
+
+  // Rate Limiting: max 10 attempts per minute per email
+  const rateCheck = checkRateLimit(`login:${parsed.data.email.toLowerCase()}`, 10, 60000);
+  if (!rateCheck.success) {
+    return {
+      success: false,
+      error: `Çok fazla giriş denemesi yapıldı. Lütfen ${rateCheck.reset} saniye sonra tekrar deneyin.`,
     };
   }
 
@@ -48,6 +52,14 @@ export async function customerLoginAction(formData: FormData): Promise<AuthActio
   });
 
   if (error) {
+    // If email is not confirmed, provide a clear message without leaking passwords
+    if (error.message.toLowerCase().includes('email not confirmed')) {
+      return {
+        success: false,
+        error: 'E-posta adresiniz henüz doğrulanmamış. Lütfen gelen kutunuzdaki onay bağlantısını kontrol edin.',
+      };
+    }
+
     return {
       success: false,
       error: 'E-posta veya şifre hatalı. Lütfen tekrar deneyin.',
@@ -66,13 +78,14 @@ export async function customerLoginAction(formData: FormData): Promise<AuthActio
 
 /**
  * Registers a new customer account.
+ * Handles both instant-session signup and email verification confirmation flows.
  */
 export async function customerRegisterAction(formData: FormData): Promise<AuthActionResult | never> {
   const email = formData.get('email') as string;
   const password = formData.get('password') as string;
   const confirmPassword = formData.get('confirmPassword') as string;
 
-  const parsed = registerSchema.safeParse({ email, password, confirmPassword });
+  const parsed = customerRegisterSchema.safeParse({ email, password, confirmPassword });
   if (!parsed.success) {
     return {
       success: false,
@@ -80,10 +93,24 @@ export async function customerRegisterAction(formData: FormData): Promise<AuthAc
     };
   }
 
+  // Rate Limiting: max 5 registration attempts per minute per email
+  const rateCheck = checkRateLimit(`register:${parsed.data.email.toLowerCase()}`, 5, 60000);
+  if (!rateCheck.success) {
+    return {
+      success: false,
+      error: `Çok fazla kayıt denemesi yapıldı. Lütfen ${rateCheck.reset} saniye sonra tekrar deneyin.`,
+    };
+  }
+
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.auth.signUp({
+  const appUrl = process.env['NEXT_PUBLIC_APP_URL'] || 'http://localhost:3000';
+
+  const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
+    options: {
+      emailRedirectTo: `${appUrl}/auth/callback?next=/account/orders`,
+    },
   });
 
   if (error) {
@@ -93,7 +120,16 @@ export async function customerRegisterAction(formData: FormData): Promise<AuthAc
     };
   }
 
-  // Trigger automatic guest cart merge into user cart
+  // If user identities is empty or session is null, Supabase requires email verification
+  if (data.user && !data.session && data.user.identities && data.user.identities.length > 0) {
+    return {
+      success: true,
+      requireVerification: true,
+      message: 'Kayıt başarılı! Lütfen hesabınızı aktifleştirmek için e-posta adresinize gönderilen doğrulama bağlantısına tıklayın.',
+    };
+  }
+
+  // If session is active immediately (email confirmation disabled in Supabase)
   try {
     await getActiveCartContext();
   } catch {
@@ -104,6 +140,142 @@ export async function customerRegisterAction(formData: FormData): Promise<AuthAc
 }
 
 /**
+ * Initiates the password recovery flow via Supabase Auth.
+ * Never confirms or denies the existence of an account to prevent user enumeration attacks.
+ */
+export async function customerForgotPasswordAction(formData: FormData): Promise<AuthActionResult> {
+  const email = formData.get('email') as string;
+
+  const parsed = forgotPasswordSchema.safeParse({ email });
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: parsed.error.issues[0]?.message ?? 'Geçersiz e-posta adresi',
+    };
+  }
+
+  // Rate Limiting: max 3 recovery requests per 5 minutes per email
+  const rateCheck = checkRateLimit(`forgot:${parsed.data.email.toLowerCase()}`, 3, 300000);
+  if (!rateCheck.success) {
+    return {
+      success: false,
+      error: `Çok fazla şifre sıfırlama talebi gönderildi. Lütfen ${rateCheck.reset} saniye sonra tekrar deneyin.`,
+    };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const appUrl = process.env['NEXT_PUBLIC_APP_URL'] || 'http://localhost:3000';
+
+  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+    redirectTo: `${appUrl}/auth/callback?next=/account/reset-password`,
+  });
+
+  // Log error for internal debugging if needed, but always return generic success to user
+  if (error) {
+    console.error('[customerForgotPasswordAction] Reset request error:', error.message);
+  }
+
+  return {
+    success: true,
+    message: 'Şifre sıfırlama talebiniz alındı. Eğer bu e-posta adresi sistemimizde kayıtlı ise, sıfırlama bağlantısı gönderilmiştir.',
+  };
+}
+
+
+/**
+ * Updates the password for the currently authenticated user (or recovery session).
+ */
+export async function customerUpdatePasswordAction(formData: FormData): Promise<AuthActionResult> {
+  const password = formData.get('password') as string;
+  const confirmPassword = formData.get('confirmPassword') as string;
+
+  const parsed = updatePasswordSchema.safeParse({ password, confirmPassword });
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: parsed.error.issues[0]?.message ?? 'Geçersiz şifre bilgileri',
+    };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError || !user) {
+    return {
+      success: false,
+      error: 'Oturumunuzun süresi dolmuş veya geçersiz. Lütfen tekrar giriş yapın.',
+    };
+  }
+
+  const { error: updateError } = await supabase.auth.updateUser({
+    password: parsed.data.password,
+  });
+
+  if (updateError) {
+    return {
+      success: false,
+      error: updateError.message ?? 'Şifre güncellenirken bir hata oluştu',
+    };
+  }
+
+  return {
+    success: true,
+    message: 'Şifreniz başarıyla güncellendi.',
+  };
+}
+
+/**
+ * Updates customer profile metadata (e.g. name, phone) in Supabase Auth user_metadata.
+ */
+export async function customerUpdateProfileAction(formData: FormData): Promise<AuthActionResult> {
+  const fullName = (formData.get('fullName') as string) || undefined;
+  const phone = (formData.get('phone') as string) || undefined;
+
+  const parsed = updateProfileSchema.safeParse({ fullName, phone });
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: parsed.error.issues[0]?.message ?? 'Geçersiz profil bilgileri',
+    };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError || !user) {
+    return {
+      success: false,
+      error: 'Oturumunuzun süresi dolmuş. Lütfen tekrar giriş yapın.',
+    };
+  }
+
+  const { error: updateError } = await supabase.auth.updateUser({
+    data: {
+      full_name: parsed.data.fullName,
+      phone: parsed.data.phone,
+    },
+  });
+
+  if (updateError) {
+    return {
+      success: false,
+      error: updateError.message ?? 'Profil güncellenirken bir hata oluştu',
+    };
+  }
+
+  return {
+    success: true,
+    message: 'Profil bilgileriniz başarıyla güncellendi.',
+  };
+}
+
+/**
  * Signs out the current customer and redirects to the storefront homepage.
  */
 export async function customerSignOutAction(): Promise<void> {
@@ -111,3 +283,4 @@ export async function customerSignOutAction(): Promise<void> {
   await supabase.auth.signOut();
   redirect('/');
 }
+

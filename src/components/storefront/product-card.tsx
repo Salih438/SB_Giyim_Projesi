@@ -1,159 +1,204 @@
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
+import { useState } from 'react';
 import type { ProductEntity } from '@/lib/repositories/interfaces/types';
 import { QuickViewModal } from './quick-view-modal';
+import { useWishlist } from '@/lib/hooks/use-wishlist';
 
 interface ProductCardProps {
   product: ProductEntity;
+  priority?: boolean;
 }
 
 export function ProductCard({ product }: ProductCardProps) {
-  const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
   const [selectedColor, setSelectedColor] = useState<string | null>(null);
+  const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+  const { isWishlisted: checkWishlisted, toggleWishlist } = useWishlist();
 
+  const isItemWishlisted = checkWishlisted(product.id);
+  const productUrl = `/products/${product.id}`;
   const formattedPrice = (product.basePrice / 100).toLocaleString('tr-TR', {
     style: 'currency',
     currency: 'TRY',
   });
 
-  // Calculate total available stock across all variants
-  const totalStock = product.variants?.reduce(
-    (sum, v) => sum + (v.inventory?.quantity ?? 0),
-    0,
-  ) ?? 0;
+  // Extract unique colors & sizes
+  const colors = Array.from(
+    new Set(
+      product.variants
+        ?.map((v) => v.color)
+        .filter((c): c is string => Boolean(c)) || [],
+    ),
+  );
 
-  const isOutOfStock = totalStock <= 0;
-  const isLowStock = totalStock > 0 && totalStock <= 5;
+  const sizes = Array.from(
+    new Set(
+      product.variants
+        ?.map((v) => v.size)
+        .filter((s): s is string => Boolean(s)) || [],
+    ),
+  );
 
-  // Extract unique colors
-  const colors = Array.from(new Set(product.variants?.map((v) => v.color) ?? []));
-  const sizes = Array.from(new Set(product.variants?.map((v) => v.size) ?? []));
-
-  const productUrl = `/products/${product.id}`;
-
-  // Find image matching selected color, primary image, or first available image
-  const primaryImg =
-    (selectedColor &&
-      product.images?.find((img) => {
+  // Determine Primary & Secondary/Hover image based on selected color
+  const colorFilteredImages = selectedColor
+    ? product.images?.filter((img) => {
         const variant = product.variants?.find((v) => v.id === img.variantId);
         return variant?.color === selectedColor;
-      })?.url) ||
+      })
+    : [];
+
+  const primaryImg =
+    colorFilteredImages?.[0]?.url ||
     product.images?.find((img) => img.isPrimary)?.url ||
     product.images?.[0]?.url;
 
+  const secondaryImg =
+    colorFilteredImages?.[1]?.url ||
+    product.images?.find((img) => !img.isPrimary)?.url ||
+    primaryImg;
+
+  const activeImg = isHovered && secondaryImg ? secondaryImg : primaryImg;
+
   return (
     <>
-      <div className="group relative bg-zinc-900 border border-zinc-800/80 rounded-2xl overflow-hidden hover:border-orange-500/50 transition-all duration-300 flex flex-col shadow-sm hover:shadow-xl hover:shadow-orange-950/20">
-        {/* Product Image Stage */}
-        <div className="relative aspect-[4/5] bg-zinc-950 flex items-center justify-center overflow-hidden">
-          <Link href={productUrl} className="w-full h-full flex items-center justify-center">
-            {primaryImg ? (
+      <div
+        className="group relative flex flex-col transition-all duration-300"
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+      >
+        {/* Product Image Stage (Aspect 3/4) */}
+        <div className="relative aspect-[3/4] bg-[#F7F5F0] rounded-xl overflow-hidden mb-3 border border-[#EAE7E1]/60">
+          <Link href={productUrl} className="w-full h-full block">
+            {activeImg ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={primaryImg}
+                src={activeImg}
                 alt={product.name}
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
               />
             ) : (
-              <div className="text-6xl group-hover:scale-110 transition-transform duration-500 select-none">
-                👕
+              <div className="w-full h-full flex items-center justify-center text-4xl select-none text-neutral-300 bg-[#FBF9F6]">
+                👔
               </div>
             )}
           </Link>
 
-          {/* Quick View Button overlay */}
+          {/* Badges */}
+          <div className="absolute top-3 left-3 flex flex-col gap-1 z-10 pointer-events-none">
+            <span className="px-2.5 py-1 bg-white/95 text-neutral-950 text-[10px] font-bold tracking-widest uppercase rounded-md shadow-xs border border-neutral-200">
+              YENİ SEZON
+            </span>
+          </div>
+
+          {/* Floating Wishlist Button */}
+          <button
+            type="button"
+            aria-label={isItemWishlisted ? 'Favorilerden çıkar' : 'Favorilere ekle'}
+            onClick={() => toggleWishlist(product.id)}
+            className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 hover:bg-white text-neutral-700 hover:text-neutral-950 flex items-center justify-center shadow-md transition-all z-10"
+          >
+            <svg
+              className={`w-4 h-4 transition-colors ${
+                isItemWishlisted ? 'fill-neutral-900 text-neutral-900' : 'fill-none text-neutral-700'
+              }`}
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="1.8"
+                d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
+              />
+            </svg>
+          </button>
+
+          {/* Quick View Button overlay sliding up smoothly */}
           <button
             type="button"
             onClick={() => setIsQuickViewOpen(true)}
-            className="absolute bottom-3 inset-x-4 py-2 bg-zinc-950/90 hover:bg-orange-600 border border-zinc-700/80 text-white text-xs font-bold rounded-xl shadow-lg backdrop-blur-xs opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-y-2 group-hover:translate-y-0"
+            className="absolute bottom-0 inset-x-0 py-3 bg-neutral-950/90 hover:bg-neutral-900 text-white text-xs font-bold tracking-wider uppercase shadow-lg backdrop-blur-xs opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-y-3 group-hover:translate-y-0 text-center"
           >
-            ⚡ Hızlı İncele
+            Hızlı İncele
           </button>
-
-          {/* Badges */}
-          <div className="absolute top-3 left-3 flex flex-col gap-1.5 items-start pointer-events-none">
-            {product.category && (
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-zinc-900/90 text-zinc-300 border border-zinc-700/80 backdrop-blur-xs">
-                {product.category.name}
-              </span>
-            )}
-
-            {isOutOfStock ? (
-              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-red-950/90 text-red-400 border border-red-800 backdrop-blur-xs">
-                TÜKENDİ
-              </span>
-            ) : isLowStock ? (
-              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-950/90 text-amber-400 border border-amber-800 backdrop-blur-xs">
-                SON {totalStock} ÜRÜN
-              </span>
-            ) : null}
-          </div>
         </div>
 
-        {/* Product Info */}
-        <div className="p-5 flex-1 flex flex-col justify-between space-y-3">
-          <div>
-            {/* Interactive Color Swatches & Size tags */}
-            <div className="flex items-center justify-between gap-2 mb-1.5">
-              <div className="flex items-center gap-1 flex-wrap">
-                {colors.slice(0, 4).map((c) => {
+        {/* Product Information */}
+        <div className="flex flex-col space-y-1">
+          {/* Category / Subtitle */}
+          {product.category && (
+            <span className="text-[11px] font-medium uppercase tracking-widest text-neutral-500">
+              {product.category.name}
+            </span>
+          )}
+
+          {/* Title with line-clamp-2 for better readability */}
+          <Link href={productUrl} className="min-h-[2.5rem]">
+            <h3 className="text-sm font-medium text-neutral-900 hover:text-neutral-600 transition-colors line-clamp-2">
+              {product.name}
+            </h3>
+          </Link>
+
+          {/* Formatted Price */}
+          <div className="font-semibold text-sm text-neutral-950 tracking-tight">
+            {formattedPrice}
+          </div>
+
+          {/* Color Dots & Size Pills */}
+          <div className="flex items-center justify-between pt-1">
+            {colors.length > 0 ? (
+              <div className="flex items-center gap-1.5">
+                {colors.map((c) => {
                   const isSelected = selectedColor === c;
                   return (
                     <button
                       key={c}
                       type="button"
+                      aria-label={`Renk seç: ${c}`}
                       onClick={() => setSelectedColor(isSelected ? null : c)}
-                      className={`px-1.5 py-0.5 rounded text-[10px] transition-colors ${
+                      className={`w-3.5 h-3.5 rounded-full border transition-all ${
                         isSelected
-                          ? 'bg-orange-600 text-white font-bold'
-                          : 'bg-zinc-800 text-zinc-400 hover:text-white border border-zinc-700/60'
+                          ? 'border-neutral-950 ring-1 ring-neutral-950 scale-110'
+                          : 'border-neutral-300 hover:border-neutral-600'
                       }`}
-                    >
-                      {c}
-                    </button>
+                      style={{
+                        backgroundColor:
+                          c.toLowerCase() === 'beyaz' || c.toLowerCase() === 'white'
+                            ? '#ffffff'
+                            : c.toLowerCase() === 'siyah' || c.toLowerCase() === 'black'
+                            ? '#111111'
+                            : c.toLowerCase() === 'lacivert' || c.toLowerCase() === 'navy'
+                            ? '#1e293b'
+                            : c.toLowerCase() === 'bej' || c.toLowerCase() === 'cream'
+                            ? '#e6dfd5'
+                            : c.toLowerCase() === 'haki' || c.toLowerCase() === 'khaki'
+                            ? '#57534e'
+                            : '#737373',
+                      }}
+                      title={c}
+                    />
                   );
                 })}
               </div>
-
-              <span className="text-[10px] text-zinc-500 font-mono">
-                {sizes.join(', ')}
-              </span>
-            </div>
-
-            <Link href={productUrl}>
-              <h3 className="text-sm font-semibold text-zinc-100 group-hover:text-orange-400 transition-colors line-clamp-1">
-                {product.name}
-              </h3>
-            </Link>
-
-            {product.description && (
-              <p className="text-xs text-zinc-500 line-clamp-1 mt-0.5">
-                {product.description}
-              </p>
+            ) : (
+              <span />
             )}
-          </div>
 
-          {/* Price & Action */}
-          <div className="flex items-center justify-between pt-3 border-t border-zinc-800/80">
-            <div className="font-mono text-base font-bold text-zinc-100">{formattedPrice}</div>
-            <Link
-              href={productUrl}
-              className="px-3 py-1.5 bg-zinc-800 hover:bg-orange-600 text-zinc-200 hover:text-white text-xs font-semibold rounded-lg transition-colors"
-            >
-              İncele →
-            </Link>
+            {sizes.length > 0 && (
+              <span className="text-[10px] text-neutral-400 font-sans tracking-wider uppercase">
+                {sizes.slice(0, 4).join(' • ')}
+              </span>
+            )}
           </div>
         </div>
       </div>
 
       {/* Quick View Modal */}
-      <QuickViewModal
-        product={product}
-        isOpen={isQuickViewOpen}
-        onClose={() => setIsQuickViewOpen(false)}
-      />
+      {isQuickViewOpen && (
+        <QuickViewModal product={product} onClose={() => setIsQuickViewOpen(false)} />
+      )}
     </>
   );
 }

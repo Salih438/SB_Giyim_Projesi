@@ -1,5 +1,19 @@
 import type { NextConfig } from 'next';
 
+const cspHeader = `
+  default-src 'self';
+  script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com https://*.supabase.co;
+  style-src 'self' 'unsafe-inline';
+  img-src 'self' data: blob: https://images.unsplash.com https://*.supabase.co https://res.cloudinary.com https://*.stripe.com;
+  font-src 'self' data:;
+  connect-src 'self' https://*.supabase.co https://api.stripe.com wss://*.supabase.co;
+  frame-src 'self' https://js.stripe.com https://hooks.stripe.com;
+  object-src 'none';
+  base-uri 'self';
+  form-action 'self';
+  frame-ancestors 'none';
+`.replace(/\s{2,}/g, ' ').trim();
+
 const nextConfig: NextConfig = {
   // Remote image optimization patterns
   images: {
@@ -25,6 +39,10 @@ const nextConfig: NextConfig = {
       {
         source: '/:path*',
         headers: [
+          {
+            key: 'Content-Security-Policy',
+            value: cspHeader,
+          },
           {
             key: 'X-DNS-Prefetch-Control',
             value: 'on',

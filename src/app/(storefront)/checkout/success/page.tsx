@@ -3,6 +3,7 @@ import { PrismaOrderRepository } from '@/lib/repositories/prisma/order.prisma.re
 import { PrismaCartRepository } from '@/lib/repositories/prisma/cart.prisma.repository';
 import { PrismaTransactionManager } from '@/lib/repositories/prisma/transaction.prisma.manager';
 import { OrderService } from '@/lib/services/order.service';
+import { createSupabaseServerClient } from '@/lib/supabase/server';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
@@ -23,13 +24,24 @@ export default async function CheckoutSuccessPage({ searchParams }: CheckoutSucc
     notFound();
   }
 
+  // Require a valid authenticated session. Unauthenticated actors receive 404
+  // (not 401/403) to avoid leaking whether a given orderId exists in the DB.
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    notFound();
+  }
+
   const orderRepo = new PrismaOrderRepository(prisma);
   const cartRepo = new PrismaCartRepository(prisma);
   const txManager = new PrismaTransactionManager(prisma);
   const orderService = new OrderService(orderRepo, cartRepo, txManager);
 
-  // If mock payment confirmation was used, mark order as PROCESSING
-  if (params.mock_payment === 'true') {
+  // If mock payment confirmation was used, attempt status transition in development
+  if (params.mock_payment === 'true' && process.env['NODE_ENV'] !== 'production') {
     try {
       await orderService.handlePaymentSuccess(orderId);
     } catch {
@@ -37,9 +49,10 @@ export default async function CheckoutSuccessPage({ searchParams }: CheckoutSucc
     }
   }
 
+  // getById() enforces ownership via structured caller context
   let order;
   try {
-    order = await orderService.getById(orderId);
+    order = await orderService.getById(orderId, { userId: user.id });
   } catch {
     notFound();
   }
@@ -58,52 +71,50 @@ export default async function CheckoutSuccessPage({ searchParams }: CheckoutSucc
   });
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-8">
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-8 text-neutral-900">
       {/* Success Banner Card */}
-      <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-8 sm:p-12 text-center space-y-6 shadow-2xl relative overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_var(--tw-gradient-stops))] from-emerald-500/10 via-transparent to-transparent pointer-events-none" />
-
-        <div className="w-20 h-20 mx-auto rounded-full bg-emerald-950/80 border border-emerald-500/40 text-emerald-400 flex items-center justify-center text-4xl shadow-xl animate-in zoom-in">
+      <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-8 sm:p-12 text-center space-y-6 shadow-xs relative overflow-hidden">
+        <div className="w-16 h-16 mx-auto rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center justify-center text-3xl font-bold shadow-xs">
           ✓
         </div>
 
         <div className="space-y-2">
-          <span className="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-emerald-950 text-emerald-400 border border-emerald-800">
+          <span className="inline-block px-3 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest bg-white text-emerald-800 border border-emerald-200">
             Ödeme Başarıyla Alındı
           </span>
-          <h1 className="text-3xl sm:text-4xl font-black text-zinc-100 tracking-tight">
+          <h1 className="font-serif text-3xl sm:text-4xl font-bold text-neutral-950 tracking-tight">
             Siparişiniz Alındı!
           </h1>
-          <p className="text-sm text-zinc-400 max-w-md mx-auto">
-            Siparişiniz hazırlanmak üzere işleme alındı. Kargo takip kodunuz e-posta ile iletilecektir.
+          <p className="text-xs sm:text-sm text-neutral-600 max-w-md mx-auto">
+            Siparişiniz atölyemizde özenle hazırlanmak üzere işleme alındı.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-zinc-800/80 text-left">
-          <div className="p-4 bg-zinc-950/60 rounded-2xl border border-zinc-800/60">
-            <span className="text-[11px] text-zinc-500 block">Sipariş Numarası</span>
-            <span className="font-mono text-xs font-bold text-zinc-200 break-all">{order.id}</span>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-6 border-t border-[#EAE7E1] text-left">
+          <div className="p-4 bg-white rounded-2xl border border-[#EAE7E1]">
+            <span className="text-[11px] text-neutral-500 block">Sipariş No</span>
+            <span className="font-mono text-xs font-bold text-neutral-900 break-all">{order.id}</span>
           </div>
 
-          <div className="p-4 bg-zinc-950/60 rounded-2xl border border-zinc-800/60">
-            <span className="text-[11px] text-zinc-500 block">Tahmini Teslimat</span>
-            <span className="text-xs font-bold text-zinc-200">{estimatedDelivery}</span>
+          <div className="p-4 bg-white rounded-2xl border border-[#EAE7E1]">
+            <span className="text-[11px] text-neutral-500 block">Tahmini Teslimat</span>
+            <span className="text-xs font-bold text-neutral-900">{estimatedDelivery}</span>
           </div>
 
-          <div className="p-4 bg-zinc-950/60 rounded-2xl border border-zinc-800/60">
-            <span className="text-[11px] text-zinc-500 block">Toplam Tutar</span>
-            <span className="font-mono text-xs font-black text-orange-400">{formattedTotal}</span>
+          <div className="p-4 bg-white rounded-2xl border border-[#EAE7E1]">
+            <span className="text-[11px] text-neutral-500 block">Toplam Tutar</span>
+            <span className="font-mono text-xs font-bold text-neutral-950">{formattedTotal}</span>
           </div>
         </div>
       </div>
 
       {/* Order Item Breakdown */}
-      <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-8 space-y-6">
-        <h2 className="text-base font-bold text-zinc-100 border-b border-zinc-800 pb-4">
+      <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-8 space-y-6">
+        <h2 className="text-xs font-bold uppercase tracking-widest text-neutral-950 border-b border-[#EAE7E1] pb-4">
           Sipariş Detayları
         </h2>
 
-        <div className="divide-y divide-zinc-800/80 space-y-2">
+        <div className="divide-y divide-[#F0EBE1] space-y-3">
           {order.items?.map((item) => {
             const itemPrice = ((item.unitPrice * item.quantity) / 100).toLocaleString('tr-TR', {
               style: 'currency',
@@ -111,34 +122,34 @@ export default async function CheckoutSuccessPage({ searchParams }: CheckoutSucc
             });
 
             return (
-              <div key={item.id} className="pt-3 flex items-center justify-between text-xs">
+              <div key={item.id} className="pt-3 first:pt-0 flex items-center justify-between text-xs">
                 <div className="flex items-center gap-3">
-                  <span className="text-2xl">👕</span>
+                  <span className="text-2xl">👔</span>
                   <div>
-                    <span className="font-semibold text-zinc-200">
+                    <span className="font-bold text-neutral-900">
                       {item.variant?.product?.name ?? 'Ürün'}
                     </span>
-                    <div className="text-[11px] text-zinc-500 mt-0.5">
-                      {item.variant?.color} / {item.variant?.size} (Adet: {item.quantity})
+                    <div className="text-[11px] text-neutral-500 mt-0.5">
+                      {item.variant?.color} / {item.variant?.size} • Adet: {item.quantity}
                     </div>
                   </div>
                 </div>
-                <div className="font-mono font-bold text-zinc-200">{itemPrice}</div>
+                <div className="font-mono font-bold text-neutral-950">{itemPrice}</div>
               </div>
             );
           })}
         </div>
 
-        <div className="flex flex-col sm:flex-row justify-between gap-4 pt-6 border-t border-zinc-800">
+        <div className="flex flex-col sm:flex-row justify-between gap-4 pt-6 border-t border-[#EAE7E1]">
           <Link
             href="/account/orders"
-            className="px-6 py-3 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold rounded-xl transition-colors text-center border border-zinc-700"
+            className="px-6 py-3.5 bg-white hover:bg-[#F7F5F0] text-neutral-900 text-xs font-bold uppercase tracking-wider rounded-xl transition-colors text-center border border-[#EAE7E1]"
           >
             Siparişlerimi Görüntüle
           </Link>
           <Link
             href="/products"
-            className="px-6 py-3 bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold rounded-xl transition-colors text-center shadow-lg shadow-orange-950/50"
+            className="px-6 py-3.5 bg-neutral-950 hover:bg-neutral-800 text-white text-xs font-bold uppercase tracking-widest rounded-xl transition-colors text-center shadow-md"
           >
             Alışverişe Devam Et →
           </Link>

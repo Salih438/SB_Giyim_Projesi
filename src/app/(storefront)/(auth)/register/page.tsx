@@ -6,100 +6,131 @@ import Link from 'next/link';
 
 export default function CustomerRegisterPage() {
   const [isPending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [requireVerification, setRequireVerification] = useState(false);
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setError(null);
+    setActionError(null);
+    setSuccessMessage(null);
 
     const formData = new FormData(e.currentTarget);
 
     startTransition(async () => {
       const res = await customerRegisterAction(formData);
       if (res && !res.success) {
-        setError(res.error ?? 'Kayıt yapılamadı');
+        setActionError(res.error ?? 'Kayıt sırasında bir hata oluştu');
+      } else if (res && res.success) {
+        setSuccessMessage(res.message ?? 'Kayıt başarılı!');
+        if (res.requireVerification) {
+          setRequireVerification(true);
+        }
       }
     });
   };
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-3xl p-8 shadow-2xl space-y-6">
+    <div className="min-h-[75vh] flex items-center justify-center px-4 py-16">
+      <div className="w-full max-w-md bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-8 sm:p-10 shadow-xs space-y-6">
         <div className="text-center space-y-2">
-          <span className="text-2xl font-black bg-gradient-to-r from-amber-400 via-orange-400 to-orange-500 bg-clip-text text-transparent">
-            SB GIYIM
+          <span className="font-serif text-xl font-black tracking-[0.2em] text-neutral-950 uppercase block">
+            SB GİYİM
           </span>
-          <h1 className="text-2xl font-black text-zinc-100 tracking-tight">Yeni Hesap Oluştur</h1>
-          <p className="text-xs text-zinc-400">
-            Ayrıcalıklı alışveriş deneyimi ve sipariş takibi için kaydolun.
+          <h1 className="font-serif text-2xl font-bold text-neutral-950 tracking-tight">Yeni Üyelik Oluştur</h1>
+          <p className="text-xs text-neutral-500">
+            Ayrıcalıklı alışveriş ve sipariş takibi için hesabınızı oluşturun.
           </p>
         </div>
 
-        {error && (
-          <div className="p-3.5 bg-red-950/50 border border-red-800 rounded-xl text-xs text-red-300">
-            {error}
+        {actionError && (
+          <div className="p-3.5 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700">
+            {actionError}
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
-              E-posta Adresi *
-            </label>
-            <input
-              type="email"
-              name="email"
-              required
-              autoComplete="email"
-              placeholder="ornek@email.com"
-              className="w-full px-4 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-orange-500 transition-colors"
-            />
+        {successMessage && (
+          <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-xs text-emerald-800 space-y-2">
+            <p className="font-bold">{successMessage}</p>
+            {requireVerification && (
+              <p className="text-emerald-700 text-[11px]">
+                E-postanızdaki onay bağlantısına tıkladıktan sonra hesabınıza giriş yapabilirsiniz.
+              </p>
+            )}
           </div>
+        )}
 
-          <div>
-            <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
-              Şifre (En az 6 karakter) *
-            </label>
-            <input
-              type="password"
-              name="password"
-              required
-              autoComplete="new-password"
-              placeholder="••••••••"
-              className="w-full px-4 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-orange-500 transition-colors"
-            />
-          </div>
+        {!requireVerification && (
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label
+                htmlFor="register-email"
+                className="block text-xs font-semibold text-neutral-700 mb-1.5"
+              >
+                E-posta Adresi
+              </label>
+              <input
+                id="register-email"
+                type="email"
+                name="email"
+                required
+                placeholder="ornek@domain.com"
+                className="w-full px-4 py-2.5 bg-white border border-[#EAE7E1] rounded-xl text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900 transition-colors"
+              />
+            </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
-              Şifre Tekrarı *
-            </label>
-            <input
-              type="password"
-              name="confirmPassword"
-              required
-              autoComplete="new-password"
-              placeholder="••••••••"
-              className="w-full px-4 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-orange-500 transition-colors"
-            />
-          </div>
+            <div>
+              <label
+                htmlFor="register-password"
+                className="block text-xs font-semibold text-neutral-700 mb-1.5"
+              >
+                Şifre (En az 6 karakter)
+              </label>
+              <input
+                id="register-password"
+                type="password"
+                name="password"
+                required
+                placeholder="••••••••"
+                className="w-full px-4 py-2.5 bg-white border border-[#EAE7E1] rounded-xl text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900 transition-colors"
+              />
+            </div>
 
-          <button
-            type="submit"
-            disabled={isPending}
-            className="w-full py-3 bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs rounded-xl transition-colors shadow-lg shadow-orange-950/50 uppercase tracking-wider disabled:opacity-50"
+            <div>
+              <label
+                htmlFor="register-confirm-password"
+                className="block text-xs font-semibold text-neutral-700 mb-1.5"
+              >
+                Şifre Tekrarı
+              </label>
+              <input
+                id="register-confirm-password"
+                type="password"
+                name="confirmPassword"
+                required
+                placeholder="••••••••"
+                className="w-full px-4 py-2.5 bg-white border border-[#EAE7E1] rounded-xl text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900 transition-colors"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={isPending}
+              className="w-full py-3.5 bg-neutral-950 hover:bg-neutral-800 disabled:bg-neutral-300 text-white font-bold text-xs uppercase tracking-widest rounded-xl transition-all shadow-md mt-2"
+            >
+              {isPending ? 'Hesap Oluşturuluyor...' : 'Üye Ol'}
+            </button>
+          </form>
+        )}
+
+        <div className="border-t border-[#EAE7E1] pt-6 text-center text-xs text-neutral-500">
+          Zaten üye misiniz?{' '}
+          <Link
+            href="/login"
+            className="text-neutral-950 font-bold underline underline-offset-2 hover:text-neutral-600 transition-colors"
           >
-            {isPending ? 'Hesap Oluşturuluyor...' : 'Kayıt Ol'}
-          </button>
-        </form>
-
-        <div className="text-center pt-4 border-t border-zinc-800/80">
-          <p className="text-xs text-zinc-400">
-            Zaten bir hesabınız var mı?{' '}
-            <Link href="/login" className="text-orange-400 hover:text-orange-300 font-semibold">
-              Giriş Yapın
-            </Link>
-          </p>
+            Giriş Yapın
+          </Link>
         </div>
       </div>
     </div>

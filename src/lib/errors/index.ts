@@ -106,6 +106,19 @@ export class UnauthorizedCartAccessError extends AppError {
   }
 }
 
+export class UnauthorizedOrderAccessError extends AppError {
+  constructor(orderId?: string) {
+    super(
+      orderId
+        ? `Access to order '${orderId}' is not permitted for this user`
+        : 'Access to this order is not permitted',
+      403,
+      'UNAUTHORIZED_ORDER_ACCESS',
+    );
+  }
+}
+
+
 export class EmptyCartCheckoutError extends AppError {
   constructor() {
     super('Cannot checkout an empty cart', 400, 'EMPTY_CART_CHECKOUT');

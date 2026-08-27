@@ -25,25 +25,25 @@ export default async function CheckoutPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
       {/* Checkout Breadcrumb Header */}
-      <div className="border-b border-zinc-800 pb-6 flex items-center justify-between">
+      <div className="border-b border-[#EAE7E1] pb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <nav className="text-xs text-zinc-500 flex items-center gap-2 mb-2">
-            <Link href="/" className="hover:text-zinc-300">
+          <nav className="text-[11px] text-neutral-500 font-bold uppercase tracking-widest flex items-center gap-2 mb-2">
+            <Link href="/" className="hover:text-neutral-950 transition-colors">
               Ana Sayfa
             </Link>
             <span>/</span>
-            <Link href="/cart" className="hover:text-zinc-300">
+            <Link href="/cart" className="hover:text-neutral-950 transition-colors">
               Sepetim
             </Link>
             <span>/</span>
-            <span className="text-zinc-300 font-semibold">Güvenli Ödeme</span>
+            <span className="text-neutral-950">Güvenli Ödeme</span>
           </nav>
-          <h1 className="text-3xl font-black text-zinc-100 tracking-tight">Siparişi Tamamla</h1>
+          <h1 className="font-serif text-3xl font-bold text-neutral-950 tracking-tight">Siparişi Tamamla</h1>
         </div>
 
-        <div className="flex items-center gap-2 text-xs text-emerald-400 bg-emerald-950/40 px-3 py-1.5 rounded-full border border-emerald-800/60">
+        <div className="flex items-center gap-2 text-xs text-neutral-800 bg-[#FBF9F6] px-4 py-2 rounded-full border border-[#EAE7E1]">
           <span>🔒</span>
-          <span className="font-medium">256-Bit SSL Korumalı</span>
+          <span className="font-semibold">256-Bit SSL Şifreleme</span>
         </div>
       </div>
 

@@ -11,6 +11,7 @@ import {
   InsufficientStockError,
   InvalidOrderStatusTransitionError,
   OrderNotFoundError,
+  UnauthorizedOrderAccessError,
 } from '@/lib/errors';
 
 describe('OrderService', () => {
@@ -200,5 +201,55 @@ describe('OrderService', () => {
     it('throws OrderNotFoundError when updating non-existent order', async () => {
       await expect(service.updateStatus('fake-id', 'PROCESSING')).rejects.toThrow(OrderNotFoundError);
     });
+  });
+
+  describe('getById — ownership enforcement', () => {
+    const ownerUserId = '123e4567-e89b-12d3-a456-426614174000';
+    const otherUserId = '999e4567-e89b-12d3-a456-426614174999';
+
+    it('allows the order owner to retrieve their own order', async () => {
+      const created = await orderRepo.create({
+        userId: ownerUserId,
+        totalAmount: 5000,
+        status: 'PENDING',
+        items: [],
+      });
+
+      const result = await service.getById(created.id, { userId: ownerUserId });
+      expect(result.id).toBe(created.id);
+      expect(result.userId).toBe(ownerUserId);
+    });
+
+    it('throws UnauthorizedOrderAccessError when a different user requests the order', async () => {
+      const created = await orderRepo.create({
+        userId: ownerUserId,
+        totalAmount: 5000,
+        status: 'PENDING',
+        items: [],
+      });
+
+      await expect(service.getById(created.id, { userId: otherUserId })).rejects.toThrow(
+        UnauthorizedOrderAccessError,
+      );
+    });
+
+    it('allows admin role caller to bypass ownership and retrieve any order', async () => {
+      const created = await orderRepo.create({
+        userId: ownerUserId,
+        totalAmount: 5000,
+        status: 'PENDING',
+        items: [],
+      });
+
+      const result = await service.getById(created.id, { role: 'ADMIN' });
+      expect(result.id).toBe(created.id);
+    });
+
+    it('throws OrderNotFoundError when the order does not exist regardless of requester', async () => {
+      await expect(service.getById('non-existent-id', { userId: ownerUserId })).rejects.toThrow(
+        OrderNotFoundError,
+      );
+    });
+
   });
 });

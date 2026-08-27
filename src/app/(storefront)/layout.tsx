@@ -52,8 +52,9 @@ export default async function StorefrontLayout({
 
   return (
     <CartProvider initialSummary={cartSummary}>
-      <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col font-sans selection:bg-orange-500 selection:text-white">
+      <div className="min-h-screen bg-white text-neutral-900 flex flex-col font-sans selection:bg-neutral-900 selection:text-white antialiased">
         <StorefrontNavbar
+
           categories={categories}
           userEmail={user?.email}
           isAdmin={isAdmin}

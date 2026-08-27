@@ -4,12 +4,8 @@ import { createSupabaseServerClient } from '../supabase/server';
 import { prisma } from '../db';
 import { PrismaProfileRepository } from '../repositories/prisma/profile.prisma.repository';
 import { redirect } from 'next/navigation';
-import { z } from 'zod';
+import { adminLoginSchema } from '../validations/auth.validation';
 
-const loginSchema = z.object({
-  email: z.string().email('Please enter a valid email'),
-  password: z.string().min(6, 'Password must be at least 6 characters'),
-});
 
 export interface ActionResult<T = unknown> {
   success: boolean;
@@ -21,7 +17,7 @@ export async function adminLoginAction(formData: FormData): Promise<ActionResult
   const email = formData.get('email') as string;
   const password = formData.get('password') as string;
 
-  const parsed = loginSchema.safeParse({ email, password });
+  const parsed = adminLoginSchema.safeParse({ email, password });
   if (!parsed.success) {
     return {
       success: false,

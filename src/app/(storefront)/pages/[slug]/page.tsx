@@ -22,28 +22,28 @@ export default async function StorefrontCustomPage({ params }: StorefrontCustomP
   }
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8 text-neutral-900">
       {/* Breadcrumbs */}
-      <nav className="text-xs text-zinc-500 flex items-center gap-2">
-        <Link href="/" className="hover:text-zinc-300">
+      <nav className="text-xs text-neutral-500 flex items-center gap-2 uppercase tracking-widest font-semibold">
+        <Link href="/" className="hover:text-neutral-950 transition-colors">
           Ana Sayfa
         </Link>
         <span>/</span>
-        <span className="text-zinc-300 font-medium">{page.title}</span>
+        <span className="text-neutral-950 font-medium">{page.title}</span>
       </nav>
 
       {/* Page Header */}
-      <div className="border-b border-zinc-800 pb-6 space-y-2">
-        <h1 className="text-3xl sm:text-4xl font-black text-zinc-100 tracking-tight">
+      <div className="border-b border-[#EAE7E1] pb-6 space-y-2">
+        <h1 className="font-serif text-3xl sm:text-4xl font-bold text-neutral-950 tracking-tight">
           {page.title}
         </h1>
-        <div className="text-xs text-zinc-500">
+        <div className="text-xs text-neutral-500">
           Son Güncelleme: {new Date(page.updatedAt).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}
         </div>
       </div>
 
       {/* Content Body */}
-      <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-3xl p-8 sm:p-12 text-zinc-300 text-sm leading-relaxed whitespace-pre-wrap shadow-xl">
+      <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-8 sm:p-12 text-neutral-700 text-sm sm:text-base leading-relaxed whitespace-pre-wrap shadow-xs">
         {page.content}
       </div>
     </div>

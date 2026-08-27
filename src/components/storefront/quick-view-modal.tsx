@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import type { ProductEntity, VariantEntity } from '@/lib/repositories/interfaces/types';
 import { useCart } from './cart-provider';
 import { toast } from 'sonner';
@@ -8,15 +8,15 @@ import Link from 'next/link';
 
 interface QuickViewModalProps {
   product: ProductEntity;
-  isOpen: boolean;
+  isOpen?: boolean;
   onClose: () => void;
 }
 
-export function QuickViewModal({ product, isOpen, onClose }: QuickViewModalProps) {
+export function QuickViewModal({ product, isOpen = true, onClose }: QuickViewModalProps) {
   const { addToCart, openCart } = useCart();
   const variants = product.variants ?? [];
 
-  const colors = Array.from(new Set(variants.map((v) => v.color)));
+  const colors = Array.from(new Set(variants.map((v) => v.color).filter(Boolean)));
   const [selectedColor, setSelectedColor] = useState<string>(colors[0] ?? '');
 
   const availableSizesForColor = variants
@@ -32,6 +32,27 @@ export function QuickViewModal({ product, isOpen, onClose }: QuickViewModalProps
 
   const availableStock = activeVariant?.inventory?.quantity ?? 0;
   const isOutOfStock = availableStock <= 0;
+
+  // ESC key and body scroll lock management
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = originalOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -59,128 +80,154 @@ export function QuickViewModal({ product, isOpen, onClose }: QuickViewModalProps
       });
       onClose();
     } else {
-      toast.error(res.error ?? 'Sepete eklenemedi.');
+      toast.error(res.error || 'Ürün sepete eklenemedi.');
     }
   };
 
-  const primaryImg = product.images?.find((img) => img.isPrimary)?.url || product.images?.[0]?.url;
+  const primaryImg =
+    product.images?.find((img) => {
+      const variant = product.variants?.find((v) => v.id === img.variantId);
+      return variant?.color === selectedColor;
+    })?.url ||
+    product.images?.find((img) => img.isPrimary)?.url ||
+    product.images?.[0]?.url;
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
       onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neutral-950/60 backdrop-blur-xs animate-in fade-in duration-200"
     >
       <div
-        className="bg-zinc-900 border border-zinc-800 rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl relative animate-in zoom-in-95 duration-200"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="quick-view-title"
+        className="relative w-full max-w-2xl bg-white border border-[#EAE7E1] rounded-3xl shadow-2xl overflow-hidden flex flex-col md:flex-row text-neutral-900 animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
+        {/* Close button */}
         <button
+          type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 p-2 text-zinc-400 hover:text-white rounded-full bg-zinc-800/80 hover:bg-zinc-800"
+          className="absolute top-4 right-4 z-10 w-8 h-8 rounded-full bg-white/90 hover:bg-neutral-100 text-neutral-600 hover:text-neutral-950 flex items-center justify-center transition-colors border border-[#EAE7E1]"
+          aria-label="Kapat"
         >
           ✕
         </button>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 items-center">
-          {/* Product Image Stage */}
-          <div className="aspect-[3/4] bg-zinc-950 rounded-2xl overflow-hidden flex items-center justify-center border border-zinc-800">
-            {primaryImg ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={primaryImg}
-                alt={product.name}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <div className="text-7xl">👕</div>
+        {/* Product Image */}
+        <div className="w-full md:w-1/2 aspect-[3/4] bg-[#F7F5F0] relative overflow-hidden flex items-center justify-center">
+          {primaryImg ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={primaryImg}
+              alt={product.name}
+              className="w-full h-full object-cover object-center"
+            />
+          ) : (
+            <div className="text-6xl text-neutral-300">👔</div>
+          )}
+        </div>
+
+        {/* Content */}
+        <div className="w-full md:w-1/2 p-6 sm:p-8 flex flex-col justify-between space-y-6">
+          <div>
+            {product.category && (
+              <span className="text-[11px] font-bold uppercase tracking-widest text-neutral-400 block mb-1">
+                {product.category.name}
+              </span>
+            )}
+            <h2 id="quick-view-title" className="text-xl font-bold text-neutral-950 leading-tight">
+              {product.name}
+            </h2>
+            <div className="text-lg font-bold text-neutral-900 mt-2">
+              {formattedPrice}
+            </div>
+
+            {product.description && (
+              <p className="text-xs text-neutral-500 mt-3 line-clamp-3 leading-relaxed">
+                {product.description}
+              </p>
+            )}
+
+            {/* Colors */}
+            {colors.length > 0 && (
+              <div className="mt-5">
+                <label className="block text-xs font-semibold text-neutral-700 mb-2">
+                  Renk: <span className="font-bold text-neutral-950">{selectedColor}</span>
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  {colors.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => {
+                        setSelectedColor(c);
+                        const newSizes = variants.filter((v) => v.color === c).map((v) => v.size);
+                        if (!newSizes.includes(selectedSize)) {
+                          setSelectedSize(newSizes[0] ?? '');
+                        }
+                      }}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                        selectedColor === c
+                          ? 'bg-neutral-950 text-white font-bold'
+                          : 'bg-[#F7F5F0] text-neutral-700 hover:bg-[#EAE7E1]'
+                      }`}
+                    >
+                      {c}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Sizes */}
+            {availableSizesForColor.length > 0 && (
+              <div className="mt-4">
+                <label className="block text-xs font-semibold text-neutral-700 mb-2">
+                  Beden: <span className="font-bold text-neutral-950">{selectedSize}</span>
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  {availableSizesForColor.map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => setSelectedSize(s)}
+                      className={`min-w-10 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                        selectedSize === s
+                          ? 'bg-neutral-950 text-white font-bold'
+                          : 'bg-[#F7F5F0] text-neutral-700 hover:bg-[#EAE7E1]'
+                      }`}
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              </div>
             )}
           </div>
 
-          {/* Details & Quick Add */}
-          <div className="space-y-4">
-            <div>
-              <span className="text-[11px] font-semibold text-orange-400 uppercase tracking-wider">
-                {product.category?.name ?? 'SB Giyim'}
-              </span>
-              <h2 className="text-xl font-bold text-zinc-100 mt-1">{product.name}</h2>
-              <div className="font-mono text-2xl font-black text-orange-400 mt-2">
-                {formattedPrice}
-              </div>
-            </div>
+          {/* Actions */}
+          <div className="space-y-3 pt-4 border-t border-[#EAE7E1]">
+            <button
+              type="button"
+              onClick={handleAddToCart}
+              disabled={isAdding || isOutOfStock || !activeVariant}
+              className="w-full py-3 bg-neutral-950 hover:bg-neutral-800 text-white font-bold text-xs uppercase tracking-wider rounded-xl transition-all shadow-md disabled:opacity-50"
+            >
+              {isAdding
+                ? 'Ekleniyor...'
+                : isOutOfStock
+                ? 'Stokta Yok'
+                : 'Sepete Ekle'}
+            </button>
 
-            {/* Colors */}
-            <div className="space-y-1.5">
-              <span className="text-xs font-semibold text-zinc-400">Renk: {selectedColor}</span>
-              <div className="flex flex-wrap gap-1.5">
-                {colors.map((c) => (
-                  <button
-                    key={c}
-                    onClick={() => {
-                      setSelectedColor(c);
-                      const validSizes = variants.filter((v) => v.color === c).map((v) => v.size);
-                      if (!validSizes.includes(selectedSize)) {
-                        setSelectedSize(validSizes[0] ?? '');
-                      }
-                    }}
-                    className={`px-3 py-1 rounded-lg text-xs transition-colors ${
-                      selectedColor === c
-                        ? 'bg-orange-600 text-white font-bold'
-                        : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700'
-                    }`}
-                  >
-                    {c}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Sizes */}
-            <div className="space-y-1.5">
-              <span className="text-xs font-semibold text-zinc-400">Beden: {selectedSize}</span>
-              <div className="flex flex-wrap gap-1.5">
-                {availableSizesForColor.map((s) => (
-                  <button
-                    key={s}
-                    onClick={() => setSelectedSize(s)}
-                    className={`min-w-[36px] py-1 px-2 rounded-lg text-xs font-mono font-bold transition-colors ${
-                      selectedSize === s
-                        ? 'bg-orange-600 text-white'
-                        : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700'
-                    }`}
-                  >
-                    {s}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Stock status */}
-            <div className="text-xs">
-              {isOutOfStock ? (
-                <span className="text-red-400">❌ Stokta Yok</span>
-              ) : (
-                <span className="text-emerald-400">✅ Stokta Var ({availableStock} Adet)</span>
-              )}
-            </div>
-
-            {/* Add to Cart & Full View Links */}
-            <div className="space-y-2 pt-2">
-              <button
-                onClick={handleAddToCart}
-                disabled={isOutOfStock || isAdding || !activeVariant}
-                className="w-full py-3 bg-orange-600 hover:bg-orange-500 disabled:bg-zinc-800 text-white text-xs font-bold rounded-xl transition-all shadow-lg shadow-orange-950/40"
-              >
-                {isAdding ? 'Ekleniyor...' : 'Sepete Ekle'}
-              </button>
-
-              <Link
-                href={`/products/${product.id}`}
-                onClick={onClose}
-                className="block text-center text-xs text-zinc-400 hover:text-orange-400 transition-colors py-1"
-              >
-                Tüm Detayları Gör →
-              </Link>
-            </div>
+            <Link
+              href={`/products/${product.id}`}
+              onClick={onClose}
+              className="block text-center text-xs font-bold text-neutral-700 hover:text-neutral-950 underline underline-offset-4 transition-colors"
+            >
+              Detaylı Ürün Sayfasına Git →
+            </Link>
           </div>
         </div>
       </div>

@@ -1,171 +1,215 @@
 import { prisma } from '@/lib/db';
 import { PrismaProductRepository } from '@/lib/repositories/prisma/product.prisma.repository';
-import { PrismaCategoryRepository } from '@/lib/repositories/prisma/category.prisma.repository';
 import { PrismaSiteSettingRepository } from '@/lib/repositories/prisma/cms.prisma.repository';
 import { ProductService } from '@/lib/services/product.service';
-import { CategoryService } from '@/lib/services/category.service';
 import { SiteSettingService } from '@/lib/services/site_setting.service';
 import { ProductCard } from '@/components/storefront/product-card';
 import Link from 'next/link';
+
 
 export const dynamic = 'force-dynamic';
 
 export default async function StorefrontHomePage() {
   const productRepo = new PrismaProductRepository(prisma);
-  const categoryRepo = new PrismaCategoryRepository(prisma);
   const settingRepo = new PrismaSiteSettingRepository(prisma);
 
   const productService = new ProductService(productRepo);
-  const categoryService = new CategoryService(categoryRepo);
   const settingService = new SiteSettingService(settingRepo);
 
-  const [categories, settings, newArrivals, featured] = await Promise.all([
-    categoryService.getTree(),
+
+  const [settings, newArrivals, featured] = await Promise.all([
     settingService.getAll(),
     productService.listFiltered({ limit: 8, sortBy: 'newest' }),
     productService.listFiltered({ limit: 4 }),
   ]);
 
-  const heroBadge = settings['hero_badge'] || '✨ 2026 İlkbahar / Yaz Koleksiyonu';
-  const heroTitle = settings['hero_title'] || 'Tarzını Yeniden Keşfet. Zamansız & Kaliteli.';
+
+  const heroBadge = settings['hero_badge'] || '2026 İLKBAHAR / YAZ EDİTORYAL';
+  const heroTitle = settings['hero_title'] || 'Zamansız Formlar, Kusursuz Doku.';
   const heroSubtitle =
     settings['hero_subtitle'] ||
-    'Günlük şıklığı ve konforu bir arada sunan özel kumaşlar, modern kesimler ve zamansız renklerle dolu yeni sezon ürünlerimizi inceleyin.';
+    'Doğal keten, saf pamuk ve rafine terzilik detaylarıyla tasarlanan yeni sezon koleksiyonunu keşfedin.';
   const heroCtaLink = settings['hero_cta_link'] || '/products';
 
   return (
-    <div className="space-y-16 pb-16">
-      {/* Hero Banner */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-zinc-900 to-zinc-950 border-b border-zinc-800/80 py-20 lg:py-28">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_var(--tw-gradient-stops))] from-orange-600/10 via-transparent to-transparent pointer-events-none" />
-
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center space-y-6">
-          <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-semibold bg-orange-600/20 text-orange-400 border border-orange-500/30">
+    <div className="space-y-20 pb-20">
+      {/* Full-Bleed High-Fashion Hero Banner */}
+      <section className="relative bg-[#F7F5F0] border-b border-[#EAE7E1] overflow-hidden">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 sm:py-32 lg:py-36 relative z-10 flex flex-col items-center text-center">
+          <span className="inline-block px-3 py-1 bg-white text-neutral-900 border border-[#EAE7E1] text-[10px] sm:text-xs font-bold tracking-[0.25em] uppercase rounded-full mb-6">
             {heroBadge}
           </span>
 
-          <h1 className="text-4xl sm:text-6xl lg:text-7xl font-black tracking-tight text-zinc-100 max-w-4xl mx-auto leading-tight">
+          <h1 className="font-serif text-4xl sm:text-6xl lg:text-7xl font-black text-neutral-950 max-w-4xl tracking-tight leading-[1.1] mb-6">
             {heroTitle}
           </h1>
 
-          <p className="text-base sm:text-lg text-zinc-400 max-w-2xl mx-auto leading-relaxed">
+          <p className="text-sm sm:text-base text-neutral-600 max-w-xl mx-auto leading-relaxed mb-10 font-normal">
             {heroSubtitle}
           </p>
 
-          <div className="flex flex-wrap justify-center gap-4 pt-4">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 w-full max-w-md mx-auto">
             <Link
               href={heroCtaLink}
-              className="px-6 py-3.5 bg-orange-600 hover:bg-orange-500 text-white font-bold text-sm rounded-xl transition-all shadow-lg shadow-orange-950/50 hover:scale-105"
+              className="w-full sm:w-auto px-8 py-3.5 sm:py-4 bg-neutral-950 hover:bg-neutral-800 text-white font-bold text-xs uppercase tracking-widest rounded-xl transition-all shadow-md hover:scale-[1.02] text-center"
             >
-              Hemen Keşfet →
+              Koleksiyonu Keşfet
             </Link>
-            <Link
-              href="/category/erkek"
-              className="px-6 py-3.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold text-sm rounded-xl transition-all border border-zinc-700 hover:scale-105"
-            >
-              Erkek Koleksiyonu
-            </Link>
-            <Link
-              href="/category/kadin"
-              className="px-6 py-3.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold text-sm rounded-xl transition-all border border-zinc-700 hover:scale-105"
-            >
-              Kadın Koleksiyonu
-            </Link>
+            <div className="flex w-full sm:w-auto gap-3">
+              <Link
+                href="/category/erkek"
+                className="flex-1 sm:flex-initial px-6 py-3.5 sm:py-4 bg-white hover:bg-[#FBF9F6] text-neutral-950 font-bold text-xs uppercase tracking-widest rounded-xl transition-all border border-[#EAE7E1] shadow-xs text-center"
+              >
+                Erkek
+              </Link>
+              <Link
+                href="/category/kadin"
+                className="flex-1 sm:flex-initial px-6 py-3.5 sm:py-4 bg-white hover:bg-[#FBF9F6] text-neutral-950 font-bold text-xs uppercase tracking-widest rounded-xl transition-all border border-[#EAE7E1] shadow-xs text-center"
+              >
+                Kadın
+              </Link>
+            </div>
           </div>
+
         </div>
       </section>
 
-      {/* Category Grid Section */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        <div className="flex justify-between items-end">
-          <div>
-            <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-zinc-100">
-              Kategorilere Göre Keşfet
-            </h2>
-            <p className="text-xs text-zinc-400 mt-1">Stilinize uygun koleksiyonu seçin</p>
-          </div>
+      {/* Featured Category Split Banners (Altınyıldız / NetWork style) */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {/* Card 1: Erkek */}
           <Link
-            href="/products"
-            className="text-xs font-semibold text-orange-400 hover:text-orange-300"
+            href="/category/erkek"
+            className="group relative h-96 bg-[#F5F2EC] rounded-2xl overflow-hidden p-8 flex flex-col justify-end border border-[#EAE7E1] transition-all hover:shadow-xl duration-500"
           >
-            Tümünü Gör →
+            <div className="absolute top-6 left-6 z-20">
+              <span className="text-[10px] font-bold tracking-widest uppercase bg-white/90 px-2.5 py-1 rounded-md text-neutral-900 border border-neutral-200">
+                KOLEKSİYON
+              </span>
+            </div>
+            <div className="relative z-20 space-y-2">
+              <h3 className="font-serif text-2xl font-bold text-neutral-950 group-hover:translate-x-1 transition-transform">
+                Erkek Giyim
+              </h3>
+              <p className="text-xs text-neutral-600">
+                Keten gömlekler, trikolar, pantolonlar ve modern ceketler.
+              </p>
+              <span className="inline-block text-xs font-bold text-neutral-950 underline underline-offset-4 pt-2">
+                İncele →
+              </span>
+            </div>
+          </Link>
+
+          {/* Card 2: Kadın */}
+          <Link
+            href="/category/kadin"
+            className="group relative h-96 bg-[#F8F6F0] rounded-2xl overflow-hidden p-8 flex flex-col justify-end border border-[#EAE7E1] transition-all hover:shadow-xl duration-500"
+          >
+            <div className="absolute top-6 left-6 z-20">
+              <span className="text-[10px] font-bold tracking-widest uppercase bg-white/90 px-2.5 py-1 rounded-md text-neutral-900 border border-neutral-200">
+                TRENDLER
+              </span>
+            </div>
+            <div className="relative z-20 space-y-2">
+              <h3 className="font-serif text-2xl font-bold text-neutral-950 group-hover:translate-x-1 transition-transform">
+                Kadın Giyim
+              </h3>
+              <p className="text-xs text-neutral-600">
+                Zarif elbiseler, ipek bluzlar ve zamansız takımlar.
+              </p>
+              <span className="inline-block text-xs font-bold text-neutral-950 underline underline-offset-4 pt-2">
+                İncele →
+              </span>
+            </div>
+          </Link>
+
+          {/* Card 3: Aksesuar & Yeni Sezon */}
+          <Link
+            href="/products?sort=newest"
+            className="group relative h-96 bg-[#EFECE6] rounded-2xl overflow-hidden p-8 flex flex-col justify-end border border-[#EAE7E1] transition-all hover:shadow-xl duration-500 md:col-span-2 lg:col-span-1"
+          >
+            <div className="absolute top-6 left-6 z-20">
+              <span className="text-[10px] font-bold tracking-widest uppercase bg-white/90 px-2.5 py-1 rounded-md text-neutral-900 border border-neutral-200">
+                YENİ SEZON
+              </span>
+            </div>
+            <div className="relative z-20 space-y-2">
+              <h3 className="font-serif text-2xl font-bold text-neutral-950 group-hover:translate-x-1 transition-transform">
+                Tüm Yeni Gelenler
+              </h3>
+              <p className="text-xs text-neutral-600">
+                Sezonun öne çıkan renk paletleri ve en son tasarımlar.
+              </p>
+              <span className="inline-block text-xs font-bold text-neutral-950 underline underline-offset-4 pt-2">
+                Keşfet →
+              </span>
+            </div>
           </Link>
         </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {categories.map((cat) => (
-            <Link
-              key={cat.id}
-              href={`/category/${cat.slug}`}
-              className="group relative h-64 bg-zinc-900 border border-zinc-800 rounded-3xl overflow-hidden p-8 flex flex-col justify-between hover:border-orange-500/50 transition-all duration-300 shadow-md hover:shadow-xl hover:shadow-orange-950/30"
-            >
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent z-10" />
-
-              <div className="relative z-20">
-                <span className="text-3xl">
-                  {cat.slug === 'erkek' ? '👔' : cat.slug === 'kadin' ? '👗' : '🧒'}
-                </span>
-              </div>
-
-              <div className="relative z-20 space-y-1">
-                <h3 className="text-xl font-bold text-zinc-100 group-hover:text-orange-400 transition-colors">
-                  {cat.name} Koleksiyonu
-                </h3>
-                <p className="text-xs text-zinc-400">
-                  {cat.children?.map((c) => c.name).join(' • ') || 'Tüm ürünleri incele'}
-                </p>
-              </div>
-            </Link>
-          ))}
-        </div>
       </section>
 
-      {/* New Arrivals */}
+      {/* New Arrivals Section */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        <div className="flex justify-between items-end">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#EAE7E1] pb-5">
           <div>
-            <span className="text-xs font-bold text-orange-400 uppercase tracking-wider">
-              En Yeniler
+            <span className="text-[11px] font-bold tracking-widest uppercase text-neutral-500">
+              HAFTALIK SEÇKİ
             </span>
-            <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-zinc-100 mt-1">
+            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-neutral-950 mt-1">
               Yeni Gelenler
             </h2>
           </div>
           <Link
             href="/products?sortBy=newest"
-            className="text-xs font-semibold text-orange-400 hover:text-orange-300"
+            className="text-xs font-bold text-neutral-900 hover:text-neutral-600 underline underline-offset-4 transition-colors"
           >
-            Tüm Yeni Ürünler →
+            Tüm Yeni Parçaları Gör ({newArrivals.total}) →
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
           {newArrivals.items.map((prod) => (
             <ProductCard key={prod.id} product={prod} />
           ))}
         </div>
       </section>
 
+      {/* Atelier Manifesto Strip */}
+      <section className="bg-[#F5F2EC] border-y border-[#EAE7E1] py-16">
+        <div className="max-w-4xl mx-auto px-4 text-center space-y-4">
+          <span className="text-[10px] font-bold tracking-[0.3em] uppercase text-neutral-500">
+            SB GİYİM ATELIER
+          </span>
+          <h3 className="font-serif text-2xl sm:text-3xl font-bold text-neutral-950 leading-snug">
+            “Kalıcı tarz, geçici heveslerden değil; nitelikli kumaş ve usta ellerden doğar.”
+          </h3>
+          <p className="text-xs sm:text-sm text-neutral-600 leading-relaxed max-w-2xl mx-auto">
+            Her parçamız, birinci sınıf doğal lifler ve titiz terzilik standartlarıyla üretilir.
+            Gardırobunuza değer katan sürdürülebilir lüks deneyimi.
+          </p>
+        </div>
+      </section>
+
       {/* Featured Showcase */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        <div className="flex justify-between items-end">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#EAE7E1] pb-5">
           <div>
-            <span className="text-xs font-bold text-orange-400 uppercase tracking-wider">
-              Öne Çıkanlar
+            <span className="text-[11px] font-bold tracking-widest uppercase text-neutral-500">
+              EDİTÖRÜN FAVORİLERİ
             </span>
-            <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-zinc-100 mt-1">
-              Haftanın Favorileri
+            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-neutral-950 mt-1">
+              Öne Çıkanlar
             </h2>
           </div>
           <Link
             href="/products"
-            className="text-xs font-semibold text-orange-400 hover:text-orange-300"
+            className="text-xs font-bold text-neutral-900 hover:text-neutral-600 underline underline-offset-4 transition-colors"
           >
             Kataloğu Aç →
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
           {featured.items.map((prod) => (
             <ProductCard key={prod.id} product={prod} />
           ))}

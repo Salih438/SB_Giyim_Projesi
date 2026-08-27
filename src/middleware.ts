@@ -56,6 +56,16 @@ export async function middleware(request: NextRequest) {
     }
   }
 
+  // Protect /checkout/success and /checkout/cancel — order-owner-specific pages
+  // that must never be accessible to unauthenticated actors.
+  if (pathname.startsWith('/checkout/success') || pathname.startsWith('/checkout/cancel')) {
+    if (!user) {
+      const loginUrl = new URL('/login', request.url);
+      loginUrl.searchParams.set('redirect', pathname);
+      return NextResponse.redirect(loginUrl);
+    }
+  }
+
   return supabaseResponse;
 }
 

@@ -1,7 +1,9 @@
 import { AdminSidebar } from '@/components/admin/admin-sidebar';
 import { AdminHeader } from '@/components/admin/admin-header';
 import { requireAdminUser } from '@/lib/auth/admin-guard';
+import { ForbiddenError, UnauthorizedError } from '@/lib/errors';
 import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
 
 export default async function AdminLayout({
   children,
@@ -22,8 +24,18 @@ export default async function AdminLayout({
   try {
     const admin = await requireAdminUser();
     adminEmail = admin.email;
-  } catch {
-    // If not authenticated, render content (login page will handle its own redirect or display)
+  } catch (error) {
+    // A logged-in non-admin user (ForbiddenError) or unauthenticated user
+    // (UnauthorizedError) hitting a non-login admin route gets a clean redirect.
+    // This avoids showing a raw 500 page and leaking the admin layout shell.
+    // Note: the middleware should have already caught the unauthenticated case,
+    // so ForbiddenError is the primary path here.
+    if (error instanceof ForbiddenError || error instanceof UnauthorizedError) {
+      redirect('/');
+    }
+    // For unexpected errors (DB failures etc.), re-throw so the error boundary
+    // can handle it gracefully.
+    throw error;
   }
 
   return (
@@ -36,3 +48,4 @@ export default async function AdminLayout({
     </div>
   );
 }
+
