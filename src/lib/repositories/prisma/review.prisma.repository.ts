@@ -1,5 +1,5 @@
 import { BasePrismaRepository, type PrismaClientOrTx } from './base.prisma.repository';
-import type { IReviewRepository, CreateReviewData } from '../interfaces/review.repository.interface';
+import type { IReviewRepository, CreateReviewData, ReviewWithProductEntity } from '../interfaces/review.repository.interface';
 import type { ReviewEntity } from '../interfaces/types';
 
 export class PrismaReviewRepository extends BasePrismaRepository implements IReviewRepository {
@@ -49,6 +49,30 @@ export class PrismaReviewRepository extends BasePrismaRepository implements IRev
       include: {
         profile: true,
         images: true,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    return reviews;
+  }
+
+  async listAll(): Promise<ReviewWithProductEntity[]> {
+    const reviewTable = (this.db as unknown as {
+      review: {
+        findMany: (args: unknown) => Promise<ReviewWithProductEntity[]>;
+      };
+    }).review;
+
+    const reviews = await reviewTable.findMany({
+      include: {
+        profile: true,
+        images: true,
+        product: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
       },
       orderBy: { createdAt: 'desc' },
     });

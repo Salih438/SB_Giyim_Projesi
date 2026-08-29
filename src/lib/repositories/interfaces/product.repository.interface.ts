@@ -25,6 +25,11 @@ export interface IProductRepository {
   getRelated(productId: string, categoryId: string, limit?: number): Promise<ProductEntity[]>;
 
   /**
+   * Finds multiple products by their unique IDs.
+   */
+  getByIds(ids: string[]): Promise<ProductEntity[]>;
+
+  /**
    * Creates a new product.
    */
   create(data: {

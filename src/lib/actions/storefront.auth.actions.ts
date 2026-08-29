@@ -229,13 +229,31 @@ export async function customerUpdatePasswordAction(formData: FormData): Promise<
 }
 
 /**
- * Updates customer profile metadata (e.g. name, phone) in Supabase Auth user_metadata.
+ * Updates customer profile metadata and fashion preferences in Supabase Auth user_metadata.
  */
 export async function customerUpdateProfileAction(formData: FormData): Promise<AuthActionResult> {
   const fullName = (formData.get('fullName') as string) || undefined;
   const phone = (formData.get('phone') as string) || undefined;
+  const birthDate = (formData.get('birthDate') as string) || undefined;
+  const gender = (formData.get('gender') as 'MALE' | 'FEMALE' | 'UNSPECIFIED') || undefined;
+  const topSize = (formData.get('topSize') as 'XS' | 'S' | 'M' | 'L' | 'XL' | '2XL' | '3XL') || undefined;
+  const bottomSize = (formData.get('bottomSize') as string) || undefined;
+  const shoeSize = (formData.get('shoeSize') as string) || undefined;
+  const consentEmail = formData.get('consentEmail') === 'on' || formData.get('consentEmail') === 'true';
+  const consentSms = formData.get('consentSms') === 'on' || formData.get('consentSms') === 'true';
 
-  const parsed = updateProfileSchema.safeParse({ fullName, phone });
+  const parsed = updateProfileSchema.safeParse({
+    fullName,
+    phone,
+    birthDate,
+    gender,
+    topSize,
+    bottomSize,
+    shoeSize,
+    consentEmail,
+    consentSms,
+  });
+
   if (!parsed.success) {
     return {
       success: false,
@@ -260,6 +278,13 @@ export async function customerUpdateProfileAction(formData: FormData): Promise<A
     data: {
       full_name: parsed.data.fullName,
       phone: parsed.data.phone,
+      birth_date: parsed.data.birthDate,
+      gender: parsed.data.gender,
+      top_size: parsed.data.topSize,
+      bottom_size: parsed.data.bottomSize,
+      shoe_size: parsed.data.shoeSize,
+      consent_email: parsed.data.consentEmail,
+      consent_sms: parsed.data.consentSms,
     },
   });
 
@@ -272,9 +297,10 @@ export async function customerUpdateProfileAction(formData: FormData): Promise<A
 
   return {
     success: true,
-    message: 'Profil bilgileriniz başarıyla güncellendi.',
+    message: 'Profil ve beden tercihleriniz başarıyla güncellendi.',
   };
 }
+
 
 /**
  * Signs out the current customer and redirects to the storefront homepage.

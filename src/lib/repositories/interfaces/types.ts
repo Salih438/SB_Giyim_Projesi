@@ -193,7 +193,8 @@ export interface CustomPageEntity {
   updatedAt: Date;
 }
 
-export type ProductSortBy = 'newest' | 'price-asc' | 'price-desc';
+export type ProductSortBy = 'newest' | 'price-asc' | 'price-desc' | 'name-asc' | 'name-desc';
+
 
 export interface ProductFilterParams {
   categoryId?: string;
@@ -204,10 +205,12 @@ export interface ProductFilterParams {
   minPrice?: number; // in kuruş
   maxPrice?: number; // in kuruş
   sortBy?: ProductSortBy;
+  inStockOnly?: boolean;
   page?: number;
   limit?: number;
   includeDeleted?: boolean;
 }
+
 
 export interface PaginatedProducts {
   items: ProductEntity[];

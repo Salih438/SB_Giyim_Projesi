@@ -114,5 +114,25 @@ export class CouponService {
       isActive: validated.isActive ?? true,
     });
   }
-}
 
+  /**
+   * Lists all coupons for the admin panel.
+   */
+  async listAllCoupons(): Promise<CouponEntity[]> {
+    return this.couponRepo.listAll();
+  }
+
+  /**
+   * Toggles coupon active status.
+   */
+  async toggleCouponActive(id: string, isActive: boolean): Promise<CouponEntity> {
+    return this.couponRepo.toggleActive(id, isActive);
+  }
+
+  /**
+   * Deletes a coupon.
+   */
+  async deleteCoupon(id: string): Promise<void> {
+    await this.couponRepo.delete(id);
+  }
+}

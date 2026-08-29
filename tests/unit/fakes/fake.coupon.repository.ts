@@ -4,6 +4,10 @@ import type { CouponEntity } from '@/lib/repositories/interfaces/types';
 export class FakeCouponRepository implements ICouponRepository {
   public coupons: CouponEntity[] = [];
 
+  async getById(id: string): Promise<CouponEntity | null> {
+    return this.coupons.find((c) => c.id === id) || null;
+  }
+
   async findByCode(code: string): Promise<CouponEntity | null> {
     return (
       this.coupons.find((c) => c.code.toLowerCase() === code.trim().toLowerCase()) || null
@@ -34,6 +38,17 @@ export class FakeCouponRepository implements ICouponRepository {
     if (coupon) {
       coupon.usedCount += 1;
     }
+  }
+
+  async toggleActive(id: string, isActive: boolean): Promise<CouponEntity> {
+    const coupon = this.coupons.find((c) => c.id === id);
+    if (!coupon) throw new Error('Coupon not found');
+    coupon.isActive = isActive;
+    return coupon;
+  }
+
+  async delete(id: string): Promise<void> {
+    this.coupons = this.coupons.filter((c) => c.id !== id);
   }
 
   async listAll(): Promise<CouponEntity[]> {

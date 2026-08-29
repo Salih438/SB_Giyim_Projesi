@@ -297,7 +297,7 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
                 value={formData.fullName}
                 onChange={handleInputChange}
                 placeholder="Adınız ve Soyadınız"
-                className={`w-full px-4 py-2.5 bg-white border rounded-xl text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none transition-colors ${
+                className={`w-full px-4 py-2.5 bg-white border rounded-xl text-base sm:text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none transition-colors ${
                   fieldErrors['fullName']
                     ? 'border-red-400 focus:border-red-500 bg-red-50/20'
                     : 'border-[#EAE7E1] focus:border-neutral-900'
@@ -322,7 +322,7 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
                 value={formData.phone}
                 onChange={handleInputChange}
                 placeholder="05XX XXX XX XX"
-                className={`w-full px-4 py-2.5 bg-white border rounded-xl text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none transition-colors ${
+                className={`w-full px-4 py-2.5 bg-white border rounded-xl text-base sm:text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none transition-colors ${
                   fieldErrors['phone']
                     ? 'border-red-400 focus:border-red-500 bg-red-50/20'
                     : 'border-[#EAE7E1] focus:border-neutral-900'
@@ -347,7 +347,7 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
                 value={formData.city}
                 onChange={handleInputChange}
                 placeholder="İstanbul, Ankara vb."
-                className={`w-full px-4 py-2.5 bg-white border rounded-xl text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none transition-colors ${
+                className={`w-full px-4 py-2.5 bg-white border rounded-xl text-base sm:text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none transition-colors ${
                   fieldErrors['city']
                     ? 'border-red-400 focus:border-red-500 bg-red-50/20'
                     : 'border-[#EAE7E1] focus:border-neutral-900'
@@ -372,7 +372,7 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
                 value={formData.district}
                 onChange={handleInputChange}
                 placeholder="Kadıköy, Beşiktaş vb."
-                className={`w-full px-4 py-2.5 bg-white border rounded-xl text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none transition-colors ${
+                className={`w-full px-4 py-2.5 bg-white border rounded-xl text-base sm:text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none transition-colors ${
                   fieldErrors['district']
                     ? 'border-red-400 focus:border-red-500 bg-red-50/20'
                     : 'border-[#EAE7E1] focus:border-neutral-900'
@@ -397,7 +397,7 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
                 value={formData.postalCode}
                 onChange={handleInputChange}
                 placeholder="34710"
-                className={`w-full px-4 py-2.5 bg-white border rounded-xl text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none transition-colors ${
+                className={`w-full px-4 py-2.5 bg-white border rounded-xl text-base sm:text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none transition-colors ${
                   fieldErrors['postalCode']
                     ? 'border-red-400 focus:border-red-500 bg-red-50/20'
                     : 'border-[#EAE7E1] focus:border-neutral-900'
@@ -422,7 +422,7 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
                 value={formData.addressLine}
                 onChange={handleInputChange}
                 placeholder="Örn: Bağdat Cad. No:123 Daire:4"
-                className={`w-full px-4 py-2.5 bg-white border rounded-xl text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none transition-colors ${
+                className={`w-full px-4 py-2.5 bg-white border rounded-xl text-base sm:text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none transition-colors ${
                   fieldErrors['addressLine']
                     ? 'border-red-400 focus:border-red-500 bg-red-50/20'
                     : 'border-[#EAE7E1] focus:border-neutral-900'
@@ -434,6 +434,7 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
                 </span>
               )}
             </div>
+
           </div>
         </div>
 
@@ -532,8 +533,9 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
                   value={couponCode}
                   onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
                   placeholder="İndirim Kodu / Kupon"
-                  className="flex-1 px-3 py-2 bg-white border border-[#EAE7E1] rounded-xl text-xs uppercase font-mono text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900"
+                  className="flex-1 px-3 py-2 bg-white border border-[#EAE7E1] rounded-xl text-base sm:text-xs uppercase font-mono text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900"
                 />
+
                 <button
                   type="button"
                   onClick={handleApplyCoupon}

@@ -62,23 +62,34 @@ export class PrismaProductRepository extends BasePrismaRepository implements IPr
       };
     }
 
-    if (filters.size || filters.color) {
+    if (filters.size || filters.color || filters.inStockOnly) {
       where.variants = {
         some: {
           ...(filters.size && { size: filters.size }),
           ...(filters.color && { color: filters.color }),
+          ...(filters.inStockOnly && {
+            inventory: {
+              quantity: { gt: 0 },
+            },
+          }),
         },
       };
     }
+
 
     let orderBy: Prisma.ProductOrderByWithRelationInput = { createdAt: 'desc' };
     if (filters.sortBy === 'price-asc') {
       orderBy = { basePrice: 'asc' };
     } else if (filters.sortBy === 'price-desc') {
       orderBy = { basePrice: 'desc' };
-    } else if (filters.sortBy === 'newest') {
+    } else if (filters.sortBy === 'name-asc') {
+      orderBy = { name: 'asc' };
+    } else if (filters.sortBy === 'name-desc') {
+      orderBy = { name: 'desc' };
+    } else {
       orderBy = { createdAt: 'desc' };
     }
+
 
     const [items, total]: [ProductWithRelations[], number] = await Promise.all([
       this.db.product.findMany({
@@ -241,6 +252,31 @@ export class PrismaProductRepository extends BasePrismaRepository implements IPr
 
     return products.map((p) => this.mapToEntity(p));
   }
+
+  async getByIds(ids: string[]): Promise<ProductEntity[]> {
+    if (!ids || ids.length === 0) {
+      return [];
+    }
+
+    const products = await this.db.product.findMany({
+      where: {
+        id: { in: ids },
+        deletedAt: null,
+      },
+      include: {
+        category: true,
+        images: {
+          orderBy: [{ isPrimary: 'desc' }, { displayOrder: 'asc' }],
+        },
+        variants: {
+          include: { inventory: true, images: true },
+        },
+      },
+    });
+
+    return products.map((p) => this.mapToEntity(p));
+  }
+
 
   async softDelete(id: string): Promise<ProductEntity> {
     const deleted: ProductWithRelations = await this.db.product.update({

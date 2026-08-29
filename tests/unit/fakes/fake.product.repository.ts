@@ -38,23 +38,30 @@ export class FakeProductRepository implements IProductRepository {
       filtered = filtered.filter((p: ProductEntity) => p.basePrice <= filters.maxPrice!);
     }
 
-    if (filters.size || filters.color) {
+    if (filters.size || filters.color || filters.inStockOnly) {
       filtered = filtered.filter((p: ProductEntity) =>
         p.variants?.some(
           (v: VariantEntity) =>
             (!filters.size || v.size === filters.size) &&
-            (!filters.color || v.color === filters.color),
+            (!filters.color || v.color === filters.color) &&
+            (!filters.inStockOnly || (v.inventory?.quantity ?? 0) > 0),
         ),
       );
     }
+
 
     if (filters.sortBy === 'price-asc') {
       filtered.sort((a, b) => a.basePrice - b.basePrice);
     } else if (filters.sortBy === 'price-desc') {
       filtered.sort((a, b) => b.basePrice - a.basePrice);
+    } else if (filters.sortBy === 'name-asc') {
+      filtered.sort((a, b) => a.name.localeCompare(b.name, 'tr'));
+    } else if (filters.sortBy === 'name-desc') {
+      filtered.sort((a, b) => b.name.localeCompare(a.name, 'tr'));
     } else if (filters.sortBy === 'newest') {
       filtered.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
     }
+
 
     const page = Math.max(1, filters.page ?? 1);
     const limit = Math.max(1, filters.limit ?? 20);
@@ -85,15 +92,18 @@ export class FakeProductRepository implements IProductRepository {
     return prod;
   }
 
-  async getRelated(productId: string, categoryId: string, limit = 4): Promise<ProductEntity[]> {
+  async getRelated(productId: string, categoryId: string, limit: number = 4): Promise<ProductEntity[]> {
     return this.products
-      .filter((p: ProductEntity) => p.categoryId === categoryId && p.id !== productId && p.deletedAt === null)
+      .filter((p: ProductEntity) => p.categoryId === categoryId && p.id !== productId && !p.deletedAt)
       .slice(0, limit);
   }
 
+  async getByIds(ids: string[]): Promise<ProductEntity[]> {
+    if (!ids || ids.length === 0) return [];
+    return this.products.filter((p: ProductEntity) => ids.includes(p.id) && !p.deletedAt);
+  }
 
   async create(data: {
-
     name: string;
     description?: string | null;
     basePrice: number;

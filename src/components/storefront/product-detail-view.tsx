@@ -3,8 +3,13 @@
 import { useState } from 'react';
 import type { ProductEntity, VariantEntity } from '@/lib/repositories/interfaces/types';
 import { useCart } from './cart-provider';
+import { useWishlist } from '@/lib/hooks/use-wishlist';
 import { ProductMediaGallery } from './product-media-gallery';
 import { SizeGuideModal } from './size-guide-modal';
+import { ProductInstallmentModal } from './product-installment-modal';
+import { ProductSpecAccordions } from './product-spec-accordions';
+import { BackInStockModal } from './back-in-stock-modal';
+import { StickyMobileCartBar } from './sticky-mobile-cart-bar';
 import { ProductReviews } from './product-reviews';
 import { RelatedProducts } from './related-products';
 import type { ProductReviewSummary } from '@/lib/services/review.service';
@@ -18,10 +23,21 @@ interface ProductDetailViewProps {
   relatedProducts?: ProductEntity[];
 }
 
-export function ProductDetailView({ product, reviewSummary, userEmail, relatedProducts = [] }: ProductDetailViewProps) {
-
+export function ProductDetailView({
+  product,
+  reviewSummary,
+  userEmail,
+  relatedProducts = [],
+}: ProductDetailViewProps) {
   const { addToCart, openCart } = useCart();
+  const { isWishlisted: checkWishlisted, toggleWishlist } = useWishlist();
+  const isItemWishlisted = checkWishlisted(product.id);
+
+  // Modals State
   const [isSizeGuideOpen, setIsSizeGuideOpen] = useState(false);
+  const [isInstallmentOpen, setIsInstallmentOpen] = useState(false);
+  const [isBackInStockOpen, setIsBackInStockOpen] = useState(false);
+
   const variants = product.variants ?? [];
 
   // Distinct colors and sizes
@@ -49,6 +65,14 @@ export function ProductDetailView({ product, reviewSummary, userEmail, relatedPr
     style: 'currency',
     currency: 'TRY',
   });
+
+  const installment3Monthly = (Math.round(product.basePrice / 3) / 100).toLocaleString('tr-TR', {
+    style: 'currency',
+    currency: 'TRY',
+  });
+
+  const primaryImage =
+    product.images?.find((img) => img.isPrimary)?.url || product.images?.[0]?.url;
 
   const handleColorSelect = (color: string) => {
     setSelectedColor(color);
@@ -111,22 +135,63 @@ export function ProductDetailView({ product, reviewSummary, userEmail, relatedPr
           images={product.images ?? []}
           selectedColor={selectedColor}
           productName={product.name}
+          variants={variants}
         />
 
         {/* Right: Product Purchase & Attributes Pane */}
         <div className="space-y-6 lg:sticky lg:top-24">
           <div className="space-y-2 border-b border-[#EAE7E1] pb-6">
-            <span className="text-[11px] font-bold tracking-widest text-neutral-400 uppercase">
-              {product.category?.name ?? 'SB Collection'}
-            </span>
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold tracking-widest text-neutral-400 uppercase">
+                {product.category?.name ?? 'SB Collection'}
+              </span>
+
+              {/* Social Share Button */}
+              <button
+                type="button"
+                onClick={() => {
+                  if (typeof navigator !== 'undefined' && navigator.share) {
+                    navigator
+                      .share({
+                        title: product.name,
+                        url: window.location.href,
+                      })
+                      .catch(() => {});
+                  } else if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                    navigator.clipboard.writeText(window.location.href);
+                    toast.success('Ürün bağlantısı panoya kopyalandı!');
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#FBF9F6] hover:bg-neutral-100 border border-[#EAE7E1] rounded-full text-xs font-semibold text-neutral-700 transition-colors"
+                title="Ürünü Paylaş"
+              >
+                <span>🔗</span>
+                <span>Paylaş</span>
+              </button>
+            </div>
+
             <h1 className="font-serif text-3xl sm:text-4xl font-bold text-neutral-950 tracking-tight">
               {product.name}
             </h1>
 
             {/* Price & Review Star Badge */}
             <div className="flex items-center justify-between pt-2">
-              <div className="font-mono text-2xl sm:text-3xl font-bold text-neutral-950">
-                {formattedPrice}
+              <div className="space-y-1">
+                <div className="font-mono text-2xl sm:text-3xl font-bold text-neutral-950">
+                  {formattedPrice}
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-emerald-700 font-semibold">
+                    3 Taksit x {installment3Monthly}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setIsInstallmentOpen(true)}
+                    className="text-xs text-neutral-500 hover:text-neutral-950 underline underline-offset-2 transition-colors font-medium"
+                  >
+                    Taksit Seçenekleri
+                  </button>
+                </div>
               </div>
 
               {reviewSummary && reviewSummary.totalReviews > 0 && (
@@ -193,6 +258,12 @@ export function ProductDetailView({ product, reviewSummary, userEmail, relatedPr
               <div className="flex flex-wrap gap-2">
                 {availableSizesForColor.map((size) => {
                   const isSelected = selectedSize === size;
+                  const variantObj = variants.find(
+                    (v) => v.color === selectedColor && v.size === size,
+                  );
+                  const sizeStock = variantObj?.inventory?.quantity ?? 0;
+                  const isSizeEmpty = sizeStock <= 0;
+
                   return (
                     <button
                       key={size}
@@ -201,13 +272,18 @@ export function ProductDetailView({ product, reviewSummary, userEmail, relatedPr
                         setSelectedSize(size);
                         setQuantity(1);
                       }}
-                      className={`min-w-12 py-2 px-3 rounded-xl text-xs font-mono font-bold transition-all ${
+                      className={`min-w-12 py-2 px-3 rounded-xl text-xs font-mono font-bold transition-all relative ${
                         isSelected
                           ? 'bg-neutral-950 text-white shadow-xs'
+                          : isSizeEmpty
+                          ? 'bg-[#FBF9F6] text-neutral-400 border border-dashed border-[#EAE7E1] hover:border-neutral-300'
                           : 'bg-white text-neutral-700 hover:text-neutral-950 border border-[#EAE7E1] hover:border-neutral-400'
                       }`}
                     >
-                      {size}
+                      <span>{size}</span>
+                      {isSizeEmpty && (
+                        <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-red-400" />
+                      )}
                     </button>
                   );
                 })}
@@ -224,7 +300,7 @@ export function ProductDetailView({ product, reviewSummary, userEmail, relatedPr
               <div className="text-xs font-semibold mt-1">
                 {isOutOfStock ? (
                   <span className="text-red-600 flex items-center gap-1.5">
-                    <span>✕</span> Bu varyantın stoğu tükenmiştir
+                    <span>✕</span> Bu bedenin stoğu tükenmiştir
                   </span>
                 ) : availableStock <= 5 ? (
                   <span className="text-amber-700 flex items-center gap-1.5">
@@ -242,55 +318,95 @@ export function ProductDetailView({ product, reviewSummary, userEmail, relatedPr
           {/* Quantity & Add to Cart Action */}
           <div className="space-y-4 pt-2">
             <div className="flex gap-4 items-center">
-              {/* Quantity Counter */}
-              <div className="flex items-center border border-[#EAE7E1] rounded-xl bg-white p-1">
-                <button
-                  type="button"
-                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                  disabled={quantity <= 1 || isOutOfStock}
-                  className="w-10 h-10 flex items-center justify-center text-neutral-600 hover:text-neutral-950 disabled:opacity-30 rounded-lg text-sm font-bold"
-                >
-                  -
-                </button>
-                <span className="w-12 text-center font-mono font-bold text-sm text-neutral-950">
-                  {quantity}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (quantity >= availableStock) {
-                      toast.warning(`Maksimum stok miktarına (${availableStock} adet) ulaştınız.`);
-                      return;
-                    }
-                    setQuantity((q) => q + 1);
-                  }}
-                  disabled={quantity >= availableStock || isOutOfStock}
-                  className="w-10 h-10 flex items-center justify-center text-neutral-600 hover:text-neutral-950 disabled:opacity-30 rounded-lg text-sm font-bold"
-                >
-                  +
-                </button>
-              </div>
+              {/* Quantity Counter (only when in stock) */}
+              {!isOutOfStock && (
+                <div className="flex items-center border border-[#EAE7E1] rounded-xl bg-white p-1">
+                  <button
+                    type="button"
+                    onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                    disabled={quantity <= 1}
+                    className="w-10 h-10 flex items-center justify-center text-neutral-600 hover:text-neutral-950 disabled:opacity-30 rounded-lg text-sm font-bold"
+                  >
+                    -
+                  </button>
+                  <span className="w-12 text-center font-mono font-bold text-sm text-neutral-950">
+                    {quantity}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (quantity >= availableStock) {
+                        toast.warning(`Maksimum stok miktarına (${availableStock} adet) ulaştınız.`);
+                        return;
+                      }
+                      setQuantity((q) => q + 1);
+                    }}
+                    disabled={quantity >= availableStock}
+                    className="w-10 h-10 flex items-center justify-center text-neutral-600 hover:text-neutral-950 disabled:opacity-30 rounded-lg text-sm font-bold"
+                  >
+                    +
+                  </button>
+                </div>
+              )}
 
-              {/* Add to Cart Button */}
+              {/* Add to Cart or Back-in-Stock Button */}
+              {isOutOfStock ? (
+                <button
+                  type="button"
+                  onClick={() => setIsBackInStockOpen(true)}
+                  className="flex-1 py-4 px-6 bg-amber-900/90 hover:bg-amber-900 text-white font-bold text-xs uppercase tracking-widest rounded-xl transition-all shadow-md flex items-center justify-center gap-2 hover:scale-[1.01]"
+                >
+                  <span>🔔</span>
+                  <span>Gelince Haber Ver</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleAddToCart}
+                  disabled={isAdding || !activeVariant}
+                  className="flex-1 py-4 px-6 bg-neutral-950 hover:bg-neutral-800 disabled:bg-neutral-200 text-white disabled:text-neutral-400 font-bold text-xs uppercase tracking-widest rounded-xl transition-all shadow-md flex items-center justify-center gap-2 hover:scale-[1.01]"
+                >
+                  {isAdding ? (
+                    'Ekleniyor...'
+                  ) : (
+                    <>
+                      <span>🛍️</span>
+                      <span>Sepete Ekle</span>
+                    </>
+                  )}
+                </button>
+              )}
+
+              {/* Wishlist Toggle Button */}
               <button
                 type="button"
-                onClick={handleAddToCart}
-                disabled={isOutOfStock || isAdding || !activeVariant}
-                className="flex-1 py-4 px-6 bg-neutral-950 hover:bg-neutral-800 disabled:bg-neutral-200 text-white disabled:text-neutral-400 font-bold text-xs uppercase tracking-widest rounded-xl transition-all shadow-md flex items-center justify-center gap-2 hover:scale-[1.01]"
+                onClick={() => toggleWishlist(product.id)}
+                aria-label={isItemWishlisted ? 'Favorilerden Çıkar' : 'Favorilere Ekle'}
+                className={`w-14 h-14 rounded-xl border flex items-center justify-center transition-all shadow-xs shrink-0 ${
+                  isItemWishlisted
+                    ? 'bg-red-50 border-red-200 text-red-600 hover:bg-red-100'
+                    : 'bg-white border-[#EAE7E1] text-neutral-700 hover:text-neutral-950 hover:border-neutral-400 hover:bg-[#FBF9F6]'
+                }`}
               >
-                {isAdding ? (
-                  'Ekleniyor...'
-                ) : isOutOfStock ? (
-                  'Stokta Yok'
-                ) : (
-                  <>
-                    <span>🛍️</span>
-                    <span>Sepete Ekle</span>
-                  </>
-                )}
+                <svg
+                  className="w-6 h-6 transition-transform active:scale-125"
+                  fill={isItemWishlisted ? 'currentColor' : 'none'}
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="1.8"
+                    d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
+                  />
+                </svg>
               </button>
             </div>
           </div>
+
+          {/* Garment Specifications, Fabric Care & Return Accordions */}
+          <ProductSpecAccordions categoryName={product.category?.name} />
 
           {/* Perks Guarantee Strip */}
           <div className="border-t border-[#EAE7E1] pt-6 grid grid-cols-2 gap-4 text-xs text-neutral-500">
@@ -323,10 +439,38 @@ export function ProductDetailView({ product, reviewSummary, userEmail, relatedPr
 
       {/* Size Guide Modal */}
       <SizeGuideModal
-
         isOpen={isSizeGuideOpen}
         onClose={() => setIsSizeGuideOpen(false)}
         categoryName={product.category?.name}
+      />
+
+      {/* Credit Card Installments Modal */}
+      <ProductInstallmentModal
+        basePrice={product.basePrice}
+        isOpen={isInstallmentOpen}
+        onClose={() => setIsInstallmentOpen(false)}
+      />
+
+      {/* Back-In-Stock Notification Modal */}
+      <BackInStockModal
+        productName={product.name}
+        color={selectedColor}
+        size={selectedSize}
+        isOpen={isBackInStockOpen}
+        onClose={() => setIsBackInStockOpen(false)}
+      />
+
+      {/* Sticky Mobile Add-to-Cart Action Bar */}
+      <StickyMobileCartBar
+        productName={product.name}
+        formattedPrice={formattedPrice}
+        primaryImage={primaryImage}
+        selectedColor={selectedColor}
+        selectedSize={selectedSize}
+        isOutOfStock={isOutOfStock}
+        isAdding={isAdding}
+        onAddToCart={handleAddToCart}
+        onOpenBackInStock={() => setIsBackInStockOpen(true)}
       />
     </div>
   );

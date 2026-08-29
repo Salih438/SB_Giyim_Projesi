@@ -8,7 +8,11 @@ type OrderWithItems = Prisma.OrderGetPayload<{
     items: {
       include: {
         variant: {
-          include: { product: true };
+          include: {
+            product: {
+              include: { images: true };
+            };
+          };
         };
       };
     };
@@ -18,7 +22,11 @@ type OrderWithItems = Prisma.OrderGetPayload<{
 type OrderItemWithVariant = Prisma.OrderItemGetPayload<{
   include: {
     variant: {
-      include: { product: true };
+      include: {
+        product: {
+          include: { images: true };
+        };
+      };
     };
   };
 }>;
@@ -58,7 +66,11 @@ export class PrismaOrderRepository extends BasePrismaRepository implements IOrde
         items: {
           include: {
             variant: {
-              include: { product: true },
+              include: {
+                product: {
+                  include: { images: true },
+                },
+              },
             },
           },
         },
@@ -75,7 +87,11 @@ export class PrismaOrderRepository extends BasePrismaRepository implements IOrde
         items: {
           include: {
             variant: {
-              include: { product: true },
+              include: {
+                product: {
+                  include: { images: true },
+                },
+              },
             },
           },
         },
@@ -93,7 +109,11 @@ export class PrismaOrderRepository extends BasePrismaRepository implements IOrde
         items: {
           include: {
             variant: {
-              include: { product: true },
+              include: {
+                product: {
+                  include: { images: true },
+                },
+              },
             },
           },
         },
@@ -116,7 +136,11 @@ export class PrismaOrderRepository extends BasePrismaRepository implements IOrde
         items: {
           include: {
             variant: {
-              include: { product: true },
+              include: {
+                product: {
+                  include: { images: true },
+                },
+              },
             },
           },
         },
@@ -143,7 +167,11 @@ export class PrismaOrderRepository extends BasePrismaRepository implements IOrde
         items: {
           include: {
             variant: {
-              include: { product: true },
+              include: {
+                product: {
+                  include: { images: true },
+                },
+              },
             },
           },
         },
@@ -164,7 +192,6 @@ export class PrismaOrderRepository extends BasePrismaRepository implements IOrde
       createdAt: order.createdAt,
       updatedAt: order.updatedAt,
       items: order.items?.map((item: OrderItemWithVariant): OrderItemEntity => ({
-
         id: item.id,
         orderId: item.orderId,
         variantId: item.variantId,
@@ -187,6 +214,16 @@ export class PrismaOrderRepository extends BasePrismaRepository implements IOrde
                     createdAt: item.variant.product.createdAt,
                     updatedAt: item.variant.product.updatedAt,
                     deletedAt: item.variant.product.deletedAt,
+                    images: item.variant.product.images?.map((img) => ({
+                      id: img.id,
+                      productId: img.productId,
+                      variantId: img.variantId,
+                      url: img.url,
+                      altText: img.altText,
+                      displayOrder: img.displayOrder,
+                      isPrimary: img.isPrimary,
+                      createdAt: img.createdAt,
+                    })),
                   }
                 : undefined,
             }
@@ -195,3 +232,4 @@ export class PrismaOrderRepository extends BasePrismaRepository implements IOrde
     };
   }
 }
+

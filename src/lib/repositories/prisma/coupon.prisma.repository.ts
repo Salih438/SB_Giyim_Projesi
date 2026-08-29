@@ -7,6 +7,18 @@ export class PrismaCouponRepository extends BasePrismaRepository implements ICou
     super(db);
   }
 
+  async getById(id: string): Promise<CouponEntity | null> {
+    const couponTable = (this.db as unknown as {
+      coupon: {
+        findUnique: (args: unknown) => Promise<CouponEntity | null>;
+      };
+    }).coupon;
+
+    return couponTable.findUnique({
+      where: { id },
+    });
+  }
+
   async findByCode(code: string): Promise<CouponEntity | null> {
     const couponTable = (this.db as unknown as {
       coupon: {
@@ -60,6 +72,31 @@ export class PrismaCouponRepository extends BasePrismaRepository implements ICou
       data: {
         usedCount: { increment: 1 },
       },
+    });
+  }
+
+  async toggleActive(id: string, isActive: boolean): Promise<CouponEntity> {
+    const couponTable = (this.db as unknown as {
+      coupon: {
+        update: (args: unknown) => Promise<CouponEntity>;
+      };
+    }).coupon;
+
+    return couponTable.update({
+      where: { id },
+      data: { isActive },
+    });
+  }
+
+  async delete(id: string): Promise<void> {
+    const couponTable = (this.db as unknown as {
+      coupon: {
+        delete: (args: unknown) => Promise<unknown>;
+      };
+    }).coupon;
+
+    await couponTable.delete({
+      where: { id },
     });
   }
 

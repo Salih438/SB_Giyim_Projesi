@@ -12,9 +12,25 @@ import {
   type UpdateProductInput,
 } from '../validations';
 
+export interface SearchSuggestionItem {
+  id: string;
+  name: string;
+  price: number; // in kuruş
+  categoryName?: string;
+  imageUrl?: string;
+}
+
+
+export interface SearchSuggestionsResult {
+  query: string;
+  products: SearchSuggestionItem[];
+  categories: { id: string; name: string; slug: string }[];
+  totalMatches: number;
+}
+
 /**
  * Product Business Logic Service
- * Orchestrates product catalog retrieval, filtering, and administration.
+ * Orchestrates product catalog retrieval, filtering, search autocomplete, and administration.
  */
 export class ProductService {
   constructor(private readonly productRepo: IProductRepository) {}
@@ -66,7 +82,61 @@ export class ProductService {
   }
 
   /**
+   * Provides fast, debounced search suggestions for live autocomplete.
+   */
+  async getSearchSuggestions(query: string, limit = 6): Promise<SearchSuggestionsResult> {
+    const cleanQuery = typeof query === 'string' ? query.trim().slice(0, 100) : '';
 
+    if (!cleanQuery || cleanQuery.length < 1) {
+      return {
+        query: cleanQuery,
+        products: [],
+        categories: [],
+        totalMatches: 0,
+      };
+    }
+
+    const searchResult = await this.productRepo.list({
+      search: cleanQuery,
+      limit: Math.min(limit, 12),
+      page: 1,
+    });
+
+    const products: SearchSuggestionItem[] = searchResult.items.map((p) => {
+      const primaryImg =
+        p.images?.find((img) => img.isPrimary)?.url || p.images?.[0]?.url;
+
+      return {
+        id: p.id,
+        name: p.name,
+        price: p.basePrice,
+        categoryName: p.category?.name,
+        imageUrl: primaryImg,
+      };
+    });
+
+
+    // Extract distinct matching categories from returned search items
+    const categoryMap = new Map<string, { id: string; name: string; slug: string }>();
+    for (const item of searchResult.items) {
+      if (item.category) {
+        categoryMap.set(item.category.id, {
+          id: item.category.id,
+          name: item.category.name,
+          slug: item.category.slug,
+        });
+      }
+    }
+
+    return {
+      query: cleanQuery,
+      products,
+      categories: Array.from(categoryMap.values()),
+      totalMatches: searchResult.total,
+    };
+  }
+
+  /**
    * Creates a new product in the catalog.
    */
   async create(input: CreateProductInput): Promise<ProductEntity> {
@@ -96,6 +166,22 @@ export class ProductService {
       basePrice: validated.basePrice,
       categoryId: validated.categoryId,
     });
+  }
+
+  /**
+   * Batch retrieves products by their IDs (used for wishlists, cart verification, etc.).
+   */
+  async getProductsByIds(ids: string[]): Promise<ProductEntity[]> {
+    if (!Array.isArray(ids) || ids.length === 0) {
+      return [];
+    }
+
+    const sanitizedIds = ids.filter((id) => typeof id === 'string' && id.trim().length > 0);
+    if (sanitizedIds.length === 0) {
+      return [];
+    }
+
+    return this.productRepo.getByIds(sanitizedIds);
   }
 
   /**

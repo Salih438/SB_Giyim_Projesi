@@ -1,4 +1,4 @@
-import type { IReviewRepository } from '../repositories/interfaces/review.repository.interface';
+import type { IReviewRepository, ReviewWithProductEntity } from '../repositories/interfaces/review.repository.interface';
 import type { ReviewEntity } from '../repositories/interfaces/types';
 import { createReviewSchema, type CreateReviewInput } from '../validations/review.validation';
 import { validate } from '../validations';
@@ -63,5 +63,19 @@ export class ReviewService {
       totalReviews: reviews.length,
       ratingDistribution: distribution,
     };
+  }
+
+  /**
+   * Lists all reviews across the store for admin moderation.
+   */
+  async listAllReviews(): Promise<ReviewWithProductEntity[]> {
+    return this.reviewRepo.listAll();
+  }
+
+  /**
+   * Deletes a customer review.
+   */
+  async deleteReview(id: string): Promise<void> {
+    await this.reviewRepo.delete(id);
   }
 }

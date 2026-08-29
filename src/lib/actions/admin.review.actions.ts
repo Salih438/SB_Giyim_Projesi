@@ -1,0 +1,33 @@
+'use server';
+
+import { requireAdminUser } from '../auth/admin-guard';
+import { prisma } from '../db';
+import { PrismaReviewRepository } from '../repositories/prisma/review.prisma.repository';
+import { ReviewService } from '../services/review.service';
+import { revalidatePath } from 'next/cache';
+
+export interface ReviewActionResult {
+  success: boolean;
+  error?: string;
+  message?: string;
+}
+
+export async function adminDeleteReviewAction(id: string): Promise<ReviewActionResult> {
+  try {
+    await requireAdminUser();
+
+    const reviewRepo = new PrismaReviewRepository(prisma);
+    const reviewService = new ReviewService(reviewRepo);
+
+    await reviewService.deleteReview(id);
+
+    revalidatePath('/admin/reviews');
+    return {
+      success: true,
+      message: 'Değerlendirme başarıyla silindi.',
+    };
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Değerlendirme silinirken bir hata oluştu';
+    return { success: false, error: message };
+  }
+}

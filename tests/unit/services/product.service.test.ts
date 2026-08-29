@@ -138,5 +138,38 @@ describe('ProductService', () => {
       expect(result.total).toBe(1);
       expect(result.items[0]?.id).toBe(p2.id);
     });
+
+    it('sorts products alphabetically by name-asc', async () => {
+      await service.create({ name: 'Zebra Desenli Gömlek', basePrice: 10000, categoryId: 'cat_1' });
+      await service.create({ name: 'Akdeniz Keten Ceket', basePrice: 25000, categoryId: 'cat_1' });
+      await service.create({ name: 'Mavi Polo Yaka Tişört', basePrice: 15000, categoryId: 'cat_1' });
+
+      const result = await service.listFiltered({ sortBy: 'name-asc' });
+      expect(result.items[0]?.name).toBe('Akdeniz Keten Ceket');
+      expect(result.items[1]?.name).toBe('Mavi Polo Yaka Tişört');
+      expect(result.items[2]?.name).toBe('Zebra Desenli Gömlek');
+    });
+  });
+
+  describe('getSearchSuggestions', () => {
+    it('returns empty result when query is empty or too short', async () => {
+      const res = await service.getSearchSuggestions('');
+      expect(res.products).toEqual([]);
+      expect(res.totalMatches).toBe(0);
+    });
+
+    it('returns matching products for a valid search query', async () => {
+      await service.create({ name: 'Slim Fit Keten Gömlek', basePrice: 79900, categoryId: 'cat_shirts' });
+      await service.create({ name: 'Oversize Keten Ceket', basePrice: 149900, categoryId: 'cat_jackets' });
+      await service.create({ name: 'Klasik İpek Kravat', basePrice: 29900, categoryId: 'cat_acc' });
+
+      const res = await service.getSearchSuggestions('Keten', 5);
+      expect(res.products.length).toBe(2);
+      expect(res.totalMatches).toBe(2);
+      expect(res.products.map((p) => p.name)).toContain('Slim Fit Keten Gömlek');
+      expect(res.products.map((p) => p.name)).toContain('Oversize Keten Ceket');
+    });
   });
 });
+
+

@@ -97,10 +97,10 @@ export function CartDrawer() {
         className="absolute inset-0 bg-black/60 backdrop-blur-xs transition-opacity duration-300"
       />
 
-      <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
-        <div className="w-screen max-w-md bg-white border-l border-[#EAE7E1] shadow-2xl flex flex-col justify-between">
+      <div className="fixed inset-y-0 right-0 max-w-full flex pl-0 sm:pl-10">
+        <div className="w-screen max-w-md bg-white border-l border-[#EAE7E1] shadow-2xl flex flex-col h-full animate-in slide-in-from-right duration-300">
           {/* Header */}
-          <div className="p-6 border-b border-[#EAE7E1] flex items-center justify-between bg-[#FBF9F6]">
+          <div className="p-5 sm:p-6 border-b border-[#EAE7E1] flex items-center justify-between bg-[#FBF9F6] sticky top-0 z-10">
             <div className="flex items-center gap-3">
               <span className="text-xl">🛍️</span>
               <div>
@@ -110,14 +110,15 @@ export function CartDrawer() {
             </div>
             <button
               onClick={closeCart}
-              className="w-8 h-8 rounded-full bg-white border border-[#EAE7E1] text-neutral-600 hover:text-neutral-950 flex items-center justify-center transition-colors text-sm shadow-2xs"
+              className="w-9 h-9 rounded-full bg-white border border-[#EAE7E1] text-neutral-600 hover:text-neutral-950 flex items-center justify-center transition-colors text-sm shadow-2xs touch-manipulation"
+              aria-label="Sepeti Kapat"
             >
               ✕
             </button>
           </div>
 
           {/* Free Shipping Progress Bar */}
-          <div className="px-6 py-3 bg-[#FBF9F6] border-b border-[#EAE7E1] space-y-1.5">
+          <div className="px-5 sm:px-6 py-3 bg-[#FBF9F6] border-b border-[#EAE7E1] space-y-1.5 shrink-0">
             <div className="flex justify-between text-[11px] font-medium text-neutral-600">
               {remainingForFreeShipping > 0 ? (
                 <span>
@@ -147,7 +148,7 @@ export function CartDrawer() {
 
           {/* Error Banner */}
           {errorMessage && (
-            <div className="m-4 p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 flex justify-between items-center">
+            <div className="m-4 p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 flex justify-between items-center shrink-0">
               <span>{errorMessage}</span>
               <button
                 onClick={() => setErrorMessage(null)}
@@ -158,8 +159,9 @@ export function CartDrawer() {
             </div>
           )}
 
-          {/* Items List */}
-          <div className="flex-1 overflow-y-auto p-6 space-y-4 divide-y divide-[#F0EBE1]">
+          {/* Items List with Touch Momentum & Containment */}
+          <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4 divide-y divide-[#F0EBE1]">
+
             {items.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-center space-y-3 py-16">
                 <span className="text-5xl opacity-40">🛍️</span>
@@ -216,8 +218,9 @@ export function CartDrawer() {
                           </h4>
                           <button
                             onClick={() => removeItem(item.variantId)}
-                            className="text-neutral-400 hover:text-red-600 text-xs transition-colors p-1"
+                            className="text-neutral-400 hover:text-red-600 text-xs transition-colors p-2 -mr-1 -mt-1 flex items-center justify-center min-w-[32px] min-h-[32px]"
                             title="Ürünü Sil"
+                            aria-label="Ürünü Sepetten Çıkar"
                           >
                             ✕
                           </button>
@@ -229,20 +232,24 @@ export function CartDrawer() {
                       </div>
 
                       <div className="flex items-center justify-between pt-2">
-                        {/* Quantity Counter */}
-                        <div className="flex items-center border border-[#EAE7E1] rounded-lg bg-white">
+                        {/* Quantity Counter with Enhanced Mobile Touch Hitboxes */}
+                        <div className="flex items-center border border-[#EAE7E1] rounded-lg bg-white overflow-hidden shadow-2xs">
                           <button
+                            type="button"
                             onClick={() => updateQuantity(item.variantId, item.quantity - 1)}
-                            className="w-7 h-7 flex items-center justify-center text-neutral-600 hover:text-neutral-950 font-bold text-xs"
+                            className="w-8 h-8 sm:w-7 sm:h-7 flex items-center justify-center text-neutral-600 hover:text-neutral-950 hover:bg-[#FBF9F6] font-bold text-sm sm:text-xs transition-colors"
+                            aria-label="Miktarı Azalt"
                           >
                             -
                           </button>
-                          <span className="w-7 text-center text-xs font-mono font-bold text-neutral-900">
+                          <span className="w-8 sm:w-7 text-center text-xs font-mono font-bold text-neutral-900">
                             {item.quantity}
                           </span>
                           <button
+                            type="button"
                             onClick={() => updateQuantity(item.variantId, item.quantity + 1)}
-                            className="w-7 h-7 flex items-center justify-center text-neutral-600 hover:text-neutral-950 font-bold text-xs"
+                            className="w-8 h-8 sm:w-7 sm:h-7 flex items-center justify-center text-neutral-600 hover:text-neutral-950 hover:bg-[#FBF9F6] font-bold text-sm sm:text-xs transition-colors"
+                            aria-label="Miktarı Artır"
                           >
                             +
                           </button>
@@ -260,9 +267,9 @@ export function CartDrawer() {
             )}
           </div>
 
-          {/* Footer / Summary with Coupon Input */}
+          {/* Footer / Summary with Coupon Input & Safe-Area Padding */}
           {items.length > 0 && (
-            <div className="p-6 bg-[#FBF9F6] border-t border-[#EAE7E1] space-y-4">
+            <div className="p-4 sm:p-6 bg-[#FBF9F6] border-t border-[#EAE7E1] space-y-3 sm:space-y-4 shrink-0 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-lg">
               {/* Coupon Form */}
               <div className="space-y-2">
                 {!appliedCoupon ? (
@@ -272,12 +279,12 @@ export function CartDrawer() {
                       value={couponCode}
                       onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
                       placeholder="İndirim Kodu / Kupon"
-                      className="flex-1 px-3 py-2 bg-white border border-[#EAE7E1] rounded-xl text-xs uppercase font-mono text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900"
+                      className="flex-1 px-3 py-2 bg-white border border-[#EAE7E1] rounded-xl text-base sm:text-xs uppercase font-mono text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900"
                     />
                     <button
                       type="submit"
                       disabled={isPendingCoupon || !couponCode.trim()}
-                      className="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-bold uppercase rounded-xl transition-colors disabled:opacity-50"
+                      className="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-bold uppercase rounded-xl transition-colors disabled:opacity-50 active:scale-95"
                     >
                       {isPendingCoupon ? '...' : 'Uygula'}
                     </button>
@@ -337,24 +344,25 @@ export function CartDrawer() {
                 </div>
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-2 pt-1">
                 <Link
                   href="/checkout"
                   onClick={closeCart}
-                  className="block w-full py-3.5 bg-neutral-950 hover:bg-neutral-800 text-white font-bold text-xs uppercase tracking-wider text-center rounded-xl transition-all shadow-md"
+                  className="block w-full py-3.5 bg-neutral-950 hover:bg-neutral-800 text-white font-bold text-xs uppercase tracking-wider text-center rounded-xl transition-all shadow-md active:scale-98"
                 >
                   Siparişi Tamamla →
                 </Link>
                 <Link
                   href="/cart"
                   onClick={closeCart}
-                  className="block w-full py-2.5 bg-white hover:bg-[#F7F5F0] border border-[#EAE7E1] text-neutral-800 font-semibold text-xs text-center rounded-xl transition-colors"
+                  className="block w-full py-2.5 bg-white hover:bg-[#F7F5F0] border border-[#EAE7E1] text-neutral-800 font-semibold text-xs text-center rounded-xl transition-colors active:scale-98"
                 >
                   Sepet Detayını Görüntüle
                 </Link>
               </div>
             </div>
           )}
+
         </div>
       </div>
     </div>

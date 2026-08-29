@@ -22,8 +22,11 @@ interface ProductsPageProps {
     sortBy?: string;
     page?: string;
     limit?: string;
+    inStock?: string;
   }>;
 }
+
+const TRENDING_SEARCH_TERMS = ['Keten Gömlek', 'Oversize T-Shirt', 'Triko Kazak', 'Takım Elbise', 'Polo Yaka'];
 
 export default async function ProductsPage({ searchParams }: ProductsPageProps) {
   const params = await searchParams;
@@ -47,6 +50,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
   const maxPriceKurus = params.maxPrice ? Math.round(parseFloat(params.maxPrice) * 100) : undefined;
   const page = params.page ? Math.max(1, parseInt(params.page, 10)) : 1;
   const limit = params.limit ? Math.max(1, parseInt(params.limit, 10)) : 12;
+  const inStockOnly = params.inStock === 'true';
 
   const productsData = await productService.listFiltered({
     categoryIds,
@@ -56,10 +60,24 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
     minPrice: minPriceKurus,
     maxPrice: maxPriceKurus,
     sortBy: (params.sortBy as ProductSortBy) || 'newest',
+    inStockOnly: inStockOnly || undefined,
     page,
     limit,
   });
 
+  // URL without the search parameter for 1-click dismissal
+  const buildUrlWithoutSearch = () => {
+    const q = new URLSearchParams();
+    if (params.category) q.set('category', params.category);
+    if (params.size) q.set('size', params.size);
+    if (params.color) q.set('color', params.color);
+    if (params.minPrice) q.set('minPrice', params.minPrice);
+    if (params.maxPrice) q.set('maxPrice', params.maxPrice);
+    if (params.sortBy) q.set('sortBy', params.sortBy);
+    if (params.inStock) q.set('inStock', params.inStock);
+    const str = q.toString();
+    return str ? `/products?${str}` : '/products';
+  };
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
@@ -77,6 +95,21 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
           <p className="text-xs text-neutral-500 mt-1">
             Toplam <span className="font-bold text-neutral-900">{productsData.total}</span> adet ürün listeleniyor.
           </p>
+
+          {/* Dismissible Search Query Chip */}
+          {params.search && (
+            <div className="mt-3 flex items-center gap-2">
+              <span className="text-xs text-neutral-500 font-semibold">Aktif Arama:</span>
+              <Link
+                href={buildUrlWithoutSearch()}
+                className="inline-flex items-center gap-1.5 px-3 py-1 bg-neutral-950 text-white rounded-full text-xs font-bold transition-transform hover:scale-105 shadow-xs"
+                title="Aramayı Temizle"
+              >
+                <span>&ldquo;{params.search}&rdquo;</span>
+                <span className="text-neutral-400 hover:text-white">✕</span>
+              </Link>
+            </div>
+          )}
         </div>
 
         {/* Quick Category Pills */}
@@ -109,20 +142,45 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
 
         <div className="flex-1 space-y-8">
           {productsData.items.length === 0 ? (
-            <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-16 text-center space-y-4">
-              <span className="text-5xl opacity-40">🔍</span>
-              <h3 className="font-serif text-xl font-bold text-neutral-900">
-                Aradığınız kriterlere uygun ürün bulunamadı
-              </h3>
-              <p className="text-xs text-neutral-500 max-w-sm mx-auto">
-                Farklı bir filtre seçebilir veya arama teriminizi değiştirerek tekrar deneyebilirsiniz.
-              </p>
-              <Link
-                href="/products"
-                className="inline-block px-6 py-2.5 bg-neutral-950 hover:bg-neutral-800 text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all shadow-sm"
-              >
-                Filtreleri Temizle
-              </Link>
+            <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-12 sm:p-16 text-center space-y-6">
+              <span className="text-5xl opacity-40 select-none">🔍</span>
+              <div className="space-y-2">
+                <h3 className="font-serif text-xl font-bold text-neutral-900">
+                  Aradığınız kriterlere uygun ürün bulunamadı
+                </h3>
+                <p className="text-xs text-neutral-500 max-w-md mx-auto leading-relaxed">
+                  {params.search
+                    ? `"${params.search}" aramanızla eşleşen ürün bulunamadı. Yazımı kontrol edebilir veya popüler aramalardan birini seçebilirsiniz.`
+                    : 'Seçili filtrelere uygun ürün bulunamadı. Filtreleri temizleyerek tüm koleksiyonu görüntüleyebilirsiniz.'}
+                </p>
+              </div>
+
+              {/* Suggested Trending Searches */}
+              <div className="space-y-2 pt-2">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block">
+                  Önerilen Aramalar
+                </span>
+                <div className="flex flex-wrap justify-center gap-2">
+                  {TRENDING_SEARCH_TERMS.map((term) => (
+                    <Link
+                      key={term}
+                      href={`/products?search=${encodeURIComponent(term)}`}
+                      className="px-3 py-1.5 bg-white hover:bg-neutral-950 hover:text-white border border-[#EAE7E1] rounded-full text-xs text-neutral-800 transition-all font-medium"
+                    >
+                      🔥 {term}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+
+              <div className="pt-4">
+                <Link
+                  href="/products"
+                  className="inline-block px-8 py-3 bg-neutral-950 hover:bg-neutral-800 text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all shadow-sm"
+                >
+                  Tüm Koleksiyonu İncele
+                </Link>
+              </div>
             </div>
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6">
@@ -144,4 +202,3 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
     </div>
   );
 }
-

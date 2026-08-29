@@ -23,6 +23,7 @@ interface CategoryPageProps {
     sortBy?: string;
     page?: string;
     limit?: string;
+    inStock?: string;
   }>;
 }
 
@@ -55,6 +56,7 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
     : undefined;
   const page = searchParamsResolved.page ? Math.max(1, parseInt(searchParamsResolved.page, 10)) : 1;
   const limit = searchParamsResolved.limit ? Math.max(1, parseInt(searchParamsResolved.limit, 10)) : 12;
+  const inStockOnly = searchParamsResolved.inStock === 'true';
 
   const productsData = await productService.listFiltered({
     categoryIds: descendantCategoryIds,
@@ -64,9 +66,11 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
     minPrice: minPriceKurus,
     maxPrice: maxPriceKurus,
     sortBy: (searchParamsResolved.sortBy as ProductSortBy) || 'newest',
+    inStockOnly: inStockOnly || undefined,
     page,
     limit,
   });
+
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">

@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { useState } from 'react';
 import type { ProductEntity } from '@/lib/repositories/interfaces/types';
 import { QuickViewModal } from './quick-view-modal';
@@ -11,7 +12,7 @@ interface ProductCardProps {
   priority?: boolean;
 }
 
-export function ProductCard({ product }: ProductCardProps) {
+export function ProductCard({ product, priority = false }: ProductCardProps) {
   const [selectedColor, setSelectedColor] = useState<string | null>(null);
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
@@ -23,6 +24,11 @@ export function ProductCard({ product }: ProductCardProps) {
     style: 'currency',
     currency: 'TRY',
   });
+
+  // Calculate stock status
+  const totalStock =
+    product.variants?.reduce((acc, v) => acc + (v.inventory?.quantity ?? 0), 0) ?? 0;
+  const isOutOfStock = Boolean(product.variants && product.variants.length > 0 && totalStock <= 0);
 
   // Extract unique colors & sizes
   const colors = Array.from(
@@ -69,14 +75,16 @@ export function ProductCard({ product }: ProductCardProps) {
         onMouseLeave={() => setIsHovered(false)}
       >
         {/* Product Image Stage (Aspect 3/4) */}
-        <div className="relative aspect-[3/4] bg-[#F7F5F0] rounded-xl overflow-hidden mb-3 border border-[#EAE7E1]/60">
-          <Link href={productUrl} className="w-full h-full block">
+        <div className="relative aspect-[3/4] bg-[#F7F5F0] rounded-2xl overflow-hidden mb-3 border border-[#EAE7E1]">
+          <Link href={productUrl} className="w-full h-full block relative">
             {activeImg ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <Image
                 src={activeImg}
                 alt={product.name}
-                className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
+                fill
+                priority={priority}
+                sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                className="object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
               />
             ) : (
               <div className="w-full h-full flex items-center justify-center text-4xl select-none text-neutral-300 bg-[#FBF9F6]">
@@ -85,19 +93,29 @@ export function ProductCard({ product }: ProductCardProps) {
             )}
           </Link>
 
-          {/* Badges */}
+          {/* Status Badges */}
           <div className="absolute top-3 left-3 flex flex-col gap-1 z-10 pointer-events-none">
-            <span className="px-2.5 py-1 bg-white/95 text-neutral-950 text-[10px] font-bold tracking-widest uppercase rounded-md shadow-xs border border-neutral-200">
-              YENİ SEZON
-            </span>
+            {isOutOfStock ? (
+              <span className="px-2.5 py-1 bg-neutral-900/90 text-white text-[10px] font-bold tracking-widest uppercase rounded-md shadow-xs backdrop-blur-xs">
+                TÜKENDİ
+              </span>
+            ) : (
+              <span className="px-2.5 py-1 bg-white/95 text-neutral-950 text-[10px] font-bold tracking-widest uppercase rounded-md shadow-xs border border-neutral-200 backdrop-blur-xs">
+                YENİ SEZON
+              </span>
+            )}
           </div>
 
-          {/* Floating Wishlist Button */}
+          {/* Floating Wishlist Button with Enhanced Touch Target */}
           <button
             type="button"
             aria-label={isItemWishlisted ? 'Favorilerden çıkar' : 'Favorilere ekle'}
-            onClick={() => toggleWishlist(product.id)}
-            className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 hover:bg-white text-neutral-700 hover:text-neutral-950 flex items-center justify-center shadow-md transition-all z-10"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              toggleWishlist(product.id);
+            }}
+            className="absolute top-3 right-3 w-9 h-9 sm:w-8 sm:h-8 rounded-full bg-white/95 hover:bg-white text-neutral-700 hover:text-neutral-950 flex items-center justify-center shadow-md transition-all z-10 touch-manipulation"
           >
             <svg
               className={`w-4 h-4 transition-colors ${
@@ -134,7 +152,7 @@ export function ProductCard({ product }: ProductCardProps) {
             </span>
           )}
 
-          {/* Title with line-clamp-2 for better readability */}
+          {/* Title */}
           <Link href={productUrl} className="min-h-[2.5rem]">
             <h3 className="text-sm font-medium text-neutral-900 hover:text-neutral-600 transition-colors line-clamp-2">
               {product.name}
@@ -149,7 +167,7 @@ export function ProductCard({ product }: ProductCardProps) {
           {/* Color Dots & Size Pills */}
           <div className="flex items-center justify-between pt-1">
             {colors.length > 0 ? (
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1">
                 {colors.map((c) => {
                   const isSelected = selectedColor === c;
                   return (
@@ -157,34 +175,43 @@ export function ProductCard({ product }: ProductCardProps) {
                       key={c}
                       type="button"
                       aria-label={`Renk seç: ${c}`}
-                      onClick={() => setSelectedColor(isSelected ? null : c)}
-                      className={`w-3.5 h-3.5 rounded-full border transition-all ${
-                        isSelected
-                          ? 'border-neutral-950 ring-1 ring-neutral-950 scale-110'
-                          : 'border-neutral-300 hover:border-neutral-600'
-                      }`}
-                      style={{
-                        backgroundColor:
-                          c.toLowerCase() === 'beyaz' || c.toLowerCase() === 'white'
-                            ? '#ffffff'
-                            : c.toLowerCase() === 'siyah' || c.toLowerCase() === 'black'
-                            ? '#111111'
-                            : c.toLowerCase() === 'lacivert' || c.toLowerCase() === 'navy'
-                            ? '#1e293b'
-                            : c.toLowerCase() === 'bej' || c.toLowerCase() === 'cream'
-                            ? '#e6dfd5'
-                            : c.toLowerCase() === 'haki' || c.toLowerCase() === 'khaki'
-                            ? '#57534e'
-                            : '#737373',
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setSelectedColor(isSelected ? null : c);
                       }}
-                      title={c}
-                    />
+                      className="p-1 -m-0.5 rounded-full flex items-center justify-center touch-manipulation group/swatch"
+                    >
+                      <span
+                        className={`w-3.5 h-3.5 rounded-full border transition-all block ${
+                          isSelected
+                            ? 'border-neutral-950 ring-1 ring-neutral-950 scale-110'
+                            : 'border-neutral-300 group-hover/swatch:border-neutral-600'
+                        }`}
+                        style={{
+                          backgroundColor:
+                            c.toLowerCase() === 'beyaz' || c.toLowerCase() === 'white'
+                              ? '#ffffff'
+                              : c.toLowerCase() === 'siyah' || c.toLowerCase() === 'black'
+                              ? '#111111'
+                              : c.toLowerCase() === 'lacivert' || c.toLowerCase() === 'navy'
+                              ? '#1e293b'
+                              : c.toLowerCase() === 'bej' || c.toLowerCase() === 'cream'
+                              ? '#e6dfd5'
+                              : c.toLowerCase() === 'haki' || c.toLowerCase() === 'khaki'
+                              ? '#57534e'
+                              : '#737373',
+                        }}
+                        title={c}
+                      />
+                    </button>
                   );
                 })}
               </div>
             ) : (
               <span />
             )}
+
 
             {sizes.length > 0 && (
               <span className="text-[10px] text-neutral-400 font-sans tracking-wider uppercase">

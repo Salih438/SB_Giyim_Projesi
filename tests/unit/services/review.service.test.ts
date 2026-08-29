@@ -58,4 +58,25 @@ describe('ReviewService', () => {
     expect(summary.ratingDistribution[4]).toBe(1);
     expect(summary.ratingDistribution[1]).toBe(0);
   });
+
+  it('lists all reviews across products and deletes a review', async () => {
+    const r1 = await service.createReview(userA, {
+      productId,
+      rating: 5,
+      comment: 'Yorum 1',
+    });
+    await service.createReview(userB, {
+      productId: 'other_product',
+      rating: 3,
+      comment: 'Yorum 2',
+    });
+
+    const all = await service.listAllReviews();
+    expect(all.length).toBe(2);
+
+    await service.deleteReview(r1.id);
+    const afterDelete = await service.listAllReviews();
+    expect(afterDelete.length).toBe(1);
+  });
 });
+

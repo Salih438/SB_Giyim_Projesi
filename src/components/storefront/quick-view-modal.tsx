@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Image from 'next/image';
 import type { ProductEntity, VariantEntity } from '@/lib/repositories/interfaces/types';
 import { useCart } from './cart-provider';
 import { toast } from 'sonner';
@@ -62,23 +63,16 @@ export function QuickViewModal({ product, isOpen = true, onClose }: QuickViewMod
   });
 
   const handleAddToCart = async () => {
-    if (!activeVariant) return;
+    if (!activeVariant || isOutOfStock) return;
     setIsAdding(true);
 
     const res = await addToCart(activeVariant.id, 1);
     setIsAdding(false);
 
     if (res.success) {
-      toast.success(`${product.name} sepete eklendi!`, {
-        action: {
-          label: 'Sepeti Gör',
-          onClick: () => {
-            onClose();
-            openCart();
-          },
-        },
-      });
+      toast.success(`${product.name} sepete eklendi!`);
       onClose();
+      openCart();
     } else {
       toast.error(res.error || 'Ürün sepete eklenemedi.');
     }
@@ -114,14 +108,15 @@ export function QuickViewModal({ product, isOpen = true, onClose }: QuickViewMod
           ✕
         </button>
 
-        {/* Product Image */}
+        {/* Product Image Stage */}
         <div className="w-full md:w-1/2 aspect-[3/4] bg-[#F7F5F0] relative overflow-hidden flex items-center justify-center">
           {primaryImg ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
+            <Image
               src={primaryImg}
               alt={product.name}
-              className="w-full h-full object-cover object-center"
+              fill
+              sizes="(max-width: 768px) 100vw, 50vw"
+              className="object-cover object-center"
             />
           ) : (
             <div className="text-6xl text-neutral-300">👔</div>
@@ -136,10 +131,10 @@ export function QuickViewModal({ product, isOpen = true, onClose }: QuickViewMod
                 {product.category.name}
               </span>
             )}
-            <h2 id="quick-view-title" className="text-xl font-bold text-neutral-950 leading-tight">
+            <h2 id="quick-view-title" className="font-serif text-xl font-bold text-neutral-950 leading-tight">
               {product.name}
             </h2>
-            <div className="text-lg font-bold text-neutral-900 mt-2">
+            <div className="text-lg font-bold text-neutral-900 mt-2 font-mono">
               {formattedPrice}
             </div>
 
@@ -167,10 +162,10 @@ export function QuickViewModal({ product, isOpen = true, onClose }: QuickViewMod
                           setSelectedSize(newSizes[0] ?? '');
                         }
                       }}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                      className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all border ${
                         selectedColor === c
-                          ? 'bg-neutral-950 text-white font-bold'
-                          : 'bg-[#F7F5F0] text-neutral-700 hover:bg-[#EAE7E1]'
+                          ? 'bg-neutral-950 text-white border-neutral-950 font-bold shadow-xs'
+                          : 'bg-[#FBF9F6] text-neutral-700 border-[#EAE7E1] hover:border-neutral-400'
                       }`}
                     >
                       {c}
@@ -180,28 +175,43 @@ export function QuickViewModal({ product, isOpen = true, onClose }: QuickViewMod
               </div>
             )}
 
-            {/* Sizes */}
+            {/* Sizes with Live Stock Detection */}
             {availableSizesForColor.length > 0 && (
               <div className="mt-4">
                 <label className="block text-xs font-semibold text-neutral-700 mb-2">
                   Beden: <span className="font-bold text-neutral-950">{selectedSize}</span>
                 </label>
                 <div className="flex flex-wrap gap-2">
-                  {availableSizesForColor.map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      onClick={() => setSelectedSize(s)}
-                      className={`min-w-10 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                        selectedSize === s
-                          ? 'bg-neutral-950 text-white font-bold'
-                          : 'bg-[#F7F5F0] text-neutral-700 hover:bg-[#EAE7E1]'
-                      }`}
-                    >
-                      {s}
-                    </button>
-                  ))}
+                  {availableSizesForColor.map((s) => {
+                    const variantForSize = variants.find(
+                      (v) => v.color === selectedColor && v.size === s,
+                    );
+                    const isSizeOutOfStock = (variantForSize?.inventory?.quantity ?? 0) <= 0;
+
+                    return (
+                      <button
+                        key={s}
+                        type="button"
+                        onClick={() => setSelectedSize(s)}
+                        className={`min-w-11 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border relative ${
+                          selectedSize === s
+                            ? 'bg-neutral-950 text-white border-neutral-950 font-bold shadow-xs'
+                            : isSizeOutOfStock
+                            ? 'bg-neutral-100 text-neutral-400 border-neutral-200 line-through'
+                            : 'bg-[#FBF9F6] text-neutral-700 border-[#EAE7E1] hover:border-neutral-400'
+                        }`}
+                      >
+                        {s}
+                      </button>
+                    );
+                  })}
                 </div>
+
+                {availableStock > 0 && availableStock <= 3 && (
+                  <span className="text-[11px] text-amber-700 font-bold mt-2 block animate-pulse">
+                    ⚠️ Son {availableStock} adet kaldı!
+                  </span>
+                )}
               </div>
             )}
           </div>
@@ -212,12 +222,12 @@ export function QuickViewModal({ product, isOpen = true, onClose }: QuickViewMod
               type="button"
               onClick={handleAddToCart}
               disabled={isAdding || isOutOfStock || !activeVariant}
-              className="w-full py-3 bg-neutral-950 hover:bg-neutral-800 text-white font-bold text-xs uppercase tracking-wider rounded-xl transition-all shadow-md disabled:opacity-50"
+              className="w-full py-3.5 bg-neutral-950 hover:bg-neutral-800 text-white font-bold text-xs uppercase tracking-wider rounded-xl transition-all shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isAdding
                 ? 'Ekleniyor...'
                 : isOutOfStock
-                ? 'Stokta Yok'
+                ? 'Tükendi'
                 : 'Sepete Ekle'}
             </button>
 

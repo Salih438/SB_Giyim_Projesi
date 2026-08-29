@@ -37,13 +37,13 @@ export function ProductFilterSidebar({
   const currentMinPrice = searchParams.get('minPrice') ?? '';
   const currentMaxPrice = searchParams.get('maxPrice') ?? '';
   const currentSort = searchParams.get('sortBy') ?? 'newest';
+  const currentInStock = searchParams.get('inStock') === 'true';
 
   const [minPrice, setMinPrice] = useState(currentMinPrice);
   const [maxPrice, setMaxPrice] = useState(currentMaxPrice);
 
   // Handle ESC and body scroll lock for mobile drawer
   useEffect(() => {
-
     if (!mobileDrawerOpen) return;
 
     const originalOverflow = document.body.style.overflow;
@@ -102,6 +102,7 @@ export function ProductFilterSidebar({
     Boolean(currentSize),
     Boolean(currentColor),
     Boolean(currentMinPrice || currentMaxPrice),
+    Boolean(currentInStock),
     Boolean(searchParams.get('category') && !selectedCategorySlug),
   ].filter(Boolean).length;
 
@@ -125,20 +126,35 @@ export function ProductFilterSidebar({
         )}
       </div>
 
+      {/* In-Stock Filter Toggle */}
+      <div className="flex items-center justify-between p-3 bg-[#FBF9F6] border border-[#EAE7E1] rounded-xl">
+        <label htmlFor="inStockFilter" className="text-xs font-bold text-neutral-900 cursor-pointer select-none">
+          Sadece Stoktakiler
+        </label>
+        <input
+          id="inStockFilter"
+          type="checkbox"
+          checked={currentInStock}
+          onChange={(e) => updateFilters({ inStock: e.target.checked ? 'true' : null })}
+          className="w-4 h-4 rounded text-neutral-950 focus:ring-neutral-900 cursor-pointer accent-neutral-950"
+        />
+      </div>
+
       {/* Sorting */}
       <div className="space-y-3">
         <label className="block text-[11px] font-bold uppercase tracking-wider text-neutral-600">
           Sıralama
         </label>
+
         <select
           value={currentSort}
           onChange={(e) => updateFilters({ sortBy: e.target.value })}
-          className="w-full px-3 py-2 bg-white border border-[#EAE7E1] rounded-xl text-xs text-neutral-900 focus:outline-none focus:border-neutral-900 transition-colors"
+          className="w-full px-3 py-2 bg-white border border-[#EAE7E1] rounded-xl text-base sm:text-xs text-neutral-900 focus:outline-none focus:border-neutral-900 transition-colors"
         >
           <option value="newest">En Yeniler (Varsayılan)</option>
-          <option value="price_asc">Fiyat: Düşükten Yükseğe</option>
-          <option value="price_desc">Fiyat: Yüksekten Düşüğe</option>
-          <option value="name_asc">İsim: A - Z</option>
+          <option value="price-asc">Fiyat: Düşükten Yükseğe</option>
+          <option value="price-desc">Fiyat: Yüksekten Düşüğe</option>
+          <option value="name-asc">İsim: A - Z</option>
         </select>
       </div>
 
@@ -272,7 +288,7 @@ export function ProductFilterSidebar({
               placeholder="Min"
               value={minPrice}
               onChange={(e) => setMinPrice(e.target.value)}
-              className="w-full px-2.5 py-1.5 bg-white border border-[#EAE7E1] rounded-lg text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900"
+              className="w-full px-2.5 py-1.5 bg-white border border-[#EAE7E1] rounded-lg text-base sm:text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900"
             />
             <span className="text-neutral-400 text-xs">-</span>
             <input
@@ -281,7 +297,7 @@ export function ProductFilterSidebar({
               placeholder="Max"
               value={maxPrice}
               onChange={(e) => setMaxPrice(e.target.value)}
-              className="w-full px-2.5 py-1.5 bg-white border border-[#EAE7E1] rounded-lg text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900"
+              className="w-full px-2.5 py-1.5 bg-white border border-[#EAE7E1] rounded-lg text-base sm:text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900"
             />
           </div>
           <button
@@ -318,10 +334,11 @@ export function ProductFilterSidebar({
           className="flex-1 py-2.5 px-3 bg-white border border-[#EAE7E1] rounded-xl text-xs font-semibold text-neutral-900 focus:outline-none focus:border-neutral-900 transition-colors shadow-xs"
         >
           <option value="newest">En Yeniler</option>
-          <option value="price_asc">Fiyat: Artan</option>
-          <option value="price_desc">Fiyat: Azalan</option>
-          <option value="name_asc">İsim: A-Z</option>
+          <option value="price-asc">Fiyat: Artan</option>
+          <option value="price-desc">Fiyat: Azalan</option>
+          <option value="name-asc">İsim: A-Z</option>
         </select>
+
       </div>
 
       {/* Desktop Sidebar (>= lg) */}
@@ -337,37 +354,62 @@ export function ProductFilterSidebar({
             className="absolute inset-0 bg-neutral-950/60 backdrop-blur-xs transition-opacity animate-in fade-in duration-200"
           />
 
-          <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
-            <div className="w-screen max-w-sm bg-white border-l border-[#EAE7E1] p-6 overflow-y-auto shadow-2xl animate-in slide-in-from-right duration-300 flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between border-b border-[#EAE7E1] pb-4 mb-6">
+          <div className="fixed inset-y-0 right-0 max-w-full flex pl-6 sm:pl-10">
+            <div className="w-screen max-w-sm bg-white border-l border-[#EAE7E1] shadow-2xl animate-in slide-in-from-right duration-300 flex flex-col h-full">
+              {/* Sticky Drawer Header */}
+              <div className="p-5 border-b border-[#EAE7E1] flex items-center justify-between sticky top-0 bg-white/95 backdrop-blur-md z-10">
+                <div className="flex items-center gap-2">
                   <h3 className="font-serif text-lg font-bold text-neutral-950">
                     Filtrele & Sırala
                   </h3>
-                  <button
-                    type="button"
-                    onClick={() => setMobileDrawerOpen(false)}
-                    className="w-8 h-8 rounded-full bg-[#F7F5F0] hover:bg-[#EAE7E1] text-neutral-700 hover:text-neutral-950 flex items-center justify-center text-sm font-bold transition-colors"
-                  >
-                    ✕
-                  </button>
+                  {activeFilterCount > 0 && (
+                    <span className="px-2 py-0.5 rounded-full bg-neutral-950 text-white text-[10px] font-mono font-bold">
+                      {activeFilterCount}
+                    </span>
+                  )}
                 </div>
-                {filterContent}
-              </div>
-
-              <div className="pt-6 mt-6 border-t border-[#EAE7E1]">
                 <button
                   type="button"
                   onClick={() => setMobileDrawerOpen(false)}
-                  className="w-full py-3.5 bg-neutral-950 hover:bg-neutral-800 text-white font-bold text-xs uppercase tracking-widest rounded-xl transition-all shadow-md"
+                  className="w-9 h-9 rounded-full bg-[#F7F5F0] hover:bg-[#EAE7E1] text-neutral-700 hover:text-neutral-950 flex items-center justify-center text-sm font-bold transition-colors touch-manipulation"
+                  aria-label="Filtre Kapat"
                 >
-                  Sonuçları Göster
+                  ✕
+                </button>
+              </div>
+
+              {/* Scrollable Filter List with Touch Momentum */}
+              <div className="flex-1 overflow-y-auto p-6 overscroll-contain space-y-6">
+                {filterContent}
+              </div>
+
+              {/* Sticky Mobile Footer Action Bar with iPhone Safe-Area Inset */}
+              <div className="sticky bottom-0 bg-white/95 backdrop-blur-md border-t border-[#EAE7E1] p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] flex gap-3 shadow-lg z-10">
+                {activeFilterCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      clearAllFilters();
+                      setMobileDrawerOpen(false);
+                    }}
+                    className="flex-1 py-3 px-4 bg-white border border-[#EAE7E1] hover:bg-neutral-100 text-neutral-800 font-bold text-xs uppercase tracking-wider rounded-xl transition-all active:scale-95 text-center"
+                  >
+                    Temizle
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setMobileDrawerOpen(false)}
+                  className="flex-1 py-3 px-4 bg-neutral-950 hover:bg-neutral-800 text-white font-bold text-xs uppercase tracking-wider rounded-xl transition-all shadow-md active:scale-95 text-center"
+                >
+                  Uygula
                 </button>
               </div>
             </div>
           </div>
         </div>
       )}
+
     </>
   );
 }

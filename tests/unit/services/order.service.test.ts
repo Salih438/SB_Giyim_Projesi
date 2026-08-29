@@ -250,6 +250,51 @@ describe('OrderService', () => {
         OrderNotFoundError,
       );
     });
-
   });
+
+  describe('concurrency & deadlock prevention', () => {
+    it('processes items in deterministic lexicographical order to prevent database deadlocks', async () => {
+      const product = await productRepo.create({
+        name: 'T-Shirt Collection',
+        basePrice: 25000,
+        categoryId: 'cat_tshirts',
+      });
+
+      const varZ = await variantRepo.create({ productId: product.id, color: 'Zebra', size: 'M', sku: 'Z-1' });
+      varZ.product = product;
+      await inventoryRepo.upsertStock(varZ.id, 10);
+
+      const varA = await variantRepo.create({ productId: product.id, color: 'Amber', size: 'M', sku: 'A-1' });
+      varA.product = product;
+      await inventoryRepo.upsertStock(varA.id, 10);
+
+      const varM = await variantRepo.create({ productId: product.id, color: 'Mint', size: 'M', sku: 'M-1' });
+      varM.product = product;
+      await inventoryRepo.upsertStock(varM.id, 10);
+
+      // Cart with unsorted variant order: Z, M, A
+      const cart = await cartRepo.getOrCreateForUser(validUserId);
+      await cartRepo.addItem(cart.id, varZ.id, 1);
+      await cartRepo.addItem(cart.id, varM.id, 2);
+      await cartRepo.addItem(cart.id, varA.id, 3);
+
+      const decrementOrder: string[] = [];
+      const originalDecrement = inventoryRepo.decrement.bind(inventoryRepo);
+      inventoryRepo.decrement = async (variantId: string, qty: number) => {
+        decrementOrder.push(variantId);
+        return originalDecrement(variantId, qty);
+      };
+
+      await service.createFromCart({
+        userId: validUserId,
+        cartId: cart.id,
+      });
+
+      // Verify that inventory decrement occurred in strictly sorted variantId order
+      const expectedSortedOrder = [varZ.id, varM.id, varA.id].sort((a, b) => a.localeCompare(b));
+      expect(decrementOrder).toEqual(expectedSortedOrder);
+    });
+  });
+
 });
+

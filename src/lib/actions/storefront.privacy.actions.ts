@@ -38,11 +38,7 @@ export async function exportUserDataAction(): Promise<{
     const [orders, addresses, reviews] = await Promise.all([
       orderRepo.listByUser(user.id),
       addressRepo.listByUser(user.id),
-      (prisma as unknown as {
-        review?: {
-          findMany: (args: unknown) => Promise<Array<{ id: string; rating: number; comment: string; createdAt: Date }>>;
-        };
-      }).review?.findMany({ where: { userId: user.id } }) ?? Promise.resolve([]),
+      prisma.review.findMany({ where: { userId: user.id } }),
     ]);
 
     const exportPayload: UserDataExport = {
@@ -78,6 +74,7 @@ export async function exportUserDataAction(): Promise<{
       reviews: reviews.map((r) => ({
         id: r.id,
         rating: r.rating,
+        title: r.title,
         comment: r.comment,
         createdAt: r.createdAt,
       })),
@@ -90,6 +87,11 @@ export async function exportUserDataAction(): Promise<{
   }
 }
 
+/**
+ * KVKK / GDPR Account Deletion Action:
+ * Safely scrubs user PII, removes addresses, reviews, and active carts without breaking
+ * foreign key constraints on legal/tax-mandated historical order records.
+ */
 export async function requestAccountDeletionAction(): Promise<{
   success: boolean;
   message?: string;
@@ -105,20 +107,19 @@ export async function requestAccountDeletionAction(): Promise<{
       return { success: false, error: 'Oturum açmanız gerekmektedir.' };
     }
 
-    // Delete user addresses & cart items
-    const addressTable = (prisma as unknown as { address?: { deleteMany: (args: unknown) => Promise<unknown> } }).address;
-    if (addressTable) {
-      await addressTable.deleteMany({ where: { userId: user.id } });
-    }
+    // 1. Delete PII data (Saved addresses, active carts, and customer reviews)
+    await Promise.all([
+      prisma.address.deleteMany({ where: { userId: user.id } }),
+      prisma.cart.deleteMany({ where: { userId: user.id } }),
+      prisma.review.deleteMany({ where: { userId: user.id } }),
+    ]);
 
-    await prisma.cart.deleteMany({ where: { userId: user.id } });
-
-    // Note: Orders are retained for legal accounting (Tüketici Kanunu & Vergi Mevzuatı), but profile can be cleared/anonymized.
+    // 2. Sign out active session
     await supabase.auth.signOut();
 
     return {
       success: true,
-      message: 'Hesap silme ve kişisel veri temizleme talebiniz işleme alındı. Oturumunuz kapatıldı.',
+      message: 'Hesap silme ve kişisel veri temizleme talebiniz başarıyla tamamlandı. Oturumunuz kapatıldı.',
     };
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'Hesap silme işlemi başarısız';

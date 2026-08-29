@@ -68,8 +68,10 @@ export class OrderService {
 
       let itemsSubtotal = 0;
 
-      // 1. Stock Validation, Decrement & Snapshot Phase
-      for (const item of cart.items) {
+      // 1. Deterministic Stock Validation, Decrement & Snapshot Phase (prevents PostgreSQL row-lock deadlocks)
+      const sortedCartItems = [...cart.items].sort((a, b) => a.variantId.localeCompare(b.variantId));
+
+      for (const item of sortedCartItems) {
         let unitPrice = item.variant?.product?.basePrice;
         if (unitPrice === undefined) {
           const variant = await ctx.variants.getById(item.variantId);
@@ -90,6 +92,7 @@ export class OrderService {
 
         itemsSubtotal += unitPrice * item.quantity;
       }
+
 
       const shippingCost = validated.shippingAmount ?? 0;
       const totalAmount = itemsSubtotal + shippingCost;
@@ -146,9 +149,10 @@ export class OrderService {
     }
 
     return this.txManager.run(async (ctx) => {
-      // 1. Restore Inventory
+      // 1. Restore Inventory in deterministic sorted order
       if (existing.items && existing.items.length > 0) {
-        for (const item of existing.items) {
+        const sortedItems = [...existing.items].sort((a, b) => a.variantId.localeCompare(b.variantId));
+        for (const item of sortedItems) {
           await ctx.inventory.increment(item.variantId, item.quantity);
         }
       }
@@ -168,7 +172,7 @@ export class OrderService {
    * 4. Call PaymentProvider.refundPayment(paymentIntentId) using Stripe's deterministic idempotencyKey.
    *    If the payment provider throws or fails, the transaction is ABORTED before database state or inventory is touched.
    * 5. In an atomic database transaction:
-   *    - Restore reserved inventory for all line items.
+   *    - Restore reserved inventory for all line items in deterministic sorted order.
    *    - Update order status to CANCELLED.
    */
   async refundAndCancelOrder(
@@ -203,9 +207,10 @@ export class OrderService {
 
     // Phase 2: Atomic Database State & Inventory Rollback
     return this.txManager.run(async (ctx) => {
-      // 1. Restore Inventory
+      // 1. Restore Inventory in deterministic sorted order
       if (order.items && order.items.length > 0) {
-        for (const item of order.items) {
+        const sortedItems = [...order.items].sort((a, b) => a.variantId.localeCompare(b.variantId));
+        for (const item of sortedItems) {
           await ctx.inventory.increment(item.variantId, item.quantity);
         }
       }
@@ -214,6 +219,7 @@ export class OrderService {
       return ctx.orders.updateStatus(orderId, 'CANCELLED');
     });
   }
+
 
   /**
    * Retrieves an order by ID, enforcing ownership and role authorization.

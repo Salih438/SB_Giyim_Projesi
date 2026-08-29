@@ -2,12 +2,14 @@ import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { prisma } from '@/lib/db';
 import { PrismaOrderRepository } from '@/lib/repositories/prisma/order.prisma.repository';
 import { PrismaCartRepository } from '@/lib/repositories/prisma/cart.prisma.repository';
-import { PrismaProfileRepository } from '@/lib/repositories/prisma/profile.prisma.repository';
+import { PrismaAddressRepository } from '@/lib/repositories/prisma/address.prisma.repository';
 import { PrismaTransactionManager } from '@/lib/repositories/prisma/transaction.prisma.manager';
 import { OrderService } from '@/lib/services/order.service';
+import { AddressService } from '@/lib/services/address.service';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { AccountPasswordForm } from '@/components/storefront/account-password-form';
+import { CustomerOrdersView } from '@/components/storefront/account/customer-orders-view';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,111 +25,115 @@ export default async function CustomerAccountPage() {
 
   const orderRepo = new PrismaOrderRepository(prisma);
   const cartRepo = new PrismaCartRepository(prisma);
+  const addressRepo = new PrismaAddressRepository(prisma);
   const txManager = new PrismaTransactionManager(prisma);
-  const profileRepo = new PrismaProfileRepository(prisma);
 
   const orderService = new OrderService(orderRepo, cartRepo, txManager);
+  const addressService = new AddressService(addressRepo);
 
-  const [orders, profile] = await Promise.all([
+  const [orders, addresses] = await Promise.all([
     orderService.listByUser(user.id),
-    profileRepo.getById(user.id),
+    addressService.listUserAddresses(user.id),
   ]);
 
-  const memberSince = user.created_at
-    ? new Date(user.created_at).toLocaleDateString('tr-TR', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-      })
-    : 'Bilinmiyor';
+  const defaultAddress = addresses.find((a) => a.isDefault) || addresses[0];
+  const recentOrders = orders.slice(0, 2);
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8 text-neutral-900">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#EAE7E1] pb-6">
-        <div>
-          <h1 className="font-serif text-3xl font-bold text-neutral-950 tracking-tight">Hesabım</h1>
-          <p className="text-xs text-neutral-500 mt-1">
-            Profil bilgilerinizi, güvenlik ayarlarınızı ve siparişlerinizi yönetin.
-          </p>
+    <div className="space-y-8 text-neutral-900">
+      {/* Quick Action Banner Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* Default Delivery Address Summary */}
+        <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-6 space-y-3 shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">
+              Varsayılan Teslimat Adresi
+            </span>
+            <Link
+              href="/account/addresses"
+              className="text-xs font-semibold text-neutral-900 underline underline-offset-2 hover:text-neutral-600"
+            >
+              Yönet →
+            </Link>
+          </div>
+
+          {defaultAddress ? (
+            <div className="space-y-1 text-xs">
+              <div className="font-bold text-neutral-950 flex items-center gap-2">
+                <span>📍 {defaultAddress.title}</span>
+                {defaultAddress.isDefault && (
+                  <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-neutral-950 text-white">
+                    Varsayılan
+                  </span>
+                )}
+              </div>
+              <p className="text-neutral-700 font-medium">{defaultAddress.fullName} • {defaultAddress.phone}</p>
+              <p className="text-neutral-500 line-clamp-2">{defaultAddress.fullAddress}</p>
+              <p className="text-neutral-400 font-semibold">{defaultAddress.district} / {defaultAddress.city}</p>
+            </div>
+          ) : (
+            <div className="text-xs text-neutral-500 py-2">
+              Kayıtlı teslimat adresiniz bulunmuyor.{' '}
+              <Link href="/account/addresses" className="font-bold text-neutral-950 underline">
+                Yeni Adres Ekle
+              </Link>
+            </div>
+          )}
         </div>
 
-        <div className="flex flex-wrap gap-3">
-          <Link
-            href="/account/profile"
-            className="px-4 py-2.5 bg-white hover:bg-[#F7F5F0] text-neutral-900 text-xs font-bold uppercase tracking-wider rounded-xl transition-colors border border-[#EAE7E1]"
-          >
-            ✏️ Profil Bilgilerim
-          </Link>
-          <Link
-            href="/account/addresses"
-            className="px-4 py-2.5 bg-white hover:bg-[#F7F5F0] text-neutral-900 text-xs font-bold uppercase tracking-wider rounded-xl transition-colors border border-[#EAE7E1]"
-          >
-            📍 Adreslerim
-          </Link>
-          <Link
-            href="/account/orders"
-            className="px-4 py-2.5 bg-white hover:bg-[#F7F5F0] text-neutral-900 text-xs font-bold uppercase tracking-wider rounded-xl transition-colors border border-[#EAE7E1]"
-          >
-            📦 Siparişlerim ({orders.length})
-          </Link>
-          <Link
-            href="/account/privacy"
-            className="px-4 py-2.5 bg-white hover:bg-[#F7F5F0] text-neutral-900 text-xs font-bold uppercase tracking-wider rounded-xl transition-colors border border-[#EAE7E1]"
-          >
-            🛡️ Gizlilik & KVKK
-          </Link>
+        {/* Fashion Sizing & VIP Club Summary */}
+        <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-6 space-y-3 shadow-xs flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">
+                Stil & Beden Profili
+              </span>
+              <Link
+                href="/account/profile"
+                className="text-xs font-semibold text-neutral-900 underline underline-offset-2 hover:text-neutral-600"
+              >
+                Düzenle →
+              </Link>
+            </div>
 
+            <p className="text-xs text-neutral-600 leading-relaxed">
+              Kaydettiğiniz beden ölçüleri ({user.user_metadata?.['top_size'] || 'Üst: Belirtilmedi'} • {user.user_metadata?.['bottom_size'] ? `Alt: ${user.user_metadata['bottom_size']}` : 'Alt: Belirtilmedi'}), alışverişlerinizde size özel filtrelenir.
+            </p>
+          </div>
 
-          {profile?.role === 'ADMIN' && (
+          <div className="pt-2">
             <Link
-              href="/admin"
-              className="px-4 py-2.5 bg-neutral-950 hover:bg-neutral-800 text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-colors shadow-xs"
+              href="/favorites"
+              className="inline-flex items-center gap-2 text-xs font-bold text-neutral-950 hover:underline"
             >
-              ⚡ Admin Paneli
+              <span>♡ Favori Listenizi Görüntüleyin</span>
+              <span>→</span>
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* Recent Orders Section */}
+      <div className="space-y-4 pt-2">
+        <div className="flex items-center justify-between border-b border-[#EAE7E1] pb-3">
+          <h2 className="font-serif text-xl font-bold text-neutral-950">Son Siparişlerim</h2>
+          {orders.length > 2 && (
+            <Link
+              href="/account/orders"
+              className="text-xs font-bold text-neutral-900 underline underline-offset-2 hover:text-neutral-600"
+            >
+              Tümünü Gör ({orders.length}) →
             </Link>
           )}
         </div>
+
+        <CustomerOrdersView orders={recentOrders} />
       </div>
 
-      {/* Account Overview Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-        <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-6 space-y-2 shadow-xs">
-          <span className="text-[11px] font-bold text-neutral-500 uppercase tracking-wider block">
-            E-posta Adresi
-          </span>
-          <p className="text-sm font-bold text-neutral-950 truncate">{user.email}</p>
-          <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-            ✓ Doğrulanmış
-          </span>
-        </div>
-
-        <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-6 space-y-2 shadow-xs">
-          <span className="text-[11px] font-bold text-neutral-500 uppercase tracking-wider block">
-            Hesap Türü
-          </span>
-          <p className="text-sm font-bold text-neutral-950">
-            {profile?.role === 'ADMIN' ? '👑 Yönetici (Admin)' : 'Müşteri (Bireysel)'}
-          </p>
-          <span className="text-[11px] text-neutral-500 block">Üyelik Tarihi: {memberSince}</span>
-        </div>
-
-        <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-6 space-y-2 shadow-xs">
-          <span className="text-[11px] font-bold text-neutral-500 uppercase tracking-wider block">
-            Toplam Sipariş
-          </span>
-          <p className="text-2xl font-bold text-neutral-950">{orders.length}</p>
-          <Link
-            href="/account/orders"
-            className="text-xs font-bold text-neutral-900 underline underline-offset-2 hover:text-neutral-600 block pt-1"
-          >
-            Geçmiş Siparişleri İncele →
-          </Link>
-        </div>
+      {/* Security & Password */}
+      <div className="pt-4 border-t border-[#EAE7E1]">
+        <AccountPasswordForm />
       </div>
-
-      {/* Password Management */}
-      <AccountPasswordForm />
     </div>
   );
 }

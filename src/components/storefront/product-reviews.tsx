@@ -26,11 +26,16 @@ export function ProductReviews({
   const [showForm, setShowForm] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  const [selectedRatingFilter, setSelectedRatingFilter] = useState<number | null>(null);
 
   // Form State
   const [rating, setRating] = useState(5);
   const [title, setTitle] = useState('');
   const [comment, setComment] = useState('');
+
+  const filteredReviews = selectedRatingFilter !== null
+    ? reviews.filter((r) => r.rating === selectedRatingFilter)
+    : reviews;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -91,14 +96,29 @@ export function ProductReviews({
           )}
         </div>
 
-        {/* Distribution Bars */}
+        {/* Interactive Distribution Bars */}
         <div className="md:col-span-2 space-y-2.5 bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-6 sm:p-8">
+          <div className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider mb-2">
+            Puan Dağılımı (Filtrelemek için tıklayın)
+          </div>
           {[5, 4, 3, 2, 1].map((star) => {
             const count = ratingDistribution[star] ?? 0;
             const pct = totalReviews > 0 ? Math.round((count / totalReviews) * 100) : 0;
+            const isFilterActive = selectedRatingFilter === star;
 
             return (
-              <div key={star} className="flex items-center gap-3 text-xs">
+              <button
+                key={star}
+                type="button"
+                onClick={() =>
+                  setSelectedRatingFilter((prev) => (prev === star ? null : star))
+                }
+                className={`w-full flex items-center gap-3 text-xs p-1.5 rounded-xl transition-all ${
+                  isFilterActive
+                    ? 'bg-amber-100/70 ring-1 ring-amber-400 font-bold'
+                    : 'hover:bg-white/80'
+                }`}
+              >
                 <span className="w-8 font-bold text-neutral-700">{star} ★</span>
                 <div className="flex-1 bg-white border border-[#EAE7E1] h-3 rounded-full overflow-hidden">
                   <div
@@ -106,8 +126,10 @@ export function ProductReviews({
                     style={{ width: `${pct}%` }}
                   />
                 </div>
-                <span className="w-12 text-right text-neutral-400 font-mono">{count} ({pct}%)</span>
-              </div>
+                <span className="w-16 text-right text-neutral-500 font-mono text-[11px]">
+                  {count} ({pct}%)
+                </span>
+              </button>
             );
           })}
         </div>
@@ -213,17 +235,36 @@ export function ProductReviews({
 
       {/* Reviews List */}
       <div className="space-y-4">
-        <h4 className="font-serif text-lg font-bold text-neutral-950">
-          Müşteri Değerlendirmeleri ({reviews.length})
-        </h4>
+        <div className="flex items-center justify-between">
+          <h4 className="font-serif text-lg font-bold text-neutral-950">
+            Müşteri Değerlendirmeleri ({filteredReviews.length})
+          </h4>
 
-        {reviews.length === 0 ? (
+          {selectedRatingFilter !== null && (
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-semibold text-neutral-600">
+                Filtre: {selectedRatingFilter} Yıldız
+              </span>
+              <button
+                type="button"
+                onClick={() => setSelectedRatingFilter(null)}
+                className="text-xs text-neutral-900 hover:text-neutral-600 underline font-bold"
+              >
+                Filtreyi Temizle
+              </button>
+            </div>
+          )}
+        </div>
+
+        {filteredReviews.length === 0 ? (
           <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-12 text-center text-xs text-neutral-500">
-            Bu ürün için henüz bir değerlendirme yapılmamış. İlk yorumu siz yapın!
+            {selectedRatingFilter !== null
+              ? `${selectedRatingFilter} yıldızlı bir değerlendirme bulunamadı.`
+              : 'Bu ürün için henüz bir değerlendirme yapılmamış. İlk yorumu siz yapın!'}
           </div>
         ) : (
           <div className="space-y-4">
-            {reviews.map((r) => (
+            {filteredReviews.map((r) => (
               <div
                 key={r.id}
                 className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-2xl p-6 space-y-3 shadow-2xs"

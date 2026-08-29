@@ -1,12 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { useState, useTransition, useEffect, useRef } from 'react';
 import type { CategoryEntity } from '@/lib/repositories/interfaces/types';
 import { useCart } from './cart-provider';
 import { useWishlist } from '@/lib/hooks/use-wishlist';
 import { customerSignOutAction } from '@/lib/actions/storefront.auth.actions';
+import { SearchAutocompleteDropdown } from './search/search-autocomplete-dropdown';
+import { MobileSearchModal } from './search/mobile-search-modal';
 
 interface StorefrontNavbarProps {
   categories: CategoryEntity[];
@@ -24,37 +26,17 @@ export function StorefrontNavbar({
   announcementLink,
 }: StorefrontNavbarProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const { toggleCart, itemCount } = useCart();
   const { wishlistCount } = useWishlist();
   const [isPending, startTransition] = useTransition();
 
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [desktopSearchOpen, setDesktopSearchOpen] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const searchInputRef = useRef<HTMLInputElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
-
-  // Focus search input when open & handle ESC to close
-  useEffect(() => {
-    if (searchOpen && searchInputRef.current) {
-      searchInputRef.current.focus();
-    }
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setSearchOpen(false);
-        setUserMenuOpen(false);
-        setActiveDropdown(null);
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [searchOpen]);
 
   // Outside click handler for user menu dropdown
   useEffect(() => {
@@ -69,13 +51,6 @@ export function StorefrontNavbar({
     document.addEventListener('mousedown', handleOutsideClick);
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, [userMenuOpen]);
-
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!searchQuery.trim()) return;
-    router.push(`/products?search=${encodeURIComponent(searchQuery.trim())}`);
-    setSearchOpen(false);
-  };
 
   const handleSignOut = () => {
     startTransition(async () => {
@@ -225,30 +200,18 @@ export function StorefrontNavbar({
 
           {/* Right Action Icons */}
           <div className="flex items-center gap-3 sm:gap-5">
-            {/* Desktop Search Trigger / Inline Input */}
-            <div className="relative hidden sm:block">
-              {searchOpen ? (
-                <form onSubmit={handleSearchSubmit} className="flex items-center">
-                  <input
-                    ref={searchInputRef}
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Ürün, kategori ara..."
-                    className="w-48 md:w-64 px-3 py-1.5 bg-[#FBF9F6] border border-neutral-300 rounded-full text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900 transition-all"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setSearchOpen(false)}
-                    className="ml-2 text-xs text-neutral-500 hover:text-neutral-950"
-                  >
-                    ✕
-                  </button>
-                </form>
+            {/* Desktop Search Trigger / Live Predictive Autocomplete */}
+            <div className="hidden sm:block">
+              {desktopSearchOpen ? (
+                <SearchAutocompleteDropdown
+                  isOpen={desktopSearchOpen}
+                  onClose={() => setDesktopSearchOpen(false)}
+                />
               ) : (
                 <button
-                  onClick={() => setSearchOpen(true)}
-                  className="p-2 text-neutral-700 hover:text-neutral-950 transition-colors flex items-center gap-1.5"
+                  type="button"
+                  onClick={() => setDesktopSearchOpen(true)}
+                  className="p-2 text-neutral-700 hover:text-neutral-950 transition-colors flex items-center gap-1.5 rounded-full hover:bg-[#F7F5F0]"
                   aria-label="Arama Yap"
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -262,7 +225,7 @@ export function StorefrontNavbar({
             {/* Mobile Search Button (< sm) */}
             <button
               type="button"
-              onClick={() => setSearchOpen(true)}
+              onClick={() => setMobileSearchOpen(true)}
               className="sm:hidden p-2 text-neutral-700 hover:text-neutral-950"
               aria-label="Arama Yap"
             >
@@ -278,7 +241,7 @@ export function StorefrontNavbar({
 
             {/* Wishlist Icon */}
             <Link
-              href="/products"
+              href="/favorites"
               className="relative p-2 text-neutral-700 hover:text-neutral-950 transition-colors"
               aria-label="Favorilerim"
             >
@@ -307,7 +270,7 @@ export function StorefrontNavbar({
                 </button>
 
                 {userMenuOpen && (
-                  <div className="absolute right-0 mt-2 w-52 bg-white border border-[#EAE7E1] rounded-2xl shadow-xl py-2 z-50 animate-in fade-in slide-in-from-top-1 duration-150">
+                  <div className="absolute right-0 mt-2 w-56 bg-white border border-[#EAE7E1] rounded-2xl shadow-xl py-2 z-50 animate-in fade-in slide-in-from-top-1 duration-150">
                     <div className="px-4 py-2 border-b border-[#F0EBE1]">
                       <span className="text-[10px] text-neutral-400 font-bold uppercase tracking-wider block">Giriş Yapıldı</span>
                       <span className="text-xs font-semibold text-neutral-900 truncate block">{userEmail}</span>
@@ -317,7 +280,7 @@ export function StorefrontNavbar({
                       <Link
                         href="/admin"
                         onClick={() => setUserMenuOpen(false)}
-                        className="block px-4 py-2.5 text-xs font-bold text-neutral-900 hover:bg-[#FBF9F6] transition-colors"
+                        className="block px-4 py-2 text-xs font-bold text-neutral-900 hover:bg-[#FBF9F6] transition-colors"
                       >
                         ⚡ Admin Paneli
                       </Link>
@@ -325,22 +288,44 @@ export function StorefrontNavbar({
                     <Link
                       href="/account"
                       onClick={() => setUserMenuOpen(false)}
-                      className="block px-4 py-2.5 text-xs text-neutral-700 hover:text-neutral-950 hover:bg-[#FBF9F6] transition-colors"
+                      className="block px-4 py-2 text-xs text-neutral-700 hover:text-neutral-950 hover:bg-[#FBF9F6] transition-colors"
                     >
                       👤 Hesabım
                     </Link>
                     <Link
                       href="/account/orders"
                       onClick={() => setUserMenuOpen(false)}
-                      className="block px-4 py-2.5 text-xs text-neutral-700 hover:text-neutral-950 hover:bg-[#FBF9F6] transition-colors"
+                      className="block px-4 py-2 text-xs text-neutral-700 hover:text-neutral-950 hover:bg-[#FBF9F6] transition-colors"
                     >
                       📦 Siparişlerim
                     </Link>
+                    <Link
+                      href="/account/addresses"
+                      onClick={() => setUserMenuOpen(false)}
+                      className="block px-4 py-2 text-xs text-neutral-700 hover:text-neutral-950 hover:bg-[#FBF9F6] transition-colors"
+                    >
+                      📍 Adreslerim
+                    </Link>
+                    <Link
+                      href="/favorites"
+                      onClick={() => setUserMenuOpen(false)}
+                      className="block px-4 py-2 text-xs text-neutral-700 hover:text-neutral-950 hover:bg-[#FBF9F6] transition-colors"
+                    >
+                      ♡ Favorilerim ({wishlistCount})
+                    </Link>
+                    <Link
+                      href="/account/privacy"
+                      onClick={() => setUserMenuOpen(false)}
+                      className="block px-4 py-2 text-xs text-neutral-700 hover:text-neutral-950 hover:bg-[#FBF9F6] transition-colors"
+                    >
+                      🔒 Gizlilik & KVKK
+                    </Link>
+
                     <div className="border-t border-[#F0EBE1] mt-1 pt-1">
                       <button
                         onClick={handleSignOut}
                         disabled={isPending}
-                        className="w-full text-left px-4 py-2.5 text-xs text-red-600 hover:bg-red-50 transition-colors font-medium disabled:opacity-50"
+                        className="w-full text-left px-4 py-2 text-xs text-red-600 hover:bg-red-50 transition-colors font-medium disabled:opacity-50"
                       >
                         {isPending ? 'Çıkış yapılıyor...' : 'Çıkış Yap'}
                       </button>
@@ -396,77 +381,130 @@ export function StorefrontNavbar({
           </div>
         </div>
 
-        {/* Mobile Full-Width Search Overlay Bar (< sm) */}
-        {searchOpen && (
-          <div className="sm:hidden absolute inset-0 bg-white z-30 px-4 flex items-center gap-2 animate-in fade-in duration-150">
-            <form onSubmit={handleSearchSubmit} className="flex-1 flex items-center gap-2">
-              <input
-                ref={searchInputRef}
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Ürün, kategori ara..."
-                className="flex-1 px-4 py-2 bg-[#FBF9F6] border border-[#EAE7E1] rounded-xl text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900"
-              />
-              <button
-                type="submit"
-                className="px-3 py-2 bg-neutral-950 text-white rounded-xl text-xs font-bold uppercase"
-              >
-                Ara
-              </button>
-            </form>
-            <button
-              type="button"
-              onClick={() => setSearchOpen(false)}
-              className="p-2 text-neutral-500 hover:text-neutral-950 text-base font-bold"
-              aria-label="Aramayı Kapat"
-            >
-              ✕
-            </button>
-          </div>
-        )}
-
         {/* Mobile Navigation Drawer */}
         {mobileMenuOpen && (
-          <div className="lg:hidden border-t border-[#EAE7E1] py-5 space-y-3 animate-in fade-in slide-in-from-top-2">
-            <Link
-              href="/products?sort=newest"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block px-3 py-2 text-xs font-bold uppercase tracking-wider text-neutral-900 hover:bg-[#F7F5F0] rounded-xl"
-            >
-              Yeni Gelenler
-            </Link>
-            {categories.map((cat) => (
-              <div key={cat.id} className="space-y-1">
-                <Link
-                  href={`/category/${cat.slug}`}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="block px-3 py-2 text-xs font-bold uppercase tracking-wider text-neutral-900 hover:bg-[#F7F5F0] rounded-xl"
-                >
-                  {cat.name}
-                </Link>
-                {cat.children?.map((sub) => (
+          <div className="lg:hidden border-t border-[#EAE7E1] py-5 space-y-4 animate-in fade-in slide-in-from-top-2">
+            <div className="space-y-1">
+              <Link
+                href="/products?sort=newest"
+                onClick={() => setMobileMenuOpen(false)}
+                className="block px-3 py-2 text-xs font-bold uppercase tracking-wider text-neutral-900 hover:bg-[#F7F5F0] rounded-xl"
+              >
+                Yeni Gelenler
+              </Link>
+              {categories.map((cat) => (
+                <div key={cat.id} className="space-y-1">
                   <Link
-                    key={sub.id}
-                    href={`/category/${sub.slug}`}
+                    href={`/category/${cat.slug}`}
                     onClick={() => setMobileMenuOpen(false)}
-                    className="block px-6 py-1.5 text-xs text-neutral-600 hover:text-neutral-950"
+                    className="block px-3 py-2 text-xs font-bold uppercase tracking-wider text-neutral-900 hover:bg-[#F7F5F0] rounded-xl"
                   >
-                    {sub.name}
+                    {cat.name}
                   </Link>
-                ))}
-              </div>
-            ))}
-            <Link
-              href="/products"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block px-3 py-2 text-xs font-bold uppercase tracking-wider text-neutral-900 hover:bg-[#F7F5F0] rounded-xl"
-            >
-              Tüm Koleksiyon
-            </Link>
+                  {cat.children?.map((sub) => (
+                    <Link
+                      key={sub.id}
+                      href={`/category/${sub.slug}`}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="block px-6 py-1.5 text-xs text-neutral-600 hover:text-neutral-950"
+                    >
+                      {sub.name}
+                    </Link>
+                  ))}
+                </div>
+              ))}
+              <Link
+                href="/products"
+                onClick={() => setMobileMenuOpen(false)}
+                className="block px-3 py-2 text-xs font-bold uppercase tracking-wider text-neutral-900 hover:bg-[#F7F5F0] rounded-xl"
+              >
+                Tüm Koleksiyon
+              </Link>
+            </div>
+
+            {/* Mobile User & Wishlist Shortcuts */}
+            <div className="pt-3 border-t border-[#EAE7E1] space-y-1">
+              <Link
+                href="/favorites"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center justify-between px-3 py-2 text-xs font-bold text-neutral-900 hover:bg-[#F7F5F0] rounded-xl"
+              >
+                <span>♡ Favorilerim</span>
+                {wishlistCount > 0 && (
+                  <span className="px-2 py-0.5 bg-neutral-950 text-white rounded-full text-[10px] font-mono">
+                    {wishlistCount}
+                  </span>
+                )}
+              </Link>
+
+              {userEmail ? (
+                <>
+                  <Link
+                    href="/account"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="block px-3 py-2 text-xs font-medium text-neutral-700 hover:bg-[#F7F5F0] rounded-xl"
+                  >
+                    👤 Hesabım ({userEmail.split('@')[0]})
+                  </Link>
+                  <Link
+                    href="/account/orders"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="block px-3 py-2 text-xs font-medium text-neutral-700 hover:bg-[#F7F5F0] rounded-xl"
+                  >
+                    📦 Siparişlerim
+                  </Link>
+                  <Link
+                    href="/account/addresses"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="block px-3 py-2 text-xs font-medium text-neutral-700 hover:bg-[#F7F5F0] rounded-xl"
+                  >
+                    📍 Adreslerim
+                  </Link>
+                  <Link
+                    href="/account/privacy"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="block px-3 py-2 text-xs font-medium text-neutral-700 hover:bg-[#F7F5F0] rounded-xl"
+                  >
+                    🔒 Gizlilik & KVKK
+                  </Link>
+                  <button
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      handleSignOut();
+                    }}
+                    className="w-full text-left px-3 py-2 text-xs font-bold text-red-600 hover:bg-red-50 rounded-xl"
+                  >
+                    Çıkış Yap
+                  </button>
+                </>
+              ) : (
+                <div className="grid grid-cols-2 gap-2 pt-2">
+                  <Link
+                    href="/login"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="py-2.5 text-center bg-neutral-950 text-white rounded-xl text-xs font-bold uppercase tracking-wider"
+                  >
+                    Giriş Yap
+                  </Link>
+                  <Link
+                    href="/register"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="py-2.5 text-center bg-white border border-[#EAE7E1] text-neutral-900 rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-[#F7F5F0]"
+                  >
+                    Üye Ol
+                  </Link>
+                </div>
+              )}
+            </div>
           </div>
         )}
       </div>
+
+      {/* Full-Screen Mobile Search Modal */}
+      <MobileSearchModal
+        isOpen={mobileSearchOpen}
+        onClose={() => setMobileSearchOpen(false)}
+      />
     </header>
   );
 }

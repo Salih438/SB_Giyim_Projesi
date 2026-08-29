@@ -1,6 +1,7 @@
 import type {
   IReviewRepository,
   CreateReviewData,
+  ReviewWithProductEntity,
 } from '@/lib/repositories/interfaces/review.repository.interface';
 import type { ReviewEntity } from '@/lib/repositories/interfaces/types';
 
@@ -34,6 +35,15 @@ export class FakeReviewRepository implements IReviewRepository {
   async listByProduct(productId: string): Promise<ReviewEntity[]> {
     return this.reviews
       .filter((r) => r.productId === productId)
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  }
+
+  async listAll(): Promise<ReviewWithProductEntity[]> {
+    return this.reviews
+      .map((r) => ({
+        ...r,
+        product: { id: r.productId, name: 'Test Product' },
+      }))
       .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
   }
 

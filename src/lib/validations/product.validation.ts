@@ -8,11 +8,14 @@ export const listProductsFilterSchema = z.object({
   search: z.string().min(1).optional(),
   minPrice: z.number().int().min(0).optional(),
   maxPrice: z.number().int().min(0).optional(),
-  sortBy: z.enum(['newest', 'price-asc', 'price-desc']).default('newest').optional(),
+  sortBy: z.enum(['newest', 'price-asc', 'price-desc', 'name-asc', 'name-desc']).default('newest').optional(),
+
+  inStockOnly: z.boolean().optional(),
   page: z.number().int().min(1).default(1).optional(),
   limit: z.number().int().min(1).max(100).default(20).optional(),
   includeDeleted: z.boolean().default(false).optional(),
 });
+
 
 export type ListProductsFilterInput = z.infer<typeof listProductsFilterSchema>;
 

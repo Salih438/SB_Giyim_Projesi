@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react';
 import type { OrderEntity, OrderStatus } from '@/lib/repositories/interfaces/types';
 import { updateOrderStatusAction, refundOrderAction } from '@/lib/actions/admin.order.actions';
 import { adminExportOrdersCSVAction } from '@/lib/actions/admin.export.actions';
+import { OrderDetailDrawer } from './order-detail-drawer';
 
 interface OrderTableProps {
   orders: OrderEntity[];
@@ -33,15 +34,30 @@ export function OrderTable({ orders }: OrderTableProps) {
   const [isPending, startTransition] = useTransition();
   const [isExporting, startExportTransition] = useTransition();
   const [filterStatus, setFilterStatus] = useState<string>('ALL');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedDrawerOrder, setSelectedDrawerOrder] = useState<OrderEntity | null>(null);
 
   // Shipping Modal State
   const [shippingModalOrder, setShippingModalOrder] = useState<OrderEntity | null>(null);
   const [carrier, setCarrier] = useState('Yurtiçi Kargo');
   const [trackingNumber, setTrackingNumber] = useState('');
 
-  const filtered = filterStatus === 'ALL'
-    ? orders
-    : orders.filter((o) => o.status === filterStatus);
+  const filtered = orders.filter((o) => {
+    if (filterStatus !== 'ALL' && o.status !== filterStatus) return false;
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase().trim();
+      const matchId = o.id.toLowerCase().includes(q);
+      const matchCarrier = o.shippingCarrier?.toLowerCase().includes(q);
+      const matchTracking = o.trackingNumber?.toLowerCase().includes(q);
+      const matchItem = o.items?.some(
+        (i) =>
+          i.variant?.product?.name.toLowerCase().includes(q) ||
+          i.variant?.sku.toLowerCase().includes(q),
+      );
+      return matchId || matchCarrier || matchTracking || matchItem;
+    }
+    return true;
+  });
 
   const handleExportCSV = () => {
     startExportTransition(async () => {
@@ -115,47 +131,68 @@ export function OrderTable({ orders }: OrderTableProps) {
 
   return (
     <div className="space-y-4">
-      {/* Filter Tabs & CSV Export Button */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={() => setFilterStatus('ALL')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-              filterStatus === 'ALL'
-                ? 'bg-zinc-100 text-zinc-900 font-semibold'
-                : 'bg-zinc-900 text-zinc-400 hover:text-zinc-200 border border-zinc-800'
-            }`}
-          >
-            Tüm Siparişler ({orders.length})
-          </button>
-          {(['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED', 'REFUNDED'] as OrderStatus[]).map((status) => (
+      {/* Top Search & Filter Bar */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        {/* Search Input */}
+        <div className="relative flex-1 max-w-md">
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Sipariş No, SKU veya Ürün Adı Ara..."
+            className="w-full pl-9 pr-4 py-2 bg-zinc-900 border border-zinc-800 rounded-xl text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-600 transition-colors"
+          />
+          <span className="absolute left-3 top-2.5 text-zinc-500 text-xs">🔍</span>
+          {searchQuery && (
             <button
-              key={status}
-              onClick={() => setFilterStatus(status)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                filterStatus === status
-                  ? 'bg-orange-600/20 text-orange-300 border border-orange-500/40 font-semibold'
-                  : 'bg-zinc-900 text-zinc-400 hover:text-zinc-200 border border-zinc-800'
-              }`}
+              onClick={() => setSearchQuery('')}
+              className="absolute right-3 top-2.5 text-zinc-500 hover:text-zinc-300 text-xs"
             >
-              {statusLabels[status]} ({orders.filter((o) => o.status === status).length})
+              ✕
             </button>
-          ))}
+          )}
         </div>
 
+        {/* CSV Export Button */}
         <button
           onClick={handleExportCSV}
           disabled={isExporting}
-          className="px-3.5 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold rounded-lg border border-zinc-700 flex items-center gap-1.5 transition-colors disabled:opacity-50"
+          className="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-bold rounded-xl border border-zinc-700 flex items-center gap-2 transition-colors disabled:opacity-50 shadow-xs self-start md:self-auto"
         >
           <span>📥</span>
           <span>{isExporting ? 'Aktarılıyor...' : 'CSV İndir (Excel)'}</span>
         </button>
       </div>
 
+      {/* Filter Tabs */}
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          onClick={() => setFilterStatus('ALL')}
+          className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+            filterStatus === 'ALL'
+              ? 'bg-zinc-100 text-zinc-900 font-semibold'
+              : 'bg-zinc-900 text-zinc-400 hover:text-zinc-200 border border-zinc-800'
+          }`}
+        >
+          Tüm Siparişler ({orders.length})
+        </button>
+        {(['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED', 'REFUNDED'] as OrderStatus[]).map((status) => (
+          <button
+            key={status}
+            onClick={() => setFilterStatus(status)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+              filterStatus === status
+                ? 'bg-orange-600/20 text-orange-300 border border-orange-500/40 font-semibold'
+                : 'bg-zinc-900 text-zinc-400 hover:text-zinc-200 border border-zinc-800'
+            }`}
+          >
+            {statusLabels[status]} ({orders.filter((o) => o.status === status).length})
+          </button>
+        ))}
+      </div>
 
       {/* Orders Table */}
-      <div className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden shadow-sm">
+      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm text-zinc-300">
             <thead className="bg-zinc-950/60 text-xs uppercase tracking-wider text-zinc-400 border-b border-zinc-800">
@@ -165,14 +202,14 @@ export function OrderTable({ orders }: OrderTableProps) {
                 <th className="px-6 py-3.5">Ürünler</th>
                 <th className="px-6 py-3.5">Toplam Tutar</th>
                 <th className="px-6 py-3.5">Durum</th>
-                <th className="px-6 py-3.5 text-right">İşlem & Durum</th>
+                <th className="px-6 py-3.5 text-right">İşlem & Detay</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-800/60">
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-8 text-center text-zinc-500">
-                    Sipariş bulunamadı.
+                  <td colSpan={6} className="px-6 py-8 text-center text-zinc-500 text-xs">
+                    Kriterlere uygun sipariş bulunamadı.
                   </td>
                 </tr>
               ) : (
@@ -193,7 +230,7 @@ export function OrderTable({ orders }: OrderTableProps) {
                   return (
                     <tr key={order.id} className="hover:bg-zinc-800/40 transition-colors">
                       <td className="px-6 py-4">
-                        <div className="font-mono text-xs text-zinc-200 font-medium truncate max-w-[140px]">
+                        <div className="font-mono text-xs text-zinc-200 font-bold truncate max-w-[140px]">
                           {order.id}
                         </div>
                         <div className="text-[11px] text-zinc-500 mt-0.5">{formattedDate}</div>
@@ -203,18 +240,18 @@ export function OrderTable({ orders }: OrderTableProps) {
                         {order.shippingCarrier && order.trackingNumber ? (
                           <div>
                             <span className="font-medium text-zinc-200 block">{order.shippingCarrier}</span>
-                            <span className="font-mono text-[11px] text-zinc-400 select-all">{order.trackingNumber}</span>
+                            <span className="font-mono text-[11px] text-orange-300 select-all">{order.trackingNumber}</span>
                           </div>
                         ) : (
-                          <span className="text-zinc-600 italic">Kargo girilmedi</span>
+                          <span className="text-zinc-600 italic">Kargo atanmadı</span>
                         )}
                       </td>
 
                       <td className="px-6 py-4 text-xs text-zinc-300">
                         {order.items && order.items.length > 0 ? (
                           <div className="space-y-1">
-                            {order.items.map((item) => (
-                              <div key={item.id} className="text-zinc-300">
+                            {order.items.slice(0, 2).map((item) => (
+                              <div key={item.id} className="text-zinc-300 truncate max-w-[200px]">
                                 <span className="font-medium text-zinc-100">
                                   {item.variant?.product?.name ?? 'Ürün'}
                                 </span>{' '}
@@ -224,13 +261,18 @@ export function OrderTable({ orders }: OrderTableProps) {
                                 <span className="text-orange-400 font-mono">×{item.quantity}</span>
                               </div>
                             ))}
+                            {order.items.length > 2 && (
+                              <span className="text-[10px] text-zinc-500 block">
+                                +{order.items.length - 2} ürün daha
+                              </span>
+                            )}
                           </div>
                         ) : (
                           <span className="text-zinc-500">Detay yok</span>
                         )}
                       </td>
 
-                      <td className="px-6 py-4 font-mono font-medium text-zinc-100">
+                      <td className="px-6 py-4 font-mono font-bold text-zinc-100 text-xs">
                         {formattedTotal}
                       </td>
 
@@ -245,27 +287,36 @@ export function OrderTable({ orders }: OrderTableProps) {
                       </td>
 
                       <td className="px-6 py-4 text-right space-x-2">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedDrawerOrder(order)}
+                          className="px-3 py-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 rounded-lg text-xs font-semibold transition-colors"
+                        >
+                          İncele & Yazdır
+                        </button>
+
                         <select
                           value={order.status}
                           disabled={isPending || order.status === 'CANCELLED' || order.status === 'REFUNDED'}
-                          onChange={(e) =>
-                            handleStatusChange(order, e.target.value as OrderStatus)
-                          }
-                          className="px-2.5 py-1 bg-zinc-950 border border-zinc-700 rounded text-xs text-zinc-200 focus:outline-none focus:border-orange-500 disabled:opacity-50"
+                          onChange={(e) => handleStatusChange(order, e.target.value as OrderStatus)}
+                          className="px-2.5 py-1 bg-zinc-800 border border-zinc-700 rounded-lg text-xs text-zinc-200 font-medium focus:outline-none focus:border-zinc-500 disabled:opacity-50"
                         >
-                          <option value="PENDING">Beklemede</option>
-                          <option value="PROCESSING">Hazırlanıyor</option>
-                          <option value="SHIPPED">Kargoya Verildi</option>
-                          <option value="DELIVERED">Teslim Edildi</option>
-                          <option value="CANCELLED">İptal Edildi</option>
-                          <option value="REFUNDED">İade Edildi</option>
+                          {(['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED', 'REFUNDED'] as OrderStatus[]).map(
+                            (s) => (
+                              <option key={s} value={s}>
+                                {statusLabels[s]}
+                              </option>
+                            ),
+                          )}
                         </select>
 
-                        {(order.status === 'PROCESSING' || order.status === 'SHIPPED') && (
+                        {order.status !== 'REFUNDED' && order.status !== 'CANCELLED' && (
                           <button
+                            type="button"
                             onClick={() => handleRefund(order.id)}
                             disabled={isPending}
-                            className="px-2 py-1 bg-rose-950/60 hover:bg-rose-900 text-rose-300 border border-rose-800 rounded text-xs transition-colors"
+                            className="px-2.5 py-1 text-xs font-medium text-rose-400 hover:text-rose-300 hover:bg-rose-950/40 rounded-lg transition-colors disabled:opacity-50"
+                            title="Stripe İade Gerçekleştir"
                           >
                             İade Et
                           </button>
@@ -280,58 +331,74 @@ export function OrderTable({ orders }: OrderTableProps) {
         </div>
       </div>
 
-      {/* Shipping Tracking Number Entry Modal */}
+      {/* Slide-Over Order Detail & Packing Slip Drawer */}
+      {selectedDrawerOrder && (
+        <OrderDetailDrawer
+          order={selectedDrawerOrder}
+          onClose={() => setSelectedDrawerOrder(null)}
+        />
+      )}
+
+      {/* Shipping Assignment Modal */}
       {shippingModalOrder && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-md w-full p-6 space-y-5 shadow-2xl text-zinc-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs animate-in fade-in duration-200">
+          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-md w-full p-6 space-y-5 shadow-2xl">
             <div>
-              <h3 className="text-base font-bold text-zinc-100">Kargo & Takip Bilgisi Girin</h3>
-              <p className="text-xs text-zinc-400 mt-1">
-                Sipariş #{shippingModalOrder.id.slice(0, 8)} kargoya verildi olarak güncellenecek ve müşteriye otomatik takip e-postası gönderilecektir.
-              </p>
+              <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block">
+                Kargo Gönderim Bilgisi
+              </span>
+              <h3 className="font-mono text-base font-bold text-zinc-100">
+                Sipariş #{shippingModalOrder.id}
+              </h3>
             </div>
 
-            <div className="space-y-4">
+            <div className="space-y-4 text-xs">
               <div>
-                <label className="block text-xs font-semibold text-zinc-300 mb-1">Kargo Firması</label>
+                <label className="block text-zinc-400 font-semibold mb-1.5">
+                  Kargo Firması
+                </label>
                 <select
                   value={carrier}
                   onChange={(e) => setCarrier(e.target.value)}
-                  className="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-xl text-xs text-zinc-100 focus:outline-none focus:border-orange-500"
+                  className="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-xl text-zinc-100 focus:outline-none focus:border-zinc-600"
                 >
                   {CARRIERS.map((c) => (
-                    <option key={c} value={c}>{c}</option>
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
                   ))}
                 </select>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-zinc-300 mb-1">Kargo Takip No</label>
+                <label className="block text-zinc-400 font-semibold mb-1.5">
+                  Takip Numarası
+                </label>
                 <input
                   type="text"
                   value={trackingNumber}
                   onChange={(e) => setTrackingNumber(e.target.value)}
                   placeholder="Örn: 123456789012"
-                  className="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-xl text-xs text-zinc-100 font-mono focus:outline-none focus:border-orange-500"
+                  className="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-xl text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-zinc-600 font-mono"
                 />
               </div>
             </div>
 
-            <div className="flex justify-end gap-3 pt-2">
+            <div className="pt-2 flex justify-end gap-3">
               <button
                 type="button"
                 onClick={() => setShippingModalOrder(null)}
-                className="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-semibold rounded-xl transition-colors"
+                className="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded-xl text-xs font-semibold transition-colors"
               >
-                İptal
+                Vazgeç
               </button>
               <button
                 type="button"
                 onClick={handleConfirmShipment}
                 disabled={isPending}
-                className="px-4 py-2 bg-orange-600 hover:bg-orange-500 text-white text-xs font-semibold rounded-xl transition-colors shadow-md disabled:opacity-50"
+                className="px-5 py-2 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-xs font-bold transition-colors disabled:opacity-50"
               >
-                {isPending ? 'Kaydediliyor...' : 'Kargola & Bilgilendir'}
+                {isPending ? 'Kaydediliyor...' : 'Kargoya Verildi Olarak İşle'}
               </button>
             </div>
           </div>

@@ -111,4 +111,18 @@ describe('CouponService', () => {
 
     expect(res.valid).toBe(false); // below minOrderAmount
   });
+
+  it('lists all coupons and manages active toggle and deletion', async () => {
+    const all = await service.listAllCoupons();
+    expect(all.length).toBe(4);
+
+    const first = all[0]!;
+    const toggled = await service.toggleCouponActive(first.id, false);
+    expect(toggled.isActive).toBe(false);
+
+    await service.deleteCoupon(first.id);
+    const remaining = await service.listAllCoupons();
+    expect(remaining.length).toBe(3);
+  });
 });
+

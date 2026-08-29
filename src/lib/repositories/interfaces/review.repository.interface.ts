@@ -10,9 +10,17 @@ export interface CreateReviewData {
   images?: string[];
 }
 
+export type ReviewWithProductEntity = ReviewEntity & {
+  product?: {
+    id: string;
+    name: string;
+  };
+};
+
 export interface IReviewRepository {
   create(data: CreateReviewData): Promise<ReviewEntity>;
   listByProduct(productId: string): Promise<ReviewEntity[]>;
+  listAll(): Promise<ReviewWithProductEntity[]>;
   hasUserPurchasedProduct(userId: string, productId: string): Promise<boolean>;
   delete(id: string): Promise<void>;
 }

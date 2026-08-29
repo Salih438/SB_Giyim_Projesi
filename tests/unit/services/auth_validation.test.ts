@@ -5,7 +5,9 @@ import {
   forgotPasswordSchema,
   updatePasswordSchema,
   adminLoginSchema,
+  updateProfileSchema,
 } from '@/lib/validations/auth.validation';
+
 
 describe('Auth Validation Schemas', () => {
   describe('customerLoginSchema', () => {
@@ -135,4 +137,37 @@ describe('Auth Validation Schemas', () => {
       expect(result.success).toBe(false);
     });
   });
+
+  describe('updateProfileSchema with Fashion Preferences & Consents', () => {
+    it('accepts valid profile with sizing preferences and marketing consents', () => {
+      const result = updateProfileSchema.safeParse({
+        fullName: 'Salih Kaya',
+        phone: '05551234567',
+        birthDate: '1995-06-15',
+        gender: 'MALE',
+        topSize: 'L',
+        bottomSize: '32',
+        shoeSize: '43',
+        consentEmail: true,
+        consentSms: false,
+      });
+      expect(result.success).toBe(true);
+    });
+
+    it('accepts minimal profile updates without optional sizing', () => {
+      const result = updateProfileSchema.safeParse({
+        fullName: 'Ayşe Yılmaz',
+        phone: '',
+      });
+      expect(result.success).toBe(true);
+    });
+
+    it('rejects fullName shorter than 2 characters', () => {
+      const result = updateProfileSchema.safeParse({
+        fullName: 'A',
+      });
+      expect(result.success).toBe(false);
+    });
+  });
 });
+
