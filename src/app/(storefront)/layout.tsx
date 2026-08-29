@@ -14,6 +14,8 @@ import { CartProvider } from '@/components/storefront/cart-provider';
 import { CartDrawer } from '@/components/storefront/cart-drawer';
 import { StorefrontNavbar } from '@/components/storefront/storefront-navbar';
 import { StorefrontFooter } from '@/components/storefront/storefront-footer';
+import { CookieBanner } from '@/components/storefront/cookie-banner';
+import { AnalyticsProvider } from '@/components/analytics/analytics-provider';
 import { Toaster } from '@/components/ui/toaster';
 
 export const dynamic = 'force-dynamic';
@@ -52,6 +54,7 @@ export default async function StorefrontLayout({
 
   return (
     <CartProvider initialSummary={cartSummary}>
+      <AnalyticsProvider />
       <div className="min-h-screen bg-white text-neutral-900 flex flex-col font-sans selection:bg-neutral-900 selection:text-white antialiased">
         <StorefrontNavbar
 
@@ -68,8 +71,11 @@ export default async function StorefrontLayout({
           pages={pages}
           settings={settings}
         />
+        <CookieBanner />
         <Toaster />
       </div>
     </CartProvider>
   );
 }
+
+

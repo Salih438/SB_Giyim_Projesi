@@ -20,6 +20,11 @@ export interface IProductRepository {
   getById(id: string, includeDeleted?: boolean): Promise<ProductEntity | null>;
 
   /**
+   * Finds related products in the same category or collection, excluding the current product.
+   */
+  getRelated(productId: string, categoryId: string, limit?: number): Promise<ProductEntity[]>;
+
+  /**
    * Creates a new product.
    */
   create(data: {

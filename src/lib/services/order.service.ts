@@ -1,6 +1,7 @@
 import type { IOrderRepository } from '../repositories/interfaces/order.repository.interface';
 import type { ICartRepository } from '../repositories/interfaces/cart.repository.interface';
 import type { ITransactionManager } from '../repositories/interfaces/transaction.interface';
+import type { IPaymentProvider } from '../payments/interfaces/payment.provider.interface';
 import type { OrderEntity, OrderStatus } from '../repositories/interfaces/types';
 import {
   CartNotFoundError,
@@ -23,10 +24,11 @@ import {
 
 const allowedTransitions: Record<OrderStatus, OrderStatus[]> = {
   PENDING: ['PROCESSING', 'CANCELLED'],
-  PROCESSING: ['SHIPPED', 'CANCELLED'],
-  SHIPPED: ['DELIVERED'],
-  DELIVERED: [],
+  PROCESSING: ['SHIPPED', 'CANCELLED', 'REFUNDED'],
+  SHIPPED: ['DELIVERED', 'REFUNDED', 'CANCELLED'],
+  DELIVERED: ['REFUNDED'],
   CANCELLED: [],
+  REFUNDED: [],
 };
 
 /**
@@ -118,7 +120,11 @@ export class OrderService {
       throw new OrderNotFoundError(orderId);
     }
 
-    if (existing.status === 'PROCESSING' || existing.status === 'SHIPPED' || existing.status === 'DELIVERED') {
+    if (
+      existing.status === 'PROCESSING' ||
+      existing.status === 'SHIPPED' ||
+      existing.status === 'DELIVERED'
+    ) {
       return existing; // Idempotent return
     }
 
@@ -135,8 +141,8 @@ export class OrderService {
       throw new OrderNotFoundError(orderId);
     }
 
-    if (existing.status === 'CANCELLED') {
-      return existing; // Already cancelled
+    if (existing.status === 'CANCELLED' || existing.status === 'REFUNDED') {
+      return existing; // Already cancelled or refunded
     }
 
     return this.txManager.run(async (ctx) => {
@@ -148,6 +154,63 @@ export class OrderService {
       }
 
       // 2. Update Status to CANCELLED
+      return ctx.orders.updateStatus(orderId, 'CANCELLED');
+    });
+  }
+
+  /**
+   * Admin-initiated refund and cancellation flow for paid/processing orders.
+   *
+   * Two-phase architectural sequence:
+   * 1. Check permissions (caller must be ADMIN).
+   * 2. Validate current order state (must be PROCESSING, SHIPPED, or DELIVERED).
+   * 3. If already CANCELLED or REFUNDED, return idempotently.
+   * 4. Call PaymentProvider.refundPayment(paymentIntentId) using Stripe's deterministic idempotencyKey.
+   *    If the payment provider throws or fails, the transaction is ABORTED before database state or inventory is touched.
+   * 5. In an atomic database transaction:
+   *    - Restore reserved inventory for all line items.
+   *    - Update order status to CANCELLED.
+   */
+  async refundAndCancelOrder(
+    orderId: string,
+    caller: { userId?: string; role?: 'CUSTOMER' | 'ADMIN' },
+    paymentProvider?: IPaymentProvider,
+  ): Promise<OrderEntity> {
+    if (caller.role !== 'ADMIN') {
+      throw new UnauthorizedOrderAccessError(orderId);
+    }
+
+    const order = await this.orderRepo.getById(orderId);
+    if (!order) {
+      throw new OrderNotFoundError(orderId);
+    }
+
+    if (order.status === 'CANCELLED' || order.status === 'REFUNDED') {
+      return order; // Idempotent return
+    }
+
+    // Only allow refunds on orders that have progressed beyond PENDING
+    if (order.status === 'PENDING') {
+      // If it's still unpaid/pending, cancel directly without refunding
+      return this.handlePaymentFailure(orderId);
+    }
+
+    // Phase 1: External Payment Provider Refund
+    if (paymentProvider) {
+      const paymentRef = order.payment?.paymentIntentId || order.id;
+      await paymentProvider.refundPayment(paymentRef, order.totalAmount);
+    }
+
+    // Phase 2: Atomic Database State & Inventory Rollback
+    return this.txManager.run(async (ctx) => {
+      // 1. Restore Inventory
+      if (order.items && order.items.length > 0) {
+        for (const item of order.items) {
+          await ctx.inventory.increment(item.variantId, item.quantity);
+        }
+      }
+
+      // 2. Update Order Status
       return ctx.orders.updateStatus(orderId, 'CANCELLED');
     });
   }
@@ -182,7 +245,6 @@ export class OrderService {
     return order;
   }
 
-
   /**
    * Lists all orders for an authenticated user.
    */
@@ -200,10 +262,19 @@ export class OrderService {
   }
 
   /**
-   * Updates order fulfillment status with state machine transition enforcement.
+   * Updates order fulfillment status with state machine transition enforcement and optional tracking info.
    */
-  async updateStatus(orderId: string, status: OrderStatus): Promise<OrderEntity> {
-    const validated = validate(updateOrderStatusSchema, { orderId, status });
+  async updateStatus(
+    orderId: string,
+    status: OrderStatus,
+    trackingInfo?: { shippingCarrier?: string | null; trackingNumber?: string | null },
+  ): Promise<OrderEntity> {
+    const validated = validate(updateOrderStatusSchema, {
+      orderId,
+      status,
+      shippingCarrier: trackingInfo?.shippingCarrier,
+      trackingNumber: trackingInfo?.trackingNumber,
+    });
     const existing = await this.orderRepo.getById(validated.orderId);
 
     if (!existing) {
@@ -213,15 +284,19 @@ export class OrderService {
     const currentStatus = existing.status;
     const targetStatus = validated.status as OrderStatus;
 
-    if (currentStatus === targetStatus) {
+    if (currentStatus === targetStatus && !trackingInfo) {
       return existing;
     }
 
     const allowed = allowedTransitions[currentStatus] ?? [];
-    if (!allowed.includes(targetStatus)) {
+    if (currentStatus !== targetStatus && !allowed.includes(targetStatus)) {
       throw new InvalidOrderStatusTransitionError(currentStatus, targetStatus);
     }
 
-    return this.orderRepo.updateStatus(validated.orderId, targetStatus);
+    return this.orderRepo.updateStatus(validated.orderId, targetStatus, {
+      shippingCarrier: validated.shippingCarrier,
+      trackingNumber: validated.trackingNumber,
+    });
   }
 }
+

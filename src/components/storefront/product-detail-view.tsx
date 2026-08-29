@@ -4,15 +4,24 @@ import { useState } from 'react';
 import type { ProductEntity, VariantEntity } from '@/lib/repositories/interfaces/types';
 import { useCart } from './cart-provider';
 import { ProductMediaGallery } from './product-media-gallery';
+import { SizeGuideModal } from './size-guide-modal';
+import { ProductReviews } from './product-reviews';
+import { RelatedProducts } from './related-products';
+import type { ProductReviewSummary } from '@/lib/services/review.service';
 import Link from 'next/link';
 import { toast } from 'sonner';
 
 interface ProductDetailViewProps {
   product: ProductEntity;
+  reviewSummary?: ProductReviewSummary;
+  userEmail?: string | null;
+  relatedProducts?: ProductEntity[];
 }
 
-export function ProductDetailView({ product }: ProductDetailViewProps) {
+export function ProductDetailView({ product, reviewSummary, userEmail, relatedProducts = [] }: ProductDetailViewProps) {
+
   const { addToCart, openCart } = useCart();
+  const [isSizeGuideOpen, setIsSizeGuideOpen] = useState(false);
   const variants = product.variants ?? [];
 
   // Distinct colors and sizes
@@ -70,7 +79,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12">
       {/* Breadcrumbs */}
       <nav className="text-xs text-neutral-500 flex items-center gap-2 uppercase tracking-widest font-semibold">
         <Link href="/" className="hover:text-neutral-950 transition-colors">
@@ -100,38 +109,44 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
         {/* Left: Multi-Image Media Gallery */}
         <ProductMediaGallery
           images={product.images ?? []}
-          productName={product.name}
           selectedColor={selectedColor}
-          variants={variants}
+          productName={product.name}
         />
 
-
-        {/* Right: Product Details & Purchase Form */}
-        <div className="space-y-8 bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-8 sm:p-10 shadow-xs">
-          <div>
-            {product.category && (
-              <span className="inline-block px-3 py-1 rounded-md text-[10px] font-bold tracking-widest uppercase bg-white text-neutral-900 border border-[#EAE7E1] mb-3">
-                {product.category.name}
-              </span>
-            )}
+        {/* Right: Product Purchase & Attributes Pane */}
+        <div className="space-y-6 lg:sticky lg:top-24">
+          <div className="space-y-2 border-b border-[#EAE7E1] pb-6">
+            <span className="text-[11px] font-bold tracking-widest text-neutral-400 uppercase">
+              {product.category?.name ?? 'SB Collection'}
+            </span>
             <h1 className="font-serif text-3xl sm:text-4xl font-bold text-neutral-950 tracking-tight">
               {product.name}
             </h1>
-            <div className="mt-4 flex items-baseline gap-3">
-              <span className="font-sans text-3xl font-bold text-neutral-950 tracking-tight">
+
+            {/* Price & Review Star Badge */}
+            <div className="flex items-center justify-between pt-2">
+              <div className="font-mono text-2xl sm:text-3xl font-bold text-neutral-950">
                 {formattedPrice}
-              </span>
-              <span className="text-xs text-neutral-500 font-medium">KDV Dahil</span>
+              </div>
+
+              {reviewSummary && reviewSummary.totalReviews > 0 && (
+                <div className="flex items-center gap-2 bg-[#FBF9F6] border border-[#EAE7E1] px-3 py-1.5 rounded-full text-xs">
+                  <span className="text-amber-500">★</span>
+                  <span className="font-bold text-neutral-900">{reviewSummary.averageRating}</span>
+                  <span className="text-neutral-400">({reviewSummary.totalReviews})</span>
+                </div>
+              )}
             </div>
           </div>
 
+          {/* Description */}
           {product.description && (
-            <p className="text-xs sm:text-sm text-neutral-600 leading-relaxed border-t border-b border-[#EAE7E1] py-5 font-normal">
+            <p className="text-xs sm:text-sm text-neutral-600 leading-relaxed">
               {product.description}
             </p>
           )}
 
-          {/* Color Selector */}
+          {/* Color Swatches */}
           {colors.length > 0 && (
             <div className="space-y-3">
               <label className="block text-xs font-bold text-neutral-950 uppercase tracking-wider">
@@ -159,12 +174,22 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
             </div>
           )}
 
-          {/* Size Selector */}
+          {/* Size Selector with Size Guide Trigger */}
           {availableSizesForColor.length > 0 && (
             <div className="space-y-3">
-              <label className="block text-xs font-bold text-neutral-950 uppercase tracking-wider">
-                Beden: <span className="font-normal text-neutral-600">{selectedSize}</span>
-              </label>
+              <div className="flex justify-between items-center">
+                <label className="text-xs font-bold text-neutral-950 uppercase tracking-wider">
+                  Beden: <span className="font-normal text-neutral-600">{selectedSize}</span>
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setIsSizeGuideOpen(true)}
+                  className="text-xs font-bold text-neutral-700 hover:text-neutral-950 underline underline-offset-4 inline-flex items-center gap-1 transition-colors"
+                >
+                  <span>📏</span> Beden Rehberi & Manken Ölçüsü
+                </button>
+              </div>
+
               <div className="flex flex-wrap gap-2">
                 {availableSizesForColor.map((size) => {
                   const isSelected = selectedSize === size;
@@ -280,6 +305,29 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
           </div>
         </div>
       </div>
+
+      {/* Customer Reviews Section */}
+      {reviewSummary && (
+        <ProductReviews
+          productId={product.id}
+          initialReviews={reviewSummary.reviews}
+          averageRating={reviewSummary.averageRating}
+          totalReviews={reviewSummary.totalReviews}
+          ratingDistribution={reviewSummary.ratingDistribution}
+          userEmail={userEmail}
+        />
+      )}
+
+      {/* Related Products / Cross-Sell Section */}
+      <RelatedProducts products={relatedProducts} />
+
+      {/* Size Guide Modal */}
+      <SizeGuideModal
+
+        isOpen={isSizeGuideOpen}
+        onClose={() => setIsSizeGuideOpen(false)}
+        categoryName={product.category?.name}
+      />
     </div>
   );
 }

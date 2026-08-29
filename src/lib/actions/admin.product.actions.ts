@@ -15,6 +15,16 @@ const createProductWithVariantsFormSchema = z.object({
   description: z.string().max(2000).optional().nullable(),
   basePrice: z.number().int().min(0, 'Price must be non-negative'),
   categoryId: z.string().min(1, 'Category is required'),
+  images: z
+    .array(
+      z.object({
+        url: z.string().url('Geçerli bir resim URLsi giriniz'),
+        altText: z.string().optional().nullable(),
+        isPrimary: z.boolean().default(false),
+        displayOrder: z.number().int().default(0),
+      }),
+    )
+    .optional(),
   variants: z
     .array(
       z.object({
@@ -56,7 +66,22 @@ export async function createProductWithVariantsAction(
       categoryId: parsed.data.categoryId,
     });
 
-    // 2. Create variants and their initial inventory
+    // 2. Persist Product Images if provided
+    if (parsed.data.images && parsed.data.images.length > 0) {
+      for (const img of parsed.data.images) {
+        await prisma.productImage.create({
+          data: {
+            productId: createdProduct.id,
+            url: img.url,
+            altText: img.altText || createdProduct.name,
+            isPrimary: img.isPrimary ?? false,
+            displayOrder: img.displayOrder ?? 0,
+          },
+        });
+      }
+    }
+
+    // 3. Create variants and their initial inventory
     for (const v of parsed.data.variants) {
       const createdVariant = await variantRepo.create({
         productId: createdProduct.id,
@@ -75,6 +100,7 @@ export async function createProductWithVariantsAction(
     revalidatePath('/admin/products');
     revalidatePath('/admin/inventory');
     revalidatePath('/admin');
+    revalidatePath('/products');
 
     return { success: true, data: createdProduct };
   } catch (error: unknown) {
@@ -90,6 +116,7 @@ export async function updateProductAction(
     description?: string | null;
     basePrice?: number;
     categoryId?: string;
+    images?: Array<{ url: string; altText?: string | null; isPrimary?: boolean; displayOrder?: number }>;
   },
 ): Promise<{ success: boolean; data?: unknown; error?: string }> {
   try {
@@ -98,11 +125,37 @@ export async function updateProductAction(
     const productRepo = new PrismaProductRepository(prisma);
     const productService = new ProductService(productRepo);
 
-    const updated = await productService.update(id, data);
+    const updated = await productService.update(id, {
+      name: data.name,
+      description: data.description,
+      basePrice: data.basePrice,
+      categoryId: data.categoryId,
+    });
+
+    // If new images provided, sync them
+    if (data.images && data.images.length > 0) {
+      // Clear existing and replace
+      await prisma.productImage.deleteMany({
+        where: { productId: id },
+      });
+
+      for (const img of data.images) {
+        await prisma.productImage.create({
+          data: {
+            productId: id,
+            url: img.url,
+            altText: img.altText || updated.name,
+            isPrimary: img.isPrimary ?? false,
+            displayOrder: img.displayOrder ?? 0,
+          },
+        });
+      }
+    }
 
     revalidatePath('/admin/products');
     revalidatePath(`/admin/products/${id}/edit`);
     revalidatePath('/admin');
+    revalidatePath('/products');
 
     return { success: true, data: updated };
   } catch (error: unknown) {
@@ -125,6 +178,7 @@ export async function softDeleteProductAction(
     revalidatePath('/admin/products');
     revalidatePath('/admin/inventory');
     revalidatePath('/admin');
+    revalidatePath('/products');
 
     return { success: true };
   } catch (error: unknown) {

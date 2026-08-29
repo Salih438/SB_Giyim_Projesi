@@ -26,7 +26,11 @@ export class StripePaymentProvider implements IPaymentProvider {
 
   async initiatePayment(params: InitiatePaymentParams): Promise<PaymentInitiationResult> {
     if (!this.stripe) {
-      // Mock / Offline mode when Stripe secret key is not provided
+      if (process.env['NODE_ENV'] === 'production') {
+        throw new Error('STRIPE_SECRET_KEY is not configured in production environment.');
+      }
+
+      // Mock / Offline mode explicitly restricted to non-production environments
       const mockSessionId = `cs_test_mock_${Date.now()}_${params.orderId}`;
       return {
         paymentId: mockSessionId,
@@ -35,29 +39,30 @@ export class StripePaymentProvider implements IPaymentProvider {
       };
     }
 
-    const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = params.items && params.items.length > 0
-      ? params.items.map((item) => ({
-          price_data: {
-            currency: params.currency || 'try',
-            product_data: {
-              name: item.name,
-            },
-            unit_amount: item.unitPrice, // in kuruş
-          },
-          quantity: item.quantity,
-        }))
-      : [
-          {
+    const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] =
+      params.items && params.items.length > 0
+        ? params.items.map((item) => ({
             price_data: {
               currency: params.currency || 'try',
               product_data: {
-                name: `Sipariş #${params.orderId.slice(0, 8)}`,
+                name: item.name,
               },
-              unit_amount: params.amount,
+              unit_amount: item.unitPrice, // in kuruş
             },
-            quantity: 1,
-          },
-        ];
+            quantity: item.quantity,
+          }))
+        : [
+            {
+              price_data: {
+                currency: params.currency || 'try',
+                product_data: {
+                  name: `Sipariş #${params.orderId.slice(0, 8)}`,
+                },
+                unit_amount: params.amount,
+              },
+              quantity: 1,
+            },
+          ];
 
     const session = await this.stripe.checkout.sessions.create({
       payment_method_types: ['card'],
@@ -82,7 +87,11 @@ export class StripePaymentProvider implements IPaymentProvider {
 
   async verifyWebhookSignature(payload: string | Buffer, signature: string): Promise<WebhookEvent> {
     if (!this.stripe) {
-      // Parse payload directly in offline mock mode
+      if (process.env['NODE_ENV'] === 'production') {
+        throw new Error('STRIPE_WEBHOOK_SECRET is required in production environment.');
+      }
+
+      // Parse payload directly in offline mock mode (non-production only)
       const rawString = typeof payload === 'string' ? payload : payload.toString('utf-8');
       const parsed = JSON.parse(rawString);
       return {
@@ -121,6 +130,10 @@ export class StripePaymentProvider implements IPaymentProvider {
 
   async refundPayment(paymentId: string, amount?: number): Promise<RefundResult> {
     if (!this.stripe) {
+      if (process.env['NODE_ENV'] === 'production') {
+        throw new Error('STRIPE_SECRET_KEY is required for refunds in production environment.');
+      }
+
       return {
         refundId: `re_mock_${Date.now()}`,
         status: 'succeeded',
@@ -128,15 +141,23 @@ export class StripePaymentProvider implements IPaymentProvider {
       };
     }
 
-    const refund = await this.stripe.refunds.create({
-      payment_intent: paymentId,
-      ...(amount !== undefined && { amount }),
-    });
+    // Use deterministic Stripe Idempotency Key to prevent double-refunding across retries
+    const idempotencyKey = `refund_${paymentId}_${amount ?? 'full'}`;
+
+    const refund = await this.stripe.refunds.create(
+      {
+        payment_intent: paymentId,
+        ...(amount !== undefined && { amount }),
+      },
+      {
+        idempotencyKey,
+      },
+    );
 
     return {
       refundId: refund.id,
       status: refund.status === 'succeeded' ? 'succeeded' : 'pending',
-      amount: refund.amount,
+      amount: refund.amount ?? amount ?? 0,
     };
   }
 }

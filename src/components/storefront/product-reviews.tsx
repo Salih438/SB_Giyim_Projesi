@@ -1,0 +1,264 @@
+'use client';
+
+import { useState, useTransition } from 'react';
+import type { ReviewEntity } from '@/lib/repositories/interfaces/types';
+import { submitProductReviewAction } from '@/lib/actions/storefront.review.actions';
+
+interface ProductReviewsProps {
+  productId: string;
+  initialReviews: ReviewEntity[];
+  averageRating: number;
+  totalReviews: number;
+  ratingDistribution: Record<number, number>;
+  userEmail?: string | null;
+}
+
+export function ProductReviews({
+  productId,
+  initialReviews,
+  averageRating,
+  totalReviews,
+  ratingDistribution,
+  userEmail,
+}: ProductReviewsProps) {
+  const [reviews, setReviews] = useState<ReviewEntity[]>(initialReviews);
+  const [isPending, startTransition] = useTransition();
+  const [showForm, setShowForm] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState(false);
+
+  // Form State
+  const [rating, setRating] = useState(5);
+  const [title, setTitle] = useState('');
+  const [comment, setComment] = useState('');
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSuccess(false);
+
+    if (!userEmail) {
+      setError('Yorum yapabilmek için lütfen önce giriş yapınız.');
+      return;
+    }
+
+    startTransition(async () => {
+      const res = await submitProductReviewAction({
+        productId,
+        rating,
+        title: title.trim() || null,
+        comment: comment.trim(),
+      });
+
+      if (!res.success) {
+        setError(res.error ?? 'Yorum gönderilemedi');
+        return;
+      }
+
+      setSuccess(true);
+      setShowForm(false);
+      setTitle('');
+      setComment('');
+      if (res.data) {
+        setReviews((prev) => [res.data as ReviewEntity, ...prev]);
+      }
+    });
+  };
+
+  return (
+    <div className="space-y-10 border-t border-[#EAE7E1] pt-12 text-neutral-900">
+      {/* Header & Rating Breakdown */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-start">
+        {/* Average Rating Card */}
+        <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-8 text-center space-y-3 shadow-xs">
+          <div className="font-serif text-5xl font-bold text-neutral-950">
+            {averageRating > 0 ? averageRating.toFixed(1) : '—'}
+          </div>
+          <div className="flex justify-center text-amber-500 text-lg">
+            {'★'.repeat(Math.round(averageRating || 5))}
+            {'☆'.repeat(5 - Math.round(averageRating || 5))}
+          </div>
+          <div className="text-xs text-neutral-500 font-medium">
+            Toplam {totalReviews} müşteri değerlendirmesi
+          </div>
+          {!showForm && (
+            <button
+              onClick={() => setShowForm(true)}
+              className="mt-2 w-full py-3 bg-neutral-950 hover:bg-neutral-800 text-white font-bold text-xs uppercase tracking-widest rounded-xl transition-all shadow-xs"
+            >
+              Değerlendirme Yaz
+            </button>
+          )}
+        </div>
+
+        {/* Distribution Bars */}
+        <div className="md:col-span-2 space-y-2.5 bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-6 sm:p-8">
+          {[5, 4, 3, 2, 1].map((star) => {
+            const count = ratingDistribution[star] ?? 0;
+            const pct = totalReviews > 0 ? Math.round((count / totalReviews) * 100) : 0;
+
+            return (
+              <div key={star} className="flex items-center gap-3 text-xs">
+                <span className="w-8 font-bold text-neutral-700">{star} ★</span>
+                <div className="flex-1 bg-white border border-[#EAE7E1] h-3 rounded-full overflow-hidden">
+                  <div
+                    className="bg-amber-500 h-full rounded-full transition-all duration-500"
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+                <span className="w-12 text-right text-neutral-400 font-mono">{count} ({pct}%)</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Review Submission Form */}
+      {showForm && (
+        <form
+          onSubmit={handleSubmit}
+          className="bg-white border border-[#EAE7E1] rounded-3xl p-6 sm:p-8 space-y-6 shadow-sm animate-in fade-in duration-200"
+        >
+          <div className="flex justify-between items-center border-b border-[#EAE7E1] pb-4">
+            <h3 className="font-serif text-xl font-bold text-neutral-950">
+              Ürünü Değerlendir
+            </h3>
+            <button
+              type="button"
+              onClick={() => setShowForm(false)}
+              className="text-xs text-neutral-400 hover:text-neutral-600"
+            >
+              ✕ Kapat
+            </button>
+          </div>
+
+          {error && (
+            <div className="p-4 bg-red-50 border border-red-200 text-red-800 rounded-2xl text-xs">
+              {error}
+            </div>
+          )}
+
+          {/* Rating selector */}
+          <div>
+            <label className="block text-xs font-bold text-neutral-600 uppercase tracking-wider mb-2">
+              Puanınız *
+            </label>
+            <div className="flex gap-2 text-2xl cursor-pointer">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <button
+                  type="button"
+                  key={star}
+                  onClick={() => setRating(star)}
+                  className={`transition-transform hover:scale-110 ${
+                    star <= rating ? 'text-amber-500' : 'text-neutral-300'
+                  }`}
+                >
+                  ★
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-neutral-600 uppercase tracking-wider mb-1.5">
+              Başlık (İsteğe Bağlı)
+            </label>
+            <input
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Örn: Harika bir kumaş kalitesi!"
+              className="w-full px-4 py-2.5 bg-[#FBF9F6] border border-[#EAE7E1] rounded-xl text-xs text-neutral-900 focus:outline-none focus:border-neutral-900"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-neutral-600 uppercase tracking-wider mb-1.5">
+              Yorumunuz *
+            </label>
+            <textarea
+              rows={4}
+              required
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+              placeholder="Ürünün kumaşı, kalıbı, rengi ve duruşu hakkında deneyimlerinizi paylaşın..."
+              className="w-full px-4 py-2.5 bg-[#FBF9F6] border border-[#EAE7E1] rounded-xl text-xs text-neutral-900 focus:outline-none focus:border-neutral-900"
+            />
+          </div>
+
+          <div className="flex justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => setShowForm(false)}
+              className="px-5 py-2.5 bg-white hover:bg-[#F7F5F0] text-neutral-800 text-xs font-bold uppercase tracking-wider rounded-xl transition-colors border border-[#EAE7E1]"
+            >
+              İptal
+            </button>
+            <button
+              type="submit"
+              disabled={isPending}
+              className="px-6 py-2.5 bg-neutral-950 hover:bg-neutral-800 text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-colors disabled:opacity-50 shadow-xs"
+            >
+              {isPending ? 'Gönderiliyor...' : 'Yorumu Yayınla'}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {success && (
+        <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl text-xs font-semibold">
+          ✓ Yorumunuz başarıyla kaydedildi ve yayınlandı. Teşekkür ederiz!
+        </div>
+      )}
+
+      {/* Reviews List */}
+      <div className="space-y-4">
+        <h4 className="font-serif text-lg font-bold text-neutral-950">
+          Müşteri Değerlendirmeleri ({reviews.length})
+        </h4>
+
+        {reviews.length === 0 ? (
+          <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-12 text-center text-xs text-neutral-500">
+            Bu ürün için henüz bir değerlendirme yapılmamış. İlk yorumu siz yapın!
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {reviews.map((r) => (
+              <div
+                key={r.id}
+                className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-2xl p-6 space-y-3 shadow-2xs"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="flex text-amber-500 text-sm">
+                      {'★'.repeat(r.rating)}
+                      {'☆'.repeat(5 - r.rating)}
+                    </div>
+                    {r.isVerifiedPurchase && (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                        ✓ Onaylı Alıcı
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-[11px] text-neutral-400">
+                    {new Date(r.createdAt).toLocaleDateString('tr-TR', {
+                      day: 'numeric',
+                      month: 'long',
+                      year: 'numeric',
+                    })}
+                  </span>
+                </div>
+
+                {r.title && (
+                  <h5 className="font-bold text-xs text-neutral-900">{r.title}</h5>
+                )}
+
+                <p className="text-xs text-neutral-700 leading-relaxed">{r.comment}</p>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

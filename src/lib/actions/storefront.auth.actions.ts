@@ -9,7 +9,7 @@ import {
   updatePasswordSchema,
   updateProfileSchema,
 } from '../validations/auth.validation';
-import { checkRateLimit } from '../security/rate-limiter';
+import { checkRateLimitAsync } from '../security/rate-limiter';
 import { redirect } from 'next/navigation';
 
 export interface AuthActionResult<T = unknown> {
@@ -37,7 +37,7 @@ export async function customerLoginAction(formData: FormData): Promise<AuthActio
   }
 
   // Rate Limiting: max 10 attempts per minute per email
-  const rateCheck = checkRateLimit(`login:${parsed.data.email.toLowerCase()}`, 10, 60000);
+  const rateCheck = await checkRateLimitAsync(`login:${parsed.data.email.toLowerCase()}`, 10, 60000);
   if (!rateCheck.success) {
     return {
       success: false,
@@ -94,7 +94,7 @@ export async function customerRegisterAction(formData: FormData): Promise<AuthAc
   }
 
   // Rate Limiting: max 5 registration attempts per minute per email
-  const rateCheck = checkRateLimit(`register:${parsed.data.email.toLowerCase()}`, 5, 60000);
+  const rateCheck = await checkRateLimitAsync(`register:${parsed.data.email.toLowerCase()}`, 5, 60000);
   if (!rateCheck.success) {
     return {
       success: false,
@@ -155,13 +155,14 @@ export async function customerForgotPasswordAction(formData: FormData): Promise<
   }
 
   // Rate Limiting: max 3 recovery requests per 5 minutes per email
-  const rateCheck = checkRateLimit(`forgot:${parsed.data.email.toLowerCase()}`, 3, 300000);
+  const rateCheck = await checkRateLimitAsync(`forgot:${parsed.data.email.toLowerCase()}`, 3, 300000);
   if (!rateCheck.success) {
     return {
       success: false,
       error: `Çok fazla şifre sıfırlama talebi gönderildi. Lütfen ${rateCheck.reset} saniye sonra tekrar deneyin.`,
     };
   }
+
 
   const supabase = await createSupabaseServerClient();
   const appUrl = process.env['NEXT_PUBLIC_APP_URL'] || 'http://localhost:3000';

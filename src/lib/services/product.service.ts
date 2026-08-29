@@ -58,6 +58,15 @@ export class ProductService {
   }
 
   /**
+   * Retrieves related cross-sell products sharing the same category or style.
+   */
+  async getRelatedProducts(productId: string, limit = 4): Promise<ProductEntity[]> {
+    const product = await this.getById(productId);
+    return this.productRepo.getRelated(product.id, product.categoryId, limit);
+  }
+
+  /**
+
    * Creates a new product in the catalog.
    */
   async create(input: CreateProductInput): Promise<ProductEntity> {

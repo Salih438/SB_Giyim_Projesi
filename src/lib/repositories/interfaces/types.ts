@@ -7,12 +7,31 @@
 
 export type UserRole = 'CUSTOMER' | 'ADMIN';
 
-export type OrderStatus = 'PENDING' | 'PROCESSING' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED';
+export type OrderStatus = 'PENDING' | 'PROCESSING' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED' | 'REFUNDED';
+
+export type PaymentStatus = 'PENDING' | 'SUCCEEDED' | 'FAILED' | 'REFUNDED';
+
+export type DiscountType = 'PERCENTAGE' | 'FIXED_AMOUNT';
 
 export interface ProfileEntity {
   id: string;
   role: UserRole;
   createdAt: Date;
+}
+
+export interface AddressEntity {
+  id: string;
+  userId: string;
+  title: string;
+  fullName: string;
+  phone: string;
+  city: string;
+  district: string;
+  fullAddress: string;
+  postalCode?: string | null;
+  isDefault: boolean;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface CategoryEntity {
@@ -43,6 +62,27 @@ export interface ProductImageEntity {
   createdAt: Date;
 }
 
+export interface ReviewImageEntity {
+  id: string;
+  reviewId: string;
+  url: string;
+  createdAt: Date;
+}
+
+export interface ReviewEntity {
+  id: string;
+  productId: string;
+  userId: string;
+  rating: number; // 1 to 5
+  title: string | null;
+  comment: string;
+  isVerifiedPurchase: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+  profile?: ProfileEntity;
+  images?: ReviewImageEntity[];
+}
+
 export interface VariantEntity {
   id: string;
   productId: string;
@@ -66,6 +106,7 @@ export interface ProductEntity {
   category?: CategoryEntity;
   variants?: VariantEntity[];
   images?: ProductImageEntity[];
+  reviews?: ReviewEntity[];
 }
 
 export interface CartItemEntity {
@@ -94,14 +135,45 @@ export interface OrderItemEntity {
   variant?: VariantEntity;
 }
 
+export interface PaymentEntity {
+  id: string;
+  orderId: string;
+  provider: string;
+  paymentIntentId: string | null;
+  amount: number;
+  currency: string;
+  status: PaymentStatus;
+  refundId: string | null;
+  refundedAmount: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 export interface OrderEntity {
   id: string;
   userId: string;
   status: OrderStatus;
   totalAmount: number; // snapshot in kuruş
+  shippingCarrier?: string | null;
+  trackingNumber?: string | null;
   createdAt: Date;
   updatedAt: Date;
   items?: OrderItemEntity[];
+  payment?: PaymentEntity | null;
+}
+
+export interface CouponEntity {
+  id: string;
+  code: string;
+  discountType: DiscountType;
+  discountValue: number; // percentage or kuruş
+  minOrderAmount: number; // in kuruş
+  expiresAt: Date | null;
+  usageLimit: number | null;
+  usedCount: number;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface SiteSettingEntity {

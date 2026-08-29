@@ -1,5 +1,8 @@
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { getActiveCartContext } from '@/lib/cart/cart-session';
+import { prisma } from '@/lib/db';
+import { PrismaAddressRepository } from '@/lib/repositories/prisma/address.prisma.repository';
+import { AddressService } from '@/lib/services/address.service';
 import { CheckoutForm } from '@/components/storefront/checkout-form';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
@@ -21,6 +24,10 @@ export default async function CheckoutPage() {
   if (!cartSummary.cart.items || cartSummary.cart.items.length === 0) {
     redirect('/cart');
   }
+
+  const addressRepo = new PrismaAddressRepository(prisma);
+  const addressService = new AddressService(addressRepo);
+  const savedAddresses = await addressService.listUserAddresses(user.id);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
@@ -47,7 +54,11 @@ export default async function CheckoutPage() {
         </div>
       </div>
 
-      <CheckoutForm cartSummary={cartSummary} userEmail={user.email ?? ''} />
+      <CheckoutForm
+        cartSummary={cartSummary}
+        userEmail={user.email ?? ''}
+        savedAddresses={savedAddresses}
+      />
     </div>
   );
 }

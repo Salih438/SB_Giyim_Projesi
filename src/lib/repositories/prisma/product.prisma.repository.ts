@@ -219,6 +219,29 @@ export class PrismaProductRepository extends BasePrismaRepository implements IPr
     return this.mapToEntity(updated);
   }
 
+  async getRelated(productId: string, categoryId: string, limit = 4): Promise<ProductEntity[]> {
+    const products = await this.db.product.findMany({
+      where: {
+        categoryId,
+        id: { not: productId },
+        deletedAt: null,
+      },
+      take: limit,
+      orderBy: { createdAt: 'desc' },
+      include: {
+        category: true,
+        images: {
+          orderBy: [{ isPrimary: 'desc' }, { displayOrder: 'asc' }],
+        },
+        variants: {
+          include: { inventory: true, images: true },
+        },
+      },
+    });
+
+    return products.map((p) => this.mapToEntity(p));
+  }
+
   async softDelete(id: string): Promise<ProductEntity> {
     const deleted: ProductWithRelations = await this.db.product.update({
       where: { id },
@@ -234,6 +257,7 @@ export class PrismaProductRepository extends BasePrismaRepository implements IPr
 
     return this.mapToEntity(deleted);
   }
+
 
   private mapToEntity(p: ProductWithRelations): ProductEntity {
     return {

@@ -10,7 +10,7 @@ import { OrderService } from '../services/order.service';
 import { CartService } from '../services/cart.service';
 import { StripePaymentProvider } from '../payments/stripe/stripe.payment.provider';
 import { checkoutFormSchema, type ShippingAddressInput } from '../validations';
-import { checkRateLimit } from '../security/rate-limiter';
+import { checkRateLimitAsync } from '../security/rate-limiter';
 import { headers } from 'next/headers';
 
 export interface CheckoutActionResult {
@@ -51,13 +51,14 @@ export async function createCheckoutSessionAction(input: {
     }
 
     // Rate Limiting: max 10 checkout attempts per minute per authenticated user
-    const rateCheck = checkRateLimit(`checkout:${user.id}`, 10, 60000);
+    const rateCheck = await checkRateLimitAsync(`checkout:${user.id}`, 10, 60000);
     if (!rateCheck.success) {
       return {
         success: false,
         error: `Çok fazla ödeme denemesi yapıldı. Lütfen ${rateCheck.reset} saniye sonra tekrar deneyin.`,
       };
     }
+
 
 
     const orderRepo = new PrismaOrderRepository(prisma);

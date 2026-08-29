@@ -26,6 +26,19 @@ enum OrderStatus {
   SHIPPED
   DELIVERED
   CANCELLED
+  REFUNDED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+}
+
+enum DiscountType {
+  PERCENTAGE
+  FIXED_AMOUNT
 }
 
 // ─── Profile ──────────────────────────────────────────────────────────────────
@@ -38,10 +51,34 @@ model Profile {
   role      UserRole @default(CUSTOMER)
   createdAt DateTime @default(now()) @map("created_at")
 
-  carts  Cart[]
-  orders Order[]
+  carts     Cart[]
+  orders    Order[]
+  addresses Address[]
+  reviews   Review[]
 
   @@map("profiles")
+}
+
+// ─── Customer Address ─────────────────────────────────────────────────────────
+
+model Address {
+  id          String   @id @default(cuid())
+  userId      String   @db.Uuid @map("user_id")
+  title       String   // e.g. "Ev", "İş"
+  fullName    String   @map("full_name")
+  phone       String
+  city        String
+  district    String
+  fullAddress String   @db.Text @map("full_address")
+  postalCode  String?  @map("postal_code")
+  isDefault   Boolean  @default(false) @map("is_default")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  profile Profile @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("addresses")
 }
 
 // ─── Category ─────────────────────────────────────────────────────────────────
@@ -81,6 +118,7 @@ model Product {
   category Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   variants Variant[]
   images   ProductImage[]
+  reviews  Review[]
 
   @@index([categoryId])
   @@index([deletedAt]) // most queries filter `WHERE deleted_at IS NULL`
@@ -106,6 +144,40 @@ model ProductImage {
   @@index([productId])
   @@index([variantId])
   @@map("product_images")
+}
+
+// ─── Reviews & Ratings ────────────────────────────────────────────────────────
+
+model Review {
+  id                 String        @id @default(cuid())
+  productId          String        @map("product_id")
+  userId             String        @db.Uuid @map("user_id")
+  rating             Int           // 1 to 5
+  title              String?
+  comment            String        @db.Text
+  isVerifiedPurchase Boolean       @default(false) @map("is_verified_purchase")
+  createdAt          DateTime      @default(now()) @map("created_at")
+  updatedAt          DateTime      @updatedAt @map("updated_at")
+
+  product Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
+  profile Profile       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  images  ReviewImage[]
+
+  @@index([productId])
+  @@index([userId])
+  @@map("reviews")
+}
+
+model ReviewImage {
+  id        String   @id @default(cuid())
+  reviewId  String   @map("review_id")
+  url       String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  review Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+
+  @@index([reviewId])
+  @@map("review_images")
 }
 
 // ─── Variant ──────────────────────────────────────────────────────────────────
@@ -185,15 +257,18 @@ model CartItem {
 // onDelete: Restrict on profile — deleting a user account requires manual order archival.
 
 model Order {
-  id          String      @id @default(cuid())
-  userId      String      @db.Uuid @map("user_id")
-  status      OrderStatus @default(PENDING)
-  totalAmount Int         @map("total_amount") // purchase-time snapshot of the cart total
-  createdAt   DateTime    @default(now()) @map("created_at")
-  updatedAt   DateTime    @updatedAt @map("updated_at")
+  id              String      @id @default(cuid())
+  userId          String      @db.Uuid @map("user_id")
+  status          OrderStatus @default(PENDING)
+  totalAmount     Int         @map("total_amount") // purchase-time snapshot of the cart total
+  shippingCarrier String?     @map("shipping_carrier")
+  trackingNumber  String?     @map("tracking_number")
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
 
   profile Profile     @relation(fields: [userId], references: [id], onDelete: Restrict)
   items   OrderItem[]
+  payment Payment?
 
   @@index([userId])
   @@map("orders")
@@ -215,6 +290,54 @@ model OrderItem {
   variant Variant @relation(fields: [variantId], references: [id], onDelete: Restrict)
 
   @@map("order_items")
+}
+
+// ─── Payment & Webhooks ───────────────────────────────────────────────────────
+
+model Payment {
+  id              String        @id @default(cuid())
+  orderId         String        @unique @map("order_id")
+  provider        String        @default("stripe")
+  paymentIntentId String?       @unique @map("payment_intent_id")
+  amount          Int           // in kuruş
+  currency        String        @default("try")
+  status          PaymentStatus @default(PENDING)
+  refundId        String?       @map("refund_id")
+  refundedAmount  Int           @default(0) @map("refunded_amount")
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("payments")
+}
+
+model ProcessedWebhookEvent {
+  id        String   @id // e.g. evt_... (Stripe Event ID)
+  provider  String   @default("stripe")
+  eventType String   @map("event_type")
+  orderId   String?  @map("order_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("processed_webhook_events")
+}
+
+// ─── Coupons & Discounts ──────────────────────────────────────────────────────
+
+model Coupon {
+  id             String       @id @default(cuid())
+  code           String       @unique
+  discountType   DiscountType @map("discount_type")
+  discountValue  Int          @map("discount_value") // percentage or kuruş
+  minOrderAmount Int          @default(0) @map("min_order_amount") // in kuruş
+  expiresAt      DateTime?    @map("expires_at")
+  usageLimit     Int?         @map("usage_limit")
+  usedCount      Int          @default(0) @map("used_count")
+  isActive       Boolean      @default(true) @map("is_active")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  @@map("coupons")
 }
 
 // ─── CMS & Dynamic Site Settings ──────────────────────────────────────────────

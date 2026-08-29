@@ -9,6 +9,8 @@ export class FakeOrderRepository implements IOrderRepository {
     userId: string;
     totalAmount: number;
     status?: OrderStatus;
+    shippingCarrier?: string | null;
+    trackingNumber?: string | null;
     items: Array<{
       variantId: string;
       quantity: number;
@@ -31,6 +33,8 @@ export class FakeOrderRepository implements IOrderRepository {
       userId: data.userId,
       status: data.status ?? 'PENDING',
       totalAmount: data.totalAmount,
+      shippingCarrier: data.shippingCarrier ?? null,
+      trackingNumber: data.trackingNumber ?? null,
       createdAt: new Date(),
       updatedAt: new Date(),
       items,
@@ -69,10 +73,20 @@ export class FakeOrderRepository implements IOrderRepository {
     }));
   }
 
-  async updateStatus(id: string, status: OrderStatus): Promise<OrderEntity> {
+  async updateStatus(
+    id: string,
+    status: OrderStatus,
+    trackingInfo?: { shippingCarrier?: string | null; trackingNumber?: string | null },
+  ): Promise<OrderEntity> {
     const idx = this.orders.findIndex((o) => o.id === id);
     if (idx === -1) throw new Error('Order not found');
     this.orders[idx]!.status = status;
+    if (trackingInfo?.shippingCarrier !== undefined) {
+      this.orders[idx]!.shippingCarrier = trackingInfo.shippingCarrier;
+    }
+    if (trackingInfo?.trackingNumber !== undefined) {
+      this.orders[idx]!.trackingNumber = trackingInfo.trackingNumber;
+    }
     this.orders[idx]!.updatedAt = new Date();
     return {
       ...this.orders[idx]!,

@@ -2,13 +2,22 @@
 
 import { useCart } from './cart-provider';
 import Link from 'next/link';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useTransition } from 'react';
+import { validateCouponAction } from '@/lib/actions/storefront.coupon.actions';
+import type { CouponEntity } from '@/lib/repositories/interfaces/types';
 
 const FREE_SHIPPING_THRESHOLD_KURUS = 50000; // 500.00 TL
 
 export function CartDrawer() {
   const { isOpen, closeCart, cartSummary, updateQuantity, removeItem } = useCart();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // Coupon State
+  const [couponCode, setCouponCode] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState<CouponEntity | null>(null);
+  const [discountAmount, setDiscountAmount] = useState(0);
+  const [couponError, setCouponError] = useState<string | null>(null);
+  const [isPendingCoupon, startCouponTransition] = useTransition();
 
   // ESC key listener and body scroll lock
   useEffect(() => {
@@ -40,63 +49,74 @@ export function CartDrawer() {
     currency: 'TRY',
   });
 
-  const remainingForFreeShipping = Math.max(0, FREE_SHIPPING_THRESHOLD_KURUS - subtotalKurus);
+  const discountedSubtotal = Math.max(0, subtotalKurus - discountAmount);
+  const shippingKurus = discountedSubtotal >= FREE_SHIPPING_THRESHOLD_KURUS || discountedSubtotal === 0 ? 0 : 3990;
+  const finalTotalKurus = discountedSubtotal + (items.length > 0 ? shippingKurus : 0);
+
   const freeShippingProgress = Math.min(
     100,
     Math.round((subtotalKurus / FREE_SHIPPING_THRESHOLD_KURUS) * 100),
   );
+  const remainingForFreeShipping = Math.max(0, FREE_SHIPPING_THRESHOLD_KURUS - subtotalKurus);
 
-  const handleQtyChange = async (itemId: string, newQty: number) => {
-    setErrorMessage(null);
-    const res = await updateQuantity(itemId, newQty);
-    if (!res.success && res.error) {
-      setErrorMessage(res.error);
-    }
+  const handleApplyCoupon = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!couponCode.trim()) return;
+    setCouponError(null);
+
+    startCouponTransition(async () => {
+      const res = await validateCouponAction({
+        code: couponCode.trim(),
+        subtotalAmount: subtotalKurus,
+      });
+
+      if (!res.valid) {
+        setCouponError(res.error ?? 'Geçersiz kupon kodu');
+        setAppliedCoupon(null);
+        setDiscountAmount(0);
+      } else {
+        setAppliedCoupon(res.coupon ?? null);
+        setDiscountAmount(res.discountAmount);
+        setCouponError(null);
+      }
+    });
   };
 
-  const handleRemove = async (itemId: string) => {
-    setErrorMessage(null);
-    const res = await removeItem(itemId);
-    if (!res.success && res.error) {
-      setErrorMessage(res.error);
-    }
+  const handleRemoveCoupon = () => {
+    setAppliedCoupon(null);
+    setDiscountAmount(0);
+    setCouponCode('');
+    setCouponError(null);
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="cart-drawer-title"
-      className="fixed inset-0 z-50 overflow-hidden"
-    >
+    <div className="fixed inset-0 z-50 overflow-hidden">
       {/* Backdrop */}
       <div
         onClick={closeCart}
-        className="absolute inset-0 bg-neutral-950/60 backdrop-blur-xs transition-opacity animate-in fade-in"
+        className="absolute inset-0 bg-black/60 backdrop-blur-xs transition-opacity duration-300"
       />
 
       <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
-        <div className="w-screen max-w-md bg-white border-l border-[#EAE7E1] text-neutral-900 flex flex-col shadow-2xl animate-in slide-in-from-right duration-300">
+        <div className="w-screen max-w-md bg-white border-l border-[#EAE7E1] shadow-2xl flex flex-col justify-between">
           {/* Header */}
-          <div className="p-6 border-b border-[#EAE7E1] flex items-center justify-between">
-            <div className="flex items-center gap-2">
+          <div className="p-6 border-b border-[#EAE7E1] flex items-center justify-between bg-[#FBF9F6]">
+            <div className="flex items-center gap-3">
               <span className="text-xl">🛍️</span>
-              <h2 id="cart-drawer-title" className="text-base font-bold text-neutral-950 tracking-tight">Alışveriş Sepetim</h2>
-              <span className="text-xs px-2 py-0.5 rounded-full bg-[#F7F5F0] text-neutral-800 font-mono font-bold border border-[#EAE7E1]">
-                {cartSummary?.itemCount ?? 0}
-
-              </span>
+              <div>
+                <h3 className="font-serif text-lg font-bold text-neutral-950">Alışveriş Sepetim</h3>
+                <p className="text-[11px] text-neutral-500 font-medium">{items.length} ürün eklendi</p>
+              </div>
             </div>
             <button
               onClick={closeCart}
-              className="w-8 h-8 rounded-full bg-[#F7F5F0] hover:bg-[#EAE7E1] text-neutral-600 hover:text-neutral-950 flex items-center justify-center transition-colors"
-              aria-label="Kapat"
+              className="w-8 h-8 rounded-full bg-white border border-[#EAE7E1] text-neutral-600 hover:text-neutral-950 flex items-center justify-center transition-colors text-sm shadow-2xs"
             >
               ✕
             </button>
           </div>
 
-          {/* Free Shipping Progress Indicator */}
+          {/* Free Shipping Progress Bar */}
           <div className="px-6 py-3 bg-[#FBF9F6] border-b border-[#EAE7E1] space-y-1.5">
             <div className="flex justify-between text-[11px] font-medium text-neutral-600">
               {remainingForFreeShipping > 0 ? (
@@ -159,10 +179,6 @@ export function CartDrawer() {
                 const variant = item.variant;
                 const product = variant?.product;
                 const unitPrice = product?.basePrice ?? 0;
-                const unitPriceTL = (unitPrice / 100).toLocaleString('tr-TR', {
-                  style: 'currency',
-                  currency: 'TRY',
-                });
                 const totalItemPriceTL = ((unitPrice * item.quantity) / 100).toLocaleString(
                   'tr-TR',
                   {
@@ -170,7 +186,6 @@ export function CartDrawer() {
                     currency: 'TRY',
                   },
                 );
-
 
                 const itemImg =
                   product?.images?.find((img) => img.variantId === variant?.id)?.url ||
@@ -200,7 +215,7 @@ export function CartDrawer() {
                             {product?.name}
                           </h4>
                           <button
-                            onClick={() => handleRemove(item.id)}
+                            onClick={() => removeItem(item.variantId)}
                             className="text-neutral-400 hover:text-red-600 text-xs transition-colors p-1"
                             title="Ürünü Sil"
                           >
@@ -209,42 +224,34 @@ export function CartDrawer() {
                         </div>
 
                         <p className="text-[11px] text-neutral-500 mt-0.5">
-                          {variant?.color} • Beden: {variant?.size}
+                          {variant?.color} / {variant?.size}
                         </p>
                       </div>
 
-                      <div className="flex items-center justify-between mt-3">
-                        {/* Quantity Controls */}
-                        <div className="flex items-center border border-[#EAE7E1] rounded-lg bg-[#FBF9F6]">
+                      <div className="flex items-center justify-between pt-2">
+                        {/* Quantity Counter */}
+                        <div className="flex items-center border border-[#EAE7E1] rounded-lg bg-white">
                           <button
-                            type="button"
-                            onClick={() => handleQtyChange(item.id, item.quantity - 1)}
-                            className="px-2.5 py-1 text-xs text-neutral-600 hover:text-neutral-950 font-bold transition-colors"
+                            onClick={() => updateQuantity(item.variantId, item.quantity - 1)}
+                            className="w-7 h-7 flex items-center justify-center text-neutral-600 hover:text-neutral-950 font-bold text-xs"
                           >
                             -
                           </button>
-                          <span className="px-2 text-xs font-mono font-bold text-neutral-900">
+                          <span className="w-7 text-center text-xs font-mono font-bold text-neutral-900">
                             {item.quantity}
                           </span>
                           <button
-                            type="button"
-                            onClick={() => handleQtyChange(item.id, item.quantity + 1)}
-                            className="px-2.5 py-1 text-xs text-neutral-600 hover:text-neutral-950 font-bold transition-colors"
+                            onClick={() => updateQuantity(item.variantId, item.quantity + 1)}
+                            className="w-7 h-7 flex items-center justify-center text-neutral-600 hover:text-neutral-950 font-bold text-xs"
                           >
                             +
                           </button>
                         </div>
 
-                        <div className="text-right">
-                          <div className="text-xs font-bold text-neutral-950">
-                            {totalItemPriceTL}
-                          </div>
-                          {item.quantity > 1 && (
-                            <div className="text-[10px] text-neutral-400 font-mono">
-                              ({unitPriceTL} / adet)
-                            </div>
-                          )}
-                        </div>
+                        {/* Price */}
+                        <span className="font-mono font-bold text-xs text-neutral-950">
+                          {totalItemPriceTL}
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -253,18 +260,66 @@ export function CartDrawer() {
             )}
           </div>
 
-          {/* Footer / Summary */}
+          {/* Footer / Summary with Coupon Input */}
           {items.length > 0 && (
             <div className="p-6 bg-[#FBF9F6] border-t border-[#EAE7E1] space-y-4">
-              <div className="space-y-1.5">
+              {/* Coupon Form */}
+              <div className="space-y-2">
+                {!appliedCoupon ? (
+                  <form onSubmit={handleApplyCoupon} className="flex gap-2">
+                    <input
+                      type="text"
+                      value={couponCode}
+                      onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                      placeholder="İndirim Kodu / Kupon"
+                      className="flex-1 px-3 py-2 bg-white border border-[#EAE7E1] rounded-xl text-xs uppercase font-mono text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900"
+                    />
+                    <button
+                      type="submit"
+                      disabled={isPendingCoupon || !couponCode.trim()}
+                      className="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-bold uppercase rounded-xl transition-colors disabled:opacity-50"
+                    >
+                      {isPendingCoupon ? '...' : 'Uygula'}
+                    </button>
+                  </form>
+                ) : (
+                  <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2">
+                      <span className="text-emerald-700 font-bold">✓ {appliedCoupon.code}</span>
+                      <span className="text-emerald-600 text-[11px]">
+                        (-{(discountAmount / 100).toLocaleString('tr-TR', { style: 'currency', currency: 'TRY' })})
+                      </span>
+                    </div>
+                    <button
+                      onClick={handleRemoveCoupon}
+                      className="text-red-500 hover:text-red-700 font-bold text-xs ml-2"
+                    >
+                      Kaldır
+                    </button>
+                  </div>
+                )}
+                {couponError && (
+                  <p className="text-[11px] text-red-600 font-medium">{couponError}</p>
+                )}
+              </div>
+
+              <div className="space-y-1.5 border-t border-[#EAE7E1] pt-3">
                 <div className="flex justify-between text-xs text-neutral-500">
                   <span>Ara Toplam</span>
                   <span className="font-mono text-neutral-800">{subtotalTL}</span>
                 </div>
+                {discountAmount > 0 && (
+                  <div className="flex justify-between text-xs text-emerald-700 font-semibold">
+                    <span>Kupon İndirimi</span>
+                    <span className="font-mono">
+                      -{(discountAmount / 100).toLocaleString('tr-TR', { style: 'currency', currency: 'TRY' })}
+                    </span>
+                  </div>
+                )}
                 <div className="flex justify-between text-xs text-neutral-500">
                   <span>Kargo</span>
                   <span className="font-mono text-neutral-800">
-                    {subtotalKurus >= FREE_SHIPPING_THRESHOLD_KURUS ? (
+                    {shippingKurus === 0 ? (
                       <span className="text-emerald-700 font-semibold">ÜCRETSİZ</span>
                     ) : (
                       '39,90 TL'
@@ -274,12 +329,10 @@ export function CartDrawer() {
                 <div className="flex justify-between text-sm font-bold text-neutral-950 pt-2 border-t border-[#EAE7E1]">
                   <span>Genel Toplam</span>
                   <span className="font-mono">
-                    {subtotalKurus >= FREE_SHIPPING_THRESHOLD_KURUS
-                      ? subtotalTL
-                      : ((subtotalKurus + 3990) / 100).toLocaleString('tr-TR', {
-                          style: 'currency',
-                          currency: 'TRY',
-                        })}
+                    {(finalTotalKurus / 100).toLocaleString('tr-TR', {
+                      style: 'currency',
+                      currency: 'TRY',
+                    })}
                   </span>
                 </div>
               </div>

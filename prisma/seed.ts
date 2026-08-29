@@ -6,12 +6,10 @@
  * - 5 products distributed across subcategories
  * - 2-3 variants per product (color × size combinations)
  * - Inventory records for every variant
+ * - Legal & Compliance CMS Pages
  *
  * Run: npx prisma db seed   (via prisma.seed in package.json)
  *  OR: npm run seed
- *
- * NOTE: Profile rows are created by the auth trigger (prisma/sql/auth_trigger.sql)
- * on Supabase user signup — they are intentionally NOT seeded here.
  */
 
 import { PrismaClient, type Prisma } from '@prisma/client';
@@ -102,40 +100,121 @@ const productData: SeedProduct[] = [
   },
 ];
 
-// ─── Seed function ────────────────────────────────────────────────────────────
+// ─── Legal & Compliance CMS Pages ─────────────────────────────────────────────
+
+const customPagesData = [
+  {
+    slug: 'mesafeli-satis-sozlesmesi',
+    title: 'Mesafeli Satış Sözleşmesi',
+    content: `MADDE 1 - TARAFLAR
+SATICI: SB Giyim A.Ş.
+Adres: Nişantaşı, Abdi İpekçi Cad. No: 42 Şişli / İstanbul
+E-posta: iletisim@sbgiyim.com
+
+ALICI (MÜŞTERİ):
+Sipariş formunda belirtilen ve ödeme işlemini gerçekleştiren kullanıcı.
+
+MADDE 2 - SÖZLEŞMENİN KONUSU
+İşbu Sözleşme'nin konusu, ALICI'nın SATICI'ya ait www.sbgiyim.com internet sitesinden elektronik ortamda siparişini yaptığı ürünlerin satışı ve teslimi ile ilgili olarak 6502 sayılı Tüketicinin Korunması Hakkında Kanun ve Mesafeli Sözleşmeler Yönetmeliği hükümleri gereğince tarafların hak ve yükümlülüklerinin belirlenmesidir.
+
+MADDE 3 - CAYMA HAKKI
+ALICI, hiçbir hukuki ve cezai sorumluluk üstlenmeksizin ve hiçbir gerekçe göstermeksizin, satın aldığı ürünü teslim aldığı tarihten itibaren 14 (on dört) gün içerisinde cayma hakkını kullanabilir. Cayma bildiriminin SATICI'ya ulaştırılması halinde ürün bedeli 14 gün içerisinde kesintisiz iade edilir.
+
+MADDE 4 - YETKİLİ MAHKEME
+İşbu sözleşmeden doğan uyuşmazlıklarda Tüketici Hakem Heyetleri ve Tüketici Mahkemeleri yetkilidir.`,
+  },
+  {
+    slug: 'gizlilik-ve-cerez-politikasi',
+    title: 'Gizlilik ve Çerez Politikası',
+    content: `SB Giyim olarak müşterilerimizin ve web sitemizi ziyaret eden tüm bireylerin kişisel verilerinin güvenliğine en üst düzeyde önem veriyoruz.
+
+1. TOPLANAN VERİLER
+Sipariş oluşturma, üyelik ve bülten kayıt süreçlerinde ad, soyad, e-posta, teslimat adresi ve telefon numaranız toplanmaktadır. Ödeme kartı bilgileriniz doğrudan 256-Bit SSL şifrelemeli PCI-DSS uyumlu lisanslı ödeme altyapısı (Stripe) tarafından işlenir ve sunucularımızda ASLA saklanmaz.
+
+2. ÇEREZLER (COOKIES)
+Sitemizde oturum yönetimi, sepet hatırlama ve analitik performans ölçümleri için zorunlu ve işlevsel çerezler kullanılmaktadır.
+
+3. VERİ PAYLAŞIMI
+Kişisel verileriniz yalnızca siparişinizin teslimatı amacıyla anlaşmalı kargo firmaları ile paylaşılmaktadır. Üçüncü taraflara reklam veya pazarlama amacıyla satılmaz.`,
+  },
+  {
+    slug: 'teslimat-ve-iade-kosullari',
+    title: 'Teslimat ve İade Koşulları',
+    content: `TESLİMAT SÜRECİ
+Siparişleriniz, ödemenizin onaylanmasını takiben 1-3 iş günü içerisinde özenle hazırlanarak anlaşmalı kargo firmamıza (Yurtiçi Kargo, MNG Kargo, Aras Kargo, HepsiJet) teslim edilir. Kargo takip kodunuz SMS ve e-posta ile tarafınıza iletilir.
+
+500 TL ve üzeri tüm alışverişlerinizde kargo ücretsizdir.
+
+İADE VE DEĞİŞİM
+Teslim aldığınız ürünü kullanılmamış, etiketleri koparılmamış ve orijinal ambalajında olmak kaydıyla 14 gün içerisinde ücretsiz olarak iade edebilirsiniz. İade talebinizi hesabım panelinden oluşturarak verilen iade kodu ile kargoya teslim edebilirsiniz.`,
+  },
+  {
+    slug: 'kvkk-aydinlatma-metni',
+    title: 'KVKK Aydınlatma Metni',
+    content: `6698 sayılı Kişisel Verilerin Korunması Kanunu ("KVKK") uyarınca, SB Giyim A.Ş. ("Veri Sorumlusu") sıfatıyla kişisel verilerinizi kanuni sınırlar çerçevesinde işlemekteyiz.
+
+1. KİŞİSEL VERİLERİN İŞLENME AMACI
+Sipariş ve satış sözleşmelerinin ifası, faturalandırma, kargo teslimat operasyonları ve yasal yükümlülüklerin yerine getirilmesi.
+
+2. HAKLARINIZ
+KVKK'nın 11. maddesi uyarınca verilerinizin işlenip işlenmediğini öğrenme, düzeltme, silme ve yok edilmesini talep etme hakkına sahipsiniz. Başvurularınızı kvkk@sbgiyim.com adresine iletebilirsiniz.`,
+  },
+  {
+    slug: 'on-bilgilendirme-formu',
+    title: 'Ön Bilgilendirme Koşulları',
+    content: `İşbu Ön Bilgilendirme Formu, 6502 sayılı Tüketicinin Korunması Hakkında Kanun ve Mesafeli Sözleşmeler Yönetmeliği uyarınca alıcıyı bilgilendirmek amacıyla hazırlanmıştır.
+
+1. SATICI BİLGİLERİ
+Ünvan: SB Giyim A.Ş.
+Adres: Nişantaşı, Abdi İpekçi Cad. No: 42 Şişli / İstanbul
+E-posta: siparis@sbgiyim.com
+
+2. SÖZLEŞME KONUSU ÜRÜN VE ÖDEME
+Ürünün cinsi, miktarı, rengi, vergiler dahil satış bedeli ve teslimat masrafları sipariş özetinde belirtildiği gibidir.
+
+3. TESLİMAT VE İFA
+Ürün, yasal 30 günlük süreyi aşmamak koşuluyla siparişte belirtilen teslimat adresine teslim edilir.`,
+  },
+];
+
+// ─── Main Seed ────────────────────────────────────────────────────────────────
 
 async function seed(): Promise<void> {
-  console.log('🌱 Seeding database…');
+  console.log('🌱 Starting database seed...');
 
-  // 1. Top-level categories
-  console.log('  → Creating top-level categories…');
+  // 1. Seed Categories
+  const categoryMap = new Map<string, string>();
+
   for (const cat of categoryData) {
-    await prisma.category.upsert({
+    const created = await prisma.category.upsert({
       where: { slug: cat.slug },
       update: {},
       create: cat,
     });
+    categoryMap.set(cat.slug, created.id);
   }
 
-  // 2. Sub-categories
-  console.log('  → Creating sub-categories…');
   for (const sub of subCategoryData) {
-    const parent = await prisma.category.findUniqueOrThrow({
-      where: { slug: sub.parentSlug },
-    });
-    await prisma.category.upsert({
+    const parentId = categoryMap.get(sub.parentSlug);
+    const created = await prisma.category.upsert({
       where: { slug: sub.slug },
-      update: {},
-      create: { name: sub.name, slug: sub.slug, parentId: parent.id },
+      update: { parentId },
+      create: {
+        name: sub.name,
+        slug: sub.slug,
+        parentId,
+      },
     });
+    categoryMap.set(sub.slug, created.id);
   }
 
-  // 3. Products with variants and inventory
-  console.log('  → Creating products, variants, and inventory…');
+  // 2. Seed Products + Variants + Inventory
   for (const p of productData) {
-    const category = await prisma.category.findUniqueOrThrow({
-      where: { slug: p.categorySlug },
-    });
+    const categoryId = categoryMap.get(p.categorySlug);
+    if (!categoryId) {
+      console.warn(`Category not found: ${p.categorySlug}`);
+      continue;
+    }
 
     const product = await prisma.product.upsert({
       where: { id: `seed-${p.categorySlug}-${p.name}` },
@@ -145,7 +224,7 @@ async function seed(): Promise<void> {
         name: p.name,
         description: p.description,
         basePrice: p.basePrice,
-        categoryId: category.id,
+        categoryId,
       },
     });
 
@@ -173,8 +252,62 @@ async function seed(): Promise<void> {
     }
   }
 
-  console.log('✅ Seed complete.');
+  // 3. Seed Legal & Compliance CMS Pages
+  for (const page of customPagesData) {
+    await prisma.customPage.upsert({
+      where: { slug: page.slug },
+      update: {
+        title: page.title,
+        content: page.content,
+        isPublished: true,
+      },
+      create: {
+        slug: page.slug,
+        title: page.title,
+        content: page.content,
+        isPublished: true,
+      },
+    });
+  }
+
+  // 4. Seed Promotional Coupons
+  const couponsData = [
+    {
+      code: 'HOSGELDIN15',
+      discountType: 'PERCENTAGE' as const,
+      discountValue: 15, // 15%
+      minOrderAmount: tl(200), // Min 200 TL
+      isActive: true,
+    },
+    {
+      code: 'SB100',
+      discountType: 'FIXED_AMOUNT' as const,
+      discountValue: tl(100), // 100 TL
+      minOrderAmount: tl(500), // Min 500 TL
+      isActive: true,
+    },
+  ];
+
+  for (const c of couponsData) {
+    const couponTable = (prisma as unknown as {
+      coupon?: {
+        upsert: (args: unknown) => Promise<unknown>;
+      };
+    }).coupon;
+
+    if (couponTable) {
+      await couponTable.upsert({
+        where: { code: c.code },
+        update: {},
+        create: c,
+      });
+    }
+  }
+
+
+  console.log('✅ Seed complete with categories, products, inventory, legal CMS pages, and coupons.');
 }
+
 
 seed()
   .catch((error: unknown) => {

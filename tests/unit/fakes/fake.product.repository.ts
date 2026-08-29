@@ -85,7 +85,15 @@ export class FakeProductRepository implements IProductRepository {
     return prod;
   }
 
+  async getRelated(productId: string, categoryId: string, limit = 4): Promise<ProductEntity[]> {
+    return this.products
+      .filter((p: ProductEntity) => p.categoryId === categoryId && p.id !== productId && p.deletedAt === null)
+      .slice(0, limit);
+  }
+
+
   async create(data: {
+
     name: string;
     description?: string | null;
     basePrice: number;

@@ -6,12 +6,15 @@ import { PrismaOrderRepository } from '../repositories/prisma/order.prisma.repos
 import { PrismaCartRepository } from '../repositories/prisma/cart.prisma.repository';
 import { PrismaTransactionManager } from '../repositories/prisma/transaction.prisma.manager';
 import { OrderService } from '../services/order.service';
+import { StripePaymentProvider } from '../payments/stripe/stripe.payment.provider';
+import { ResendEmailProvider } from '../email/resend/resend.email.provider';
 import { revalidatePath } from 'next/cache';
 import type { OrderStatus } from '../repositories/interfaces/types';
 
 export async function updateOrderStatusAction(
   orderId: string,
   status: OrderStatus,
+  trackingInfo?: { shippingCarrier?: string | null; trackingNumber?: string | null },
 ): Promise<{ success: boolean; data?: unknown; error?: string }> {
   try {
     await requireAdminUser();
@@ -21,14 +24,65 @@ export async function updateOrderStatusAction(
     const txManager = new PrismaTransactionManager(prisma);
     const orderService = new OrderService(orderRepo, cartRepo, txManager);
 
-    const updated = await orderService.updateStatus(orderId, status);
+    const updated = await orderService.updateStatus(orderId, status, trackingInfo);
+
+    // If marked as SHIPPED with tracking info, attempt to dispatch shipping update email
+    if (status === 'SHIPPED' && trackingInfo?.shippingCarrier && trackingInfo?.trackingNumber) {
+      try {
+        const profile = await prisma.profile.findUnique({
+          where: { id: updated.userId },
+        });
+        if (profile) {
+          const emailProvider = new ResendEmailProvider();
+          // Attempt email send (non-blocking)
+          await emailProvider.sendShippingUpdate({
+            to: (profile as { email?: string }).email || 'musteri@sbgiyim.com',
+            order: updated,
+            carrier: trackingInfo.shippingCarrier,
+            trackingNumber: trackingInfo.trackingNumber,
+          });
+        }
+      } catch (emailErr) {
+        console.error('[Admin] Shipping email dispatch error (non-blocking):', emailErr);
+      }
+    }
 
     revalidatePath('/admin/orders');
     revalidatePath('/admin');
+    revalidatePath('/account/orders');
 
     return { success: true, data: updated };
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'Failed to update order status';
+    return { success: false, error: message };
+  }
+}
+
+export async function refundOrderAction(
+  orderId: string,
+): Promise<{ success: boolean; data?: unknown; error?: string }> {
+  try {
+    const admin = await requireAdminUser();
+
+    const orderRepo = new PrismaOrderRepository(prisma);
+    const cartRepo = new PrismaCartRepository(prisma);
+    const txManager = new PrismaTransactionManager(prisma);
+    const orderService = new OrderService(orderRepo, cartRepo, txManager);
+    const paymentProvider = new StripePaymentProvider();
+
+    const refunded = await orderService.refundAndCancelOrder(
+      orderId,
+      { userId: admin.userId, role: 'ADMIN' },
+      paymentProvider,
+    );
+
+    revalidatePath('/admin/orders');
+    revalidatePath('/admin');
+    revalidatePath('/account/orders');
+
+    return { success: true, data: refunded };
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Failed to process refund';
     return { success: false, error: message };
   }
 }

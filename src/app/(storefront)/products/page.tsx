@@ -5,6 +5,7 @@ import { ProductService } from '@/lib/services/product.service';
 import { CategoryService } from '@/lib/services/category.service';
 import { ProductCard } from '@/components/storefront/product-card';
 import { ProductFilterSidebar } from '@/components/storefront/product-filter-sidebar';
+import { ProductPagination } from '@/components/storefront/product-pagination';
 import type { ProductSortBy } from '@/lib/repositories/interfaces/types';
 import Link from 'next/link';
 
@@ -20,6 +21,7 @@ interface ProductsPageProps {
     maxPrice?: string;
     sortBy?: string;
     page?: string;
+    limit?: string;
   }>;
 }
 
@@ -43,7 +45,8 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
   // Convert TL search params into kuruş for database query
   const minPriceKurus = params.minPrice ? Math.round(parseFloat(params.minPrice) * 100) : undefined;
   const maxPriceKurus = params.maxPrice ? Math.round(parseFloat(params.maxPrice) * 100) : undefined;
-  const page = params.page ? parseInt(params.page, 10) : 1;
+  const page = params.page ? Math.max(1, parseInt(params.page, 10)) : 1;
+  const limit = params.limit ? Math.max(1, parseInt(params.limit, 10)) : 12;
 
   const productsData = await productService.listFiltered({
     categoryIds,
@@ -54,8 +57,9 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
     maxPrice: maxPriceKurus,
     sortBy: (params.sortBy as ProductSortBy) || 'newest',
     page,
-    limit: 12,
+    limit,
   });
+
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
@@ -128,34 +132,16 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
             </div>
           )}
 
-          {/* Pagination */}
-          {productsData.totalPages > 1 && (
-            <div className="flex items-center justify-center gap-2 pt-8 border-t border-[#EAE7E1]">
-              {page > 1 && (
-                <Link
-                  href={`/products?page=${page - 1}${params.search ? `&search=${params.search}` : ''}${params.sortBy ? `&sortBy=${params.sortBy}` : ''}`}
-                  className="px-4 py-2 bg-white hover:bg-[#F7F5F0] text-neutral-800 text-xs font-bold rounded-xl transition-colors border border-[#EAE7E1]"
-                >
-                  ← Önceki Sayfa
-                </Link>
-              )}
-
-              <span className="text-xs font-mono font-bold text-neutral-600 px-4">
-                Sayfa {page} / {productsData.totalPages}
-              </span>
-
-              {page < productsData.totalPages && (
-                <Link
-                  href={`/products?page=${page + 1}${params.search ? `&search=${params.search}` : ''}${params.sortBy ? `&sortBy=${params.sortBy}` : ''}`}
-                  className="px-4 py-2 bg-neutral-950 hover:bg-neutral-800 text-white text-xs font-bold rounded-xl transition-colors shadow-sm"
-                >
-                  Sonraki Sayfa →
-                </Link>
-              )}
-            </div>
-          )}
+          {/* Enhanced Pagination */}
+          <ProductPagination
+            currentPage={page}
+            totalPages={productsData.totalPages}
+            totalItems={productsData.total}
+            limit={limit}
+          />
         </div>
       </div>
     </div>
   );
 }
+

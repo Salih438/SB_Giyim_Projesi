@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react';
 import type { InventoryEntity } from '@/lib/repositories/interfaces/types';
 import { updateStockAction } from '@/lib/actions/admin.inventory.actions';
+import { adminExportInventoryCSVAction } from '@/lib/actions/admin.export.actions';
 
 interface InventoryTableProps {
   inventoryItems: InventoryEntity[];
@@ -10,6 +11,7 @@ interface InventoryTableProps {
 
 export function InventoryTable({ inventoryItems }: InventoryTableProps) {
   const [isPending, startTransition] = useTransition();
+  const [isExporting, startExportTransition] = useTransition();
   const [filterLowStock, setFilterLowStock] = useState(false);
   const [editingVariantId, setEditingVariantId] = useState<string | null>(null);
   const [editQty, setEditQty] = useState<number>(0);
@@ -18,6 +20,25 @@ export function InventoryTable({ inventoryItems }: InventoryTableProps) {
   const displayed = filterLowStock
     ? inventoryItems.filter((i) => i.quantity <= i.lowStockThreshold)
     : inventoryItems;
+
+  const handleExportCSV = () => {
+    startExportTransition(async () => {
+      const res = await adminExportInventoryCSVAction();
+      if (!res.success || !res.csvContent) {
+        alert(res.error ?? 'Stok CSV dışa aktarma başarısız');
+        return;
+      }
+
+      const blob = new Blob([res.csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.setAttribute('href', url);
+      link.setAttribute('download', res.filename || 'stok_raporu.csv');
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    });
+  };
 
   const handleStartEdit = (item: InventoryEntity) => {
     setEditingVariantId(item.variantId);
@@ -44,7 +65,7 @@ export function InventoryTable({ inventoryItems }: InventoryTableProps) {
 
   return (
     <div className="space-y-4">
-      {/* Controls */}
+      {/* Controls & CSV Download */}
       <div className="flex flex-wrap justify-between items-center gap-4">
         <div className="flex items-center gap-2">
           <button
@@ -71,7 +92,17 @@ export function InventoryTable({ inventoryItems }: InventoryTableProps) {
             </span>
           </button>
         </div>
+
+        <button
+          onClick={handleExportCSV}
+          disabled={isExporting}
+          className="px-3.5 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold rounded-lg border border-zinc-700 flex items-center gap-1.5 transition-colors disabled:opacity-50"
+        >
+          <span>📥</span>
+          <span>{isExporting ? 'Aktarılıyor...' : 'Stok Raporu CSV İndir'}</span>
+        </button>
       </div>
+
 
       {/* Table */}
       <div className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden shadow-sm">

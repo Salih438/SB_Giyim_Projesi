@@ -7,6 +7,7 @@ import {
   createProductWithVariantsAction,
   updateProductAction,
 } from '@/lib/actions/admin.product.actions';
+import { uploadProductImageAction } from '@/lib/actions/admin.media.actions';
 
 interface ProductFormProps {
   categories: CategoryEntity[];
@@ -22,6 +23,13 @@ interface VariantRow {
   lowStockThreshold: number;
 }
 
+interface ImageRow {
+  url: string;
+  altText?: string | null;
+  isPrimary: boolean;
+  displayOrder: number;
+}
+
 export function ProductForm({ categories, initialProduct }: ProductFormProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -33,6 +41,21 @@ export function ProductForm({ categories, initialProduct }: ProductFormProps) {
     initialProduct ? (initialProduct.basePrice / 100).toString() : '',
   );
   const [categoryId, setCategoryId] = useState(initialProduct?.categoryId ?? categories[0]?.id ?? '');
+
+  // Images state
+  const [images, setImages] = useState<ImageRow[]>(
+    initialProduct?.images && initialProduct.images.length > 0
+      ? initialProduct.images.map((img, i) => ({
+          url: img.url,
+          altText: img.altText || '',
+          isPrimary: img.isPrimary,
+          displayOrder: img.displayOrder ?? i,
+        }))
+      : [],
+  );
+
+  const [isUploading, setIsUploading] = useState(false);
+  const [manualUrl, setManualUrl] = useState('');
 
   const [variants, setVariants] = useState<VariantRow[]>(
     initialProduct?.variants && initialProduct.variants.length > 0
@@ -55,6 +78,66 @@ export function ProductForm({ categories, initialProduct }: ProductFormProps) {
           },
         ],
   );
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+
+    setIsUploading(true);
+    setError(null);
+
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i]!;
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const res = await uploadProductImageAction(formData);
+      if (res.success && res.url) {
+        setImages((prev) => [
+          ...prev,
+          {
+            url: res.url!,
+            altText: name || file.name,
+            isPrimary: prev.length === 0, // make first image primary
+            displayOrder: prev.length,
+          },
+        ]);
+      } else {
+        setError(res.error ?? 'Resim yüklenemedi');
+      }
+    }
+
+    setIsUploading(false);
+    e.target.value = '';
+  };
+
+  const handleAddManualUrl = () => {
+    if (!manualUrl.trim()) return;
+    setImages((prev) => [
+      ...prev,
+      {
+        url: manualUrl.trim(),
+        altText: name || 'Ürün görseli',
+        isPrimary: prev.length === 0,
+        displayOrder: prev.length,
+      },
+    ]);
+    setManualUrl('');
+  };
+
+
+  const handleRemoveImage = (index: number) => {
+    setImages((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleSetPrimaryImage = (index: number) => {
+    setImages((prev) =>
+      prev.map((img, i) => ({
+        ...img,
+        isPrimary: i === index,
+      })),
+    );
+  };
 
   const handleAddVariant = () => {
     setVariants((prev) => [
@@ -102,12 +185,13 @@ export function ProductForm({ categories, initialProduct }: ProductFormProps) {
 
     startTransition(async () => {
       if (initialProduct) {
-        // Update product
+        // Edit mode
         const res = await updateProductAction(initialProduct.id, {
           name,
-          description: description || null,
+          description,
           basePrice: basePriceKurus,
           categoryId,
+          images,
         });
 
         if (!res.success) {
@@ -117,23 +201,24 @@ export function ProductForm({ categories, initialProduct }: ProductFormProps) {
 
         router.push('/admin/products');
       } else {
-        // Create product with variants
+        // Create mode
         const res = await createProductWithVariantsAction({
           name,
-          description: description || null,
+          description,
           basePrice: basePriceKurus,
           categoryId,
+          images,
           variants: variants.map((v) => ({
-            color: v.color.trim(),
-            size: v.size.trim(),
-            sku: v.sku.trim(),
-            quantity: Number(v.quantity),
-            lowStockThreshold: Number(v.lowStockThreshold),
+            color: v.color,
+            size: v.size,
+            sku: v.sku,
+            quantity: v.quantity,
+            lowStockThreshold: v.lowStockThreshold,
           })),
         });
 
         if (!res.success) {
-          setError(res.error ?? 'Ürün kaydedilemedi');
+          setError(res.error ?? 'Ürün oluşturulamadı');
           return;
         }
 
@@ -145,35 +230,35 @@ export function ProductForm({ categories, initialProduct }: ProductFormProps) {
   return (
     <form onSubmit={handleSubmit} className="space-y-8 max-w-4xl">
       {error && (
-        <div className="p-4 bg-red-950/40 border border-red-800 rounded-lg text-sm text-red-300">
+        <div className="p-4 bg-red-950/40 border border-red-800 text-red-300 rounded-xl text-sm">
           {error}
         </div>
       )}
 
-      {/* Main product fields */}
+      {/* General Details */}
       <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 space-y-6">
         <h2 className="text-base font-semibold text-zinc-100 border-b border-zinc-800 pb-3">
-          Temel Ürün Bilgileri
+          Genel Bilgiler
         </h2>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div>
+          <div className="md:col-span-2">
             <label className="block text-xs font-medium text-zinc-400 mb-1.5">
-              Ürün Adı *
+              Ürün Adı
             </label>
             <input
               type="text"
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Örn: Oxford Pamuk Gömlek"
+              placeholder="Örn: Slim Fit Pamuklu Oxford Gömlek"
               className="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-orange-500"
             />
           </div>
 
           <div>
             <label className="block text-xs font-medium text-zinc-400 mb-1.5">
-              Kategori *
+              Kategori
             </label>
             <select
               value={categoryId}
@@ -182,7 +267,6 @@ export function ProductForm({ categories, initialProduct }: ProductFormProps) {
             >
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.parent ? `${c.parent.name} > ` : ''}
                   {c.name}
                 </option>
               ))}
@@ -191,7 +275,7 @@ export function ProductForm({ categories, initialProduct }: ProductFormProps) {
 
           <div>
             <label className="block text-xs font-medium text-zinc-400 mb-1.5">
-              Fiyat (TL) *
+              Fiyat (TL)
             </label>
             <input
               type="number"
@@ -218,6 +302,102 @@ export function ProductForm({ categories, initialProduct }: ProductFormProps) {
             />
           </div>
         </div>
+      </div>
+
+      {/* Product Images Uploader Section */}
+      <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 space-y-6">
+        <div className="border-b border-zinc-800 pb-3">
+          <h2 className="text-base font-semibold text-zinc-100">
+            Ürün Görselleri
+          </h2>
+          <p className="text-xs text-zinc-400">
+            Ürün fotoğraflarını yükleyin veya harici görsel bağlantıları ekleyin.
+          </p>
+        </div>
+
+        {/* Upload Zone */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="border-2 border-dashed border-zinc-700 hover:border-orange-500 rounded-xl p-6 text-center cursor-pointer transition-colors bg-zinc-950/40 relative">
+            <input
+              type="file"
+              multiple
+              accept="image/*"
+              disabled={isUploading}
+              onChange={handleFileUpload}
+              className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+            />
+            <div className="space-y-2">
+              <span className="text-3xl">📁</span>
+              <div className="text-xs font-semibold text-zinc-200">
+                {isUploading ? 'Görseller Yükleniyor...' : 'Görselleri Seçin veya Sürükleyin'}
+              </div>
+              <p className="text-[11px] text-zinc-500">
+                Supabase Storage (WebP, PNG, JPEG)
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-col justify-between p-4 bg-zinc-950/40 border border-zinc-800 rounded-xl space-y-3">
+            <label className="text-xs font-medium text-zinc-400">
+              Veya Harici Resim URLsi Ekleyin:
+            </label>
+            <div className="flex gap-2">
+              <input
+                type="url"
+                value={manualUrl}
+                onChange={(e) => setManualUrl(e.target.value)}
+                placeholder="https://images.unsplash.com/..."
+                className="flex-1 px-3 py-2 bg-zinc-900 border border-zinc-700 rounded-lg text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-orange-500 font-mono"
+              />
+              <button
+                type="button"
+                onClick={handleAddManualUrl}
+                className="px-3 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold rounded-lg transition-colors"
+              >
+                Ekle
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Uploaded Images Grid */}
+        {images.length > 0 && (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-2">
+            {images.map((img, index) => (
+              <div
+                key={index}
+                className={`relative group rounded-xl overflow-hidden border ${
+                  img.isPrimary ? 'border-orange-500 ring-2 ring-orange-500/20' : 'border-zinc-800'
+                } bg-zinc-950`}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={img.url}
+                  alt={img.altText || 'Ürün'}
+                  className="w-full h-36 object-cover"
+                />
+                <div className="p-2 bg-zinc-900/90 flex items-center justify-between text-[11px]">
+                  <button
+                    type="button"
+                    onClick={() => handleSetPrimaryImage(index)}
+                    className={`font-semibold ${
+                      img.isPrimary ? 'text-orange-400' : 'text-zinc-500 hover:text-zinc-300'
+                    }`}
+                  >
+                    {img.isPrimary ? '★ Kapak' : 'Kapak Yap'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveImage(index)}
+                    className="text-red-400 hover:text-red-300"
+                  >
+                    Sil
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Variants & Stock (Shown on creation) */}
@@ -342,7 +522,7 @@ export function ProductForm({ categories, initialProduct }: ProductFormProps) {
         </button>
         <button
           type="submit"
-          disabled={isPending}
+          disabled={isPending || isUploading}
           className="px-6 py-2 bg-orange-600 hover:bg-orange-500 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-50 shadow-sm"
         >
           {isPending ? 'Kaydediliyor...' : initialProduct ? 'Güncelle' : 'Ürünü Oluştur'}

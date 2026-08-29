@@ -14,6 +14,9 @@ export type ShippingAddressInput = z.infer<typeof shippingAddressSchema>;
 export const checkoutFormSchema = z.object({
   shippingAddress: shippingAddressSchema,
   deliveryMethod: z.enum(['standard', 'express']).default('standard'),
+  acceptAgreements: z.boolean().refine((val) => val === true, {
+    message: 'Ön Bilgilendirme ve Mesafeli Satış Sözleşmesini onaylamanız gerekmektedir.',
+  }),
   successUrl: z.string().url().optional(),
   cancelUrl: z.string().url().optional(),
 });
@@ -41,14 +44,16 @@ export const listUserOrdersSchema = z.object({
 export type ListUserOrdersInput = z.infer<typeof listUserOrdersSchema>;
 
 export const listAllOrdersSchema = z.object({
-  status: z.enum(['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED']).optional(),
+  status: z.enum(['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED', 'REFUNDED']).optional(),
 });
 
 export type ListAllOrdersInput = z.infer<typeof listAllOrdersSchema>;
 
 export const updateOrderStatusSchema = z.object({
   orderId: z.string().min(1, 'Order ID is required'),
-  status: z.enum(['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED']),
+  status: z.enum(['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED', 'REFUNDED']),
+  shippingCarrier: z.string().optional().nullable(),
+  trackingNumber: z.string().optional().nullable(),
 });
 
 export type UpdateOrderStatusInput = z.infer<typeof updateOrderStatusSchema>;

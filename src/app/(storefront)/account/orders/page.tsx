@@ -9,6 +9,24 @@ import Link from 'next/link';
 
 export const dynamic = 'force-dynamic';
 
+function getTrackingUrl(carrier?: string | null, trackingNumber?: string | null): string | null {
+  if (!carrier || !trackingNumber) return null;
+  const c = carrier.toLowerCase();
+  if (c.includes('yurtiçi') || c.includes('yurtici')) {
+    return `https://www.yurticikargo.com/tr/online-servisler/gonderi-sorgula?code=${trackingNumber}`;
+  }
+  if (c.includes('mng')) {
+    return `https://kargotakip.mngkargo.com.tr/?k=${trackingNumber}`;
+  }
+  if (c.includes('aras')) {
+    return `https://www.araskargo.com.tr/kargo-takip?code=${trackingNumber}`;
+  }
+  if (c.includes('hepsijet')) {
+    return `https://www.hepsijet.com/gonderi-takibi/${trackingNumber}`;
+  }
+  return null;
+}
+
 export default async function CustomerOrdersPage() {
   const supabase = await createSupabaseServerClient();
   const {
@@ -58,7 +76,7 @@ export default async function CustomerOrdersPage() {
             href="/products"
             className="inline-block px-8 py-3.5 bg-neutral-950 hover:bg-neutral-800 text-white text-xs font-bold uppercase tracking-widest rounded-xl transition-all shadow-md mt-2"
           >
-            Alışverişe Başla →
+            Koleksiyonu Keşfet →
           </Link>
         </div>
       ) : (
@@ -79,7 +97,8 @@ export default async function CustomerOrdersPage() {
             const isProcessing = order.status === 'PROCESSING';
             const isShipped = order.status === 'SHIPPED';
             const isDelivered = order.status === 'DELIVERED';
-
+            const isRefunded = order.status === 'REFUNDED';
+            const trackingUrl = getTrackingUrl(order.shippingCarrier, order.trackingNumber);
 
             return (
               <div
@@ -120,6 +139,8 @@ export default async function CustomerOrdersPage() {
                           ? 'bg-indigo-50 text-indigo-800 border border-indigo-200'
                           : isPending
                           ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                          : isRefunded
+                          ? 'bg-purple-50 text-purple-800 border border-purple-200'
                           : 'bg-red-50 text-red-800 border border-red-200'
                       }`}
                     >
@@ -131,10 +152,35 @@ export default async function CustomerOrdersPage() {
                         ? 'Hazırlanıyor'
                         : isPending
                         ? 'Ödeme Bekleniyor'
+                        : isRefunded
+                        ? 'İade Edildi'
                         : 'İptal Edildi'}
                     </span>
                   </div>
                 </div>
+
+                {/* Shipping Tracking Banner if Shipped */}
+                {order.shippingCarrier && order.trackingNumber && (
+                  <div className="bg-white border border-[#EAE7E1] rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+                    <div className="flex items-center gap-3">
+                      <span className="text-xl">🚚</span>
+                      <div>
+                        <span className="font-bold text-neutral-900">{order.shippingCarrier}</span>
+                        <div className="text-[11px] text-neutral-500 font-mono">Takip No: {order.trackingNumber}</div>
+                      </div>
+                    </div>
+                    {trackingUrl && (
+                      <a
+                        href={trackingUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 text-white font-semibold text-[11px] rounded-xl transition-colors inline-flex items-center gap-1.5 shadow-xs"
+                      >
+                        Kargomu Takip Et →
+                      </a>
+                    )}
+                  </div>
+                )}
 
                 {/* Items */}
                 <div className="divide-y divide-[#F0EBE1] space-y-2">
@@ -148,14 +194,17 @@ export default async function CustomerOrdersPage() {
                     );
 
                     return (
-                      <div key={item.id} className="pt-3 first:pt-0 flex items-center justify-between text-xs">
+                      <div
+                        key={item.id}
+                        className="pt-2 first:pt-0 flex items-center justify-between text-xs"
+                      >
                         <div className="flex items-center gap-3">
-                          <span className="text-xl">👕</span>
+                          <span className="text-lg">👔</span>
                           <div>
-                            <span className="font-bold text-neutral-900">
+                            <span className="font-semibold text-neutral-900">
                               {item.variant?.product?.name ?? 'Ürün'}
                             </span>
-                            <div className="text-[11px] text-neutral-500 mt-0.5">
+                            <div className="text-[11px] text-neutral-500">
                               {item.variant?.color} / {item.variant?.size} • Adet: {item.quantity}
                             </div>
                           </div>

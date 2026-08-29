@@ -11,6 +11,8 @@ export interface IOrderRepository {
     userId: string;
     totalAmount: number;
     status?: OrderStatus;
+    shippingCarrier?: string | null;
+    trackingNumber?: string | null;
     items: Array<{
       variantId: string;
       quantity: number;
@@ -34,7 +36,11 @@ export interface IOrderRepository {
   listAll(filters?: { status?: OrderStatus }): Promise<OrderEntity[]>;
 
   /**
-   * Updates the lifecycle status of an order.
+   * Updates the lifecycle status and optional tracking metadata of an order.
    */
-  updateStatus(id: string, status: OrderStatus): Promise<OrderEntity>;
+  updateStatus(
+    id: string,
+    status: OrderStatus,
+    trackingInfo?: { shippingCarrier?: string | null; trackingNumber?: string | null },
+  ): Promise<OrderEntity>;
 }

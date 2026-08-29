@@ -127,10 +127,18 @@ export class PrismaOrderRepository extends BasePrismaRepository implements IOrde
     return orders.map((o: OrderWithItems): OrderEntity => this.mapOrderToEntity(o));
   }
 
-  async updateStatus(id: string, status: OrderStatus): Promise<OrderEntity> {
+  async updateStatus(
+    id: string,
+    status: OrderStatus,
+    trackingInfo?: { shippingCarrier?: string | null; trackingNumber?: string | null },
+  ): Promise<OrderEntity> {
     const updated: OrderWithItems = await this.db.order.update({
       where: { id },
-      data: { status },
+      data: {
+        status,
+        ...(trackingInfo?.shippingCarrier !== undefined && { shippingCarrier: trackingInfo.shippingCarrier }),
+        ...(trackingInfo?.trackingNumber !== undefined && { trackingNumber: trackingInfo.trackingNumber }),
+      },
       include: {
         items: {
           include: {
@@ -145,15 +153,18 @@ export class PrismaOrderRepository extends BasePrismaRepository implements IOrde
     return this.mapOrderToEntity(updated);
   }
 
-  private mapOrderToEntity(order: OrderWithItems): OrderEntity {
+  private mapOrderToEntity(order: OrderWithItems & { shippingCarrier?: string | null; trackingNumber?: string | null }): OrderEntity {
     return {
       id: order.id,
       userId: order.userId,
       status: order.status as OrderStatus,
       totalAmount: order.totalAmount,
+      shippingCarrier: order.shippingCarrier ?? null,
+      trackingNumber: order.trackingNumber ?? null,
       createdAt: order.createdAt,
       updatedAt: order.updatedAt,
       items: order.items?.map((item: OrderItemWithVariant): OrderItemEntity => ({
+
         id: item.id,
         orderId: item.orderId,
         variantId: item.variantId,

@@ -60,11 +60,25 @@ export default async function CustomerAccountPage() {
             ✏️ Profil Bilgilerim
           </Link>
           <Link
+            href="/account/addresses"
+            className="px-4 py-2.5 bg-white hover:bg-[#F7F5F0] text-neutral-900 text-xs font-bold uppercase tracking-wider rounded-xl transition-colors border border-[#EAE7E1]"
+          >
+            📍 Adreslerim
+          </Link>
+          <Link
             href="/account/orders"
             className="px-4 py-2.5 bg-white hover:bg-[#F7F5F0] text-neutral-900 text-xs font-bold uppercase tracking-wider rounded-xl transition-colors border border-[#EAE7E1]"
           >
             📦 Siparişlerim ({orders.length})
           </Link>
+          <Link
+            href="/account/privacy"
+            className="px-4 py-2.5 bg-white hover:bg-[#F7F5F0] text-neutral-900 text-xs font-bold uppercase tracking-wider rounded-xl transition-colors border border-[#EAE7E1]"
+          >
+            🛡️ Gizlilik & KVKK
+          </Link>
+
+
           {profile?.role === 'ADMIN' && (
             <Link
               href="/admin"

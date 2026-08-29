@@ -5,6 +5,7 @@ import { ProductService } from '@/lib/services/product.service';
 import { CategoryService } from '@/lib/services/category.service';
 import { ProductCard } from '@/components/storefront/product-card';
 import { ProductFilterSidebar } from '@/components/storefront/product-filter-sidebar';
+import { ProductPagination } from '@/components/storefront/product-pagination';
 import type { ProductSortBy } from '@/lib/repositories/interfaces/types';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
@@ -21,6 +22,7 @@ interface CategoryPageProps {
     maxPrice?: string;
     sortBy?: string;
     page?: string;
+    limit?: string;
   }>;
 }
 
@@ -51,7 +53,8 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
   const maxPriceKurus = searchParamsResolved.maxPrice
     ? Math.round(parseFloat(searchParamsResolved.maxPrice) * 100)
     : undefined;
-  const page = searchParamsResolved.page ? parseInt(searchParamsResolved.page, 10) : 1;
+  const page = searchParamsResolved.page ? Math.max(1, parseInt(searchParamsResolved.page, 10)) : 1;
+  const limit = searchParamsResolved.limit ? Math.max(1, parseInt(searchParamsResolved.limit, 10)) : 12;
 
   const productsData = await productService.listFiltered({
     categoryIds: descendantCategoryIds,
@@ -62,7 +65,7 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
     maxPrice: maxPriceKurus,
     sortBy: (searchParamsResolved.sortBy as ProductSortBy) || 'newest',
     page,
-    limit: 12,
+    limit,
   });
 
   return (
@@ -89,8 +92,7 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
           </div>
         </div>
 
-
-        {/* Subcategory Horizontal Pills (TrendyolMilla / Altınyıldız style) */}
+        {/* Subcategory Horizontal Pills */}
         {category.children && category.children.length > 0 && (
           <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
             <Link
@@ -103,7 +105,7 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
               <Link
                 key={sub.id}
                 href={`/category/${sub.slug}`}
-                className="px-4 py-2 rounded-full text-xs font-medium uppercase tracking-wider bg-white text-neutral-700 hover:text-neutral-950 hover:bg-[#F7F5F0] border border-[#EAE7E1] whitespace-nowrap transition-all shadow-2xs"
+                className="px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider whitespace-nowrap bg-white text-neutral-700 border border-[#EAE7E1] hover:border-neutral-400 transition-all"
               >
                 {sub.name}
               </Link>
@@ -114,10 +116,7 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
 
       {/* Main Layout: Sidebar + Grid */}
       <div className="flex flex-col lg:flex-row gap-8">
-        <ProductFilterSidebar
-          categories={categories}
-          selectedCategorySlug={slug}
-        />
+        <ProductFilterSidebar categories={categories} />
 
         <div className="flex-1 space-y-8">
           {productsData.items.length === 0 ? (
@@ -144,32 +143,13 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
             </div>
           )}
 
-          {/* Pagination */}
-          {productsData.totalPages > 1 && (
-            <div className="flex items-center justify-center gap-2 pt-8 border-t border-[#EAE7E1]">
-              {page > 1 && (
-                <Link
-                  href={`/category/${slug}?page=${page - 1}${searchParamsResolved.sortBy ? `&sortBy=${searchParamsResolved.sortBy}` : ''}`}
-                  className="px-4 py-2 bg-white hover:bg-[#F7F5F0] text-neutral-800 text-xs font-bold rounded-xl transition-colors border border-[#EAE7E1]"
-                >
-                  ← Önceki Sayfa
-                </Link>
-              )}
-
-              <span className="text-xs font-mono font-bold text-neutral-600 px-4">
-                Sayfa {page} / {productsData.totalPages}
-              </span>
-
-              {page < productsData.totalPages && (
-                <Link
-                  href={`/category/${slug}?page=${page + 1}${searchParamsResolved.sortBy ? `&sortBy=${searchParamsResolved.sortBy}` : ''}`}
-                  className="px-4 py-2 bg-neutral-950 hover:bg-neutral-800 text-white text-xs font-bold rounded-xl transition-colors shadow-sm"
-                >
-                  Sonraki Sayfa →
-                </Link>
-              )}
-            </div>
-          )}
+          {/* Enhanced Pagination */}
+          <ProductPagination
+            currentPage={page}
+            totalPages={productsData.totalPages}
+            totalItems={productsData.total}
+            limit={limit}
+          />
         </div>
       </div>
     </div>

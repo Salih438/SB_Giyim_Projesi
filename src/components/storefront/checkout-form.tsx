@@ -2,35 +2,83 @@
 
 import { useState, useTransition } from 'react';
 import type { CartSummary } from '@/lib/services/cart.service';
+import type { AddressEntity, CouponEntity } from '@/lib/repositories/interfaces/types';
 import { createCheckoutSessionAction } from '@/lib/actions/storefront.checkout.actions';
+import { validateCouponAction } from '@/lib/actions/storefront.coupon.actions';
 import { shippingAddressSchema } from '@/lib/validations/order.validation';
+import Link from 'next/link';
 
 interface CheckoutFormProps {
   cartSummary: CartSummary;
   userEmail: string;
+  savedAddresses?: AddressEntity[];
 }
 
-export function CheckoutForm({ cartSummary, userEmail }: CheckoutFormProps) {
+export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: CheckoutFormProps) {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const [deliveryMethod, setDeliveryMethod] = useState<'standard' | 'express'>('standard');
+  const [acceptAgreements, setAcceptAgreements] = useState(true);
+
+  // Coupon State
+  const [couponCode, setCouponCode] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState<CouponEntity | null>(null);
+  const [discountAmount, setDiscountAmount] = useState(0);
+  const [couponError, setCouponError] = useState<string | null>(null);
+  const [isPendingCoupon, startCouponTransition] = useTransition();
+
+  // Find default address if available
+  const defaultAddress = savedAddresses.find((a) => a.isDefault) || savedAddresses[0];
+
+  const [selectedAddressId, setSelectedAddressId] = useState<string>(
+    defaultAddress ? defaultAddress.id : 'custom',
+  );
+
   const [formData, setFormData] = useState({
-    fullName: '',
-    addressLine: '',
-    city: '',
-    district: '',
-    postalCode: '',
-    phone: '',
+    fullName: defaultAddress ? defaultAddress.fullName : '',
+    addressLine: defaultAddress ? defaultAddress.fullAddress : '',
+    city: defaultAddress ? defaultAddress.city : '',
+    district: defaultAddress ? defaultAddress.district : '',
+    postalCode: defaultAddress?.postalCode || '',
+    phone: defaultAddress ? defaultAddress.phone : '',
   });
+
+  // When selected saved address changes, update form data
+  const handleSelectSavedAddress = (addressId: string) => {
+    setSelectedAddressId(addressId);
+    if (addressId === 'custom') {
+      setFormData({
+        fullName: '',
+        addressLine: '',
+        city: '',
+        district: '',
+        postalCode: '',
+        phone: '',
+      });
+    } else {
+      const addr = savedAddresses.find((a) => a.id === addressId);
+      if (addr) {
+        setFormData({
+          fullName: addr.fullName,
+          addressLine: addr.fullAddress,
+          city: addr.city,
+          district: addr.district,
+          postalCode: addr.postalCode || '',
+          phone: addr.phone,
+        });
+      }
+    }
+  };
 
   const items = cartSummary.cart.items ?? [];
   const subtotalKurus = cartSummary.subtotal;
 
-  const isFreeShipping = subtotalKurus >= 50000;
+  const discountedSubtotal = Math.max(0, subtotalKurus - discountAmount);
+  const isFreeShipping = discountedSubtotal >= 50000;
   const shippingKurus = deliveryMethod === 'express' ? 5990 : isFreeShipping ? 0 : 3990;
-  const totalKurus = subtotalKurus + shippingKurus;
+  const totalKurus = discountedSubtotal + shippingKurus;
 
   const formattedSubtotal = (subtotalKurus / 100).toLocaleString('tr-TR', {
     style: 'currency',
@@ -46,6 +94,36 @@ export function CheckoutForm({ cartSummary, userEmail }: CheckoutFormProps) {
     style: 'currency',
     currency: 'TRY',
   });
+
+  const handleApplyCoupon = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!couponCode.trim()) return;
+    setCouponError(null);
+
+    startCouponTransition(async () => {
+      const res = await validateCouponAction({
+        code: couponCode.trim(),
+        subtotalAmount: subtotalKurus,
+      });
+
+      if (!res.valid) {
+        setCouponError(res.error ?? 'Geçersiz kupon kodu');
+        setAppliedCoupon(null);
+        setDiscountAmount(0);
+      } else {
+        setAppliedCoupon(res.coupon ?? null);
+        setDiscountAmount(res.discountAmount);
+        setCouponError(null);
+      }
+    });
+  };
+
+  const handleRemoveCoupon = () => {
+    setAppliedCoupon(null);
+    setDiscountAmount(0);
+    setCouponCode('');
+    setCouponError(null);
+  };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -67,6 +145,11 @@ export function CheckoutForm({ cartSummary, userEmail }: CheckoutFormProps) {
     e.preventDefault();
     setError(null);
     setFieldErrors({});
+
+    if (!acceptAgreements) {
+      setError('Lütfen devam etmek için Ön Bilgilendirme ve Mesafeli Satış Sözleşmesini onaylayınız.');
+      return;
+    }
 
     // Client-side Zod validation
     const parsed = shippingAddressSchema.safeParse(formData);
@@ -121,6 +204,79 @@ export function CheckoutForm({ cartSummary, userEmail }: CheckoutFormProps) {
             className="w-full px-4 py-2.5 bg-white border border-[#EAE7E1] rounded-xl text-xs text-neutral-500 cursor-not-allowed"
           />
         </div>
+
+        {/* Saved Addresses Quick Selection */}
+        {savedAddresses.length > 0 && (
+          <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-6 sm:p-8 space-y-4">
+            <div className="flex justify-between items-center">
+              <h2 className="text-base font-bold text-neutral-950 tracking-tight">
+                Kayıtlı Adreslerinizden Seçin
+              </h2>
+              <Link
+                href="/account/addresses"
+                target="_blank"
+                className="text-[11px] font-bold text-neutral-700 hover:text-neutral-950 underline"
+              >
+                Adresleri Düzenle ↗
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {savedAddresses.map((addr) => (
+                <label
+                  key={addr.id}
+                  className={`p-4 rounded-2xl border cursor-pointer transition-all flex flex-col justify-between ${
+                    selectedAddressId === addr.id
+                      ? 'border-neutral-950 bg-white ring-1 ring-neutral-950 shadow-xs'
+                      : 'border-[#EAE7E1] bg-white/60 hover:border-neutral-400'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="radio"
+                        name="savedAddressSelect"
+                        value={addr.id}
+                        checked={selectedAddressId === addr.id}
+                        onChange={() => handleSelectSavedAddress(addr.id)}
+                        className="accent-neutral-950"
+                      />
+                      <span className="font-bold text-xs text-neutral-900">{addr.title}</span>
+                    </div>
+                    {addr.isDefault && (
+                      <span className="text-[9px] font-bold bg-neutral-900 text-white px-1.5 py-0.5 rounded">
+                        Varsayılan
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-[11px] text-neutral-600 mt-2 space-y-0.5 pl-5">
+                    <div className="font-semibold text-neutral-800">{addr.fullName}</div>
+                    <div className="line-clamp-2">{addr.fullAddress}</div>
+                    <div className="text-neutral-400">{addr.district} / {addr.city}</div>
+                  </div>
+                </label>
+              ))}
+
+              <label
+                className={`p-4 rounded-2xl border cursor-pointer transition-all flex items-center gap-3 ${
+                  selectedAddressId === 'custom'
+                    ? 'border-neutral-950 bg-white ring-1 ring-neutral-950'
+                    : 'border-[#EAE7E1] bg-white/60 hover:border-neutral-400'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="savedAddressSelect"
+                  value="custom"
+                  checked={selectedAddressId === 'custom'}
+                  onChange={() => handleSelectSavedAddress('custom')}
+                  className="accent-neutral-950"
+                />
+                <span className="text-xs font-bold text-neutral-900">+ Yeni Farklı Bir Adres Gir</span>
+              </label>
+            </div>
+          </div>
+        )}
 
         {/* Delivery Address Form */}
         <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-6 sm:p-8 space-y-6">
@@ -240,7 +396,7 @@ export function CheckoutForm({ cartSummary, userEmail }: CheckoutFormProps) {
                 required
                 value={formData.postalCode}
                 onChange={handleInputChange}
-                placeholder="34000"
+                placeholder="34710"
                 className={`w-full px-4 py-2.5 bg-white border rounded-xl text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none transition-colors ${
                   fieldErrors['postalCode']
                     ? 'border-red-400 focus:border-red-500 bg-red-50/20'
@@ -256,7 +412,7 @@ export function CheckoutForm({ cartSummary, userEmail }: CheckoutFormProps) {
 
             <div className="sm:col-span-2">
               <label htmlFor="addressLine" className="block text-xs font-semibold text-neutral-700 mb-1.5">
-                Açık Adres (Cadde, Mahalle, Sokak, Bina No)
+                Açık Adres (Cadde, Mahalle, Bina No, Daire)
               </label>
               <input
                 id="addressLine"
@@ -265,7 +421,7 @@ export function CheckoutForm({ cartSummary, userEmail }: CheckoutFormProps) {
                 required
                 value={formData.addressLine}
                 onChange={handleInputChange}
-                placeholder="Mahalle, cadde ve kapı numaranızı eksiksiz giriniz"
+                placeholder="Örn: Bağdat Cad. No:123 Daire:4"
                 className={`w-full px-4 py-2.5 bg-white border rounded-xl text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none transition-colors ${
                   fieldErrors['addressLine']
                     ? 'border-red-400 focus:border-red-500 bg-red-50/20'
@@ -281,7 +437,7 @@ export function CheckoutForm({ cartSummary, userEmail }: CheckoutFormProps) {
           </div>
         </div>
 
-        {/* Delivery Method Selector */}
+        {/* Delivery Method */}
         <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-6 sm:p-8 space-y-4">
           <h2 className="text-base font-bold text-neutral-950 tracking-tight">
             2. Teslimat Yöntemi
@@ -341,7 +497,7 @@ export function CheckoutForm({ cartSummary, userEmail }: CheckoutFormProps) {
         </div>
       </div>
 
-      {/* Right: Order Summary */}
+      {/* Right: Order Summary, Coupon & Legal Agreement Checkbox */}
       <div className="space-y-6">
         <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-6 sm:p-8 space-y-6 shadow-xs">
           <h2 className="text-xs font-bold uppercase tracking-widest text-neutral-950 border-b border-[#EAE7E1] pb-4">
@@ -367,11 +523,61 @@ export function CheckoutForm({ cartSummary, userEmail }: CheckoutFormProps) {
             ))}
           </div>
 
+          {/* Coupon Code Section */}
+          <div className="border-t border-[#EAE7E1] pt-4 space-y-2">
+            {!appliedCoupon ? (
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={couponCode}
+                  onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                  placeholder="İndirim Kodu / Kupon"
+                  className="flex-1 px-3 py-2 bg-white border border-[#EAE7E1] rounded-xl text-xs uppercase font-mono text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900"
+                />
+                <button
+                  type="button"
+                  onClick={handleApplyCoupon}
+                  disabled={isPendingCoupon || !couponCode.trim()}
+                  className="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-bold uppercase rounded-xl transition-colors disabled:opacity-50"
+                >
+                  {isPendingCoupon ? '...' : 'Uygula'}
+                </button>
+              </div>
+            ) : (
+              <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between text-xs">
+                <div className="flex items-center gap-2">
+                  <span className="text-emerald-700 font-bold">✓ {appliedCoupon.code}</span>
+                  <span className="text-emerald-600 text-[11px]">
+                    (-{(discountAmount / 100).toLocaleString('tr-TR', { style: 'currency', currency: 'TRY' })})
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleRemoveCoupon}
+                  className="text-red-500 hover:text-red-700 font-bold text-xs ml-2"
+                >
+                  Kaldır
+                </button>
+              </div>
+            )}
+            {couponError && (
+              <p className="text-[11px] text-red-600 font-medium">{couponError}</p>
+            )}
+          </div>
+
           <div className="space-y-2 border-t border-[#EAE7E1] pt-4 text-xs">
             <div className="flex justify-between text-neutral-600">
               <span>Ara Toplam</span>
               <span className="font-mono text-neutral-900">{formattedSubtotal}</span>
             </div>
+            {discountAmount > 0 && (
+              <div className="flex justify-between text-xs text-emerald-700 font-semibold">
+                <span>Kupon İndirimi</span>
+                <span className="font-mono">
+                  -{(discountAmount / 100).toLocaleString('tr-TR', { style: 'currency', currency: 'TRY' })}
+                </span>
+              </div>
+            )}
             <div className="flex justify-between text-neutral-600">
               <span>Kargo</span>
               <span className="font-mono text-neutral-900">{formattedShipping}</span>
@@ -382,9 +588,40 @@ export function CheckoutForm({ cartSummary, userEmail }: CheckoutFormProps) {
             </div>
           </div>
 
+          {/* Legal Compliance Checkbox */}
+          <div className="border-t border-[#EAE7E1] pt-4 space-y-2">
+            <div className="flex items-start gap-2.5">
+              <input
+                type="checkbox"
+                id="acceptAgreements"
+                checked={acceptAgreements}
+                onChange={(e) => setAcceptAgreements(e.target.checked)}
+                className="mt-1 w-4 h-4 rounded border-[#EAE7E1] text-neutral-900 focus:ring-0 cursor-pointer"
+              />
+              <label htmlFor="acceptAgreements" className="text-[11px] text-neutral-600 leading-tight cursor-pointer">
+                <Link
+                  href="/pages/on-bilgilendirme-formu"
+                  target="_blank"
+                  className="font-bold text-neutral-900 underline"
+                >
+                  Ön Bilgilendirme Koşulları
+                </Link>
+                &apos;nı ve{' '}
+                <Link
+                  href="/pages/mesafeli-satis-sozlesmesi"
+                  target="_blank"
+                  className="font-bold text-neutral-900 underline"
+                >
+                  Mesafeli Satış Sözleşmesi
+                </Link>
+                &apos;ni okudum, onaylıyorum.
+              </label>
+            </div>
+          </div>
+
           <button
             type="submit"
-            disabled={isPending}
+            disabled={isPending || !acceptAgreements}
             className="w-full py-4 bg-neutral-950 hover:bg-neutral-800 disabled:bg-neutral-300 text-white font-bold text-xs uppercase tracking-widest rounded-xl transition-all shadow-md flex items-center justify-center gap-2"
           >
             {isPending ? 'Ödeme Sayfası Açılıyor...' : 'Güvenli Ödemeye İlerle →'}
