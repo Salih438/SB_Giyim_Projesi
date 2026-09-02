@@ -8,6 +8,7 @@ describe('ResendEmailProvider', () => {
     userId: 'u123',
     status: 'PROCESSING',
     totalAmount: 149900,
+    discountAmount: 0,
     shippingCarrier: 'Yurtiçi Kargo',
     trackingNumber: '123456789012',
     createdAt: new Date(),

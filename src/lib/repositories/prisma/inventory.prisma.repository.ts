@@ -96,20 +96,27 @@ export class PrismaInventoryRepository extends BasePrismaRepository implements I
   }
 
   async decrement(variantId: string, quantity: number): Promise<InventoryEntity> {
-    const current: Inventory | null = await this.db.inventory.findUnique({
-      where: { variantId },
-    });
+    // Single atomic conditional UPDATE to prevent race conditions
+    const count = await this.db.$executeRaw`
+      UPDATE inventory
+      SET quantity = quantity - ${quantity}
+      WHERE variant_id = ${variantId} AND quantity >= ${quantity}
+    `;
 
-    if (!current || current.quantity < quantity) {
+    if (count === 0) {
+      const current = await this.db.inventory.findUnique({
+        where: { variantId },
+      });
       throw new InsufficientStockError(variantId, quantity, current?.quantity ?? 0);
     }
 
-    const updated: Inventory = await this.db.inventory.update({
+    const updated = await this.db.inventory.findUnique({
       where: { variantId },
-      data: {
-        quantity: { decrement: quantity },
-      },
     });
+
+    if (!updated) {
+      throw new InsufficientStockError(variantId, quantity, 0);
+    }
 
     return {
       id: updated.id,

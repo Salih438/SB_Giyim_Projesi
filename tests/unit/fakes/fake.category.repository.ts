@@ -67,4 +67,9 @@ export class FakeCategoryRepository implements ICategoryRepository {
   async delete(id: string): Promise<void> {
     this.categories = this.categories.filter((c) => c.id !== id);
   }
+
+  async hasProducts(categoryId: string): Promise<boolean> {
+    void categoryId;
+    return false;
+  }
 }

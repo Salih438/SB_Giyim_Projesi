@@ -22,6 +22,10 @@ export class ProductImageService {
     return this.imageRepo.delete(id);
   }
 
+  async deleteByProduct(productId: string): Promise<void> {
+    return this.imageRepo.deleteByProduct(productId);
+  }
+
   async setPrimary(productId: string, imageId: string): Promise<void> {
     return this.imageRepo.setPrimary(productId, imageId);
   }

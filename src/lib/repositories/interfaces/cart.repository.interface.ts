@@ -43,4 +43,9 @@ export interface ICartRepository {
    * Clears all items from a cart.
    */
   clearCart(cartId: string): Promise<void>;
+
+  /**
+   * Deletes all carts associated with a user (e.g. for account erasure).
+   */
+  deleteByUser(userId: string): Promise<void>;
 }

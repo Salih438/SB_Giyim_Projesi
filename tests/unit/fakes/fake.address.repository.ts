@@ -68,6 +68,10 @@ export class FakeAddressRepository implements IAddressRepository {
     this.addresses = this.addresses.filter((a) => a.id !== id);
   }
 
+  async deleteByUser(userId: string): Promise<void> {
+    this.addresses = this.addresses.filter((a) => a.userId !== userId);
+  }
+
   async setDefault(id: string, userId: string): Promise<void> {
     this.addresses.forEach((a) => {
       if (a.userId === userId) a.isDefault = a.id === id;

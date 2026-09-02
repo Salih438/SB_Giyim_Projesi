@@ -169,6 +169,8 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
       const res = await createCheckoutSessionAction({
         shippingAddress: formData,
         deliveryMethod,
+        couponCode: appliedCoupon?.code,
+        acceptAgreements: true,
       });
 
       if (!res.success) {

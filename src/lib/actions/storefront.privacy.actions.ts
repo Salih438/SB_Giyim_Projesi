@@ -4,6 +4,12 @@ import { createSupabaseServerClient } from '../supabase/server';
 import { prisma } from '../db';
 import { PrismaOrderRepository } from '../repositories/prisma/order.prisma.repository';
 import { PrismaAddressRepository } from '../repositories/prisma/address.prisma.repository';
+import { PrismaReviewRepository } from '../repositories/prisma/review.prisma.repository';
+import { PrismaCartRepository } from '../repositories/prisma/cart.prisma.repository';
+import { PrismaVariantRepository } from '../repositories/prisma/variant.prisma.repository';
+import { AddressService } from '../services/address.service';
+import { ReviewService } from '../services/review.service';
+import { CartService } from '../services/cart.service';
 
 export interface UserDataExport {
   exportDate: string;
@@ -34,11 +40,15 @@ export async function exportUserDataAction(): Promise<{
 
     const orderRepo = new PrismaOrderRepository(prisma);
     const addressRepo = new PrismaAddressRepository(prisma);
+    const reviewRepo = new PrismaReviewRepository(prisma);
+
+    const addressService = new AddressService(addressRepo);
+    const reviewService = new ReviewService(reviewRepo);
 
     const [orders, addresses, reviews] = await Promise.all([
       orderRepo.listByUser(user.id),
-      addressRepo.listByUser(user.id),
-      prisma.review.findMany({ where: { userId: user.id } }),
+      addressService.listUserAddresses(user.id),
+      reviewService.listUserReviews(user.id),
     ]);
 
     const exportPayload: UserDataExport = {
@@ -107,11 +117,20 @@ export async function requestAccountDeletionAction(): Promise<{
       return { success: false, error: 'Oturum açmanız gerekmektedir.' };
     }
 
-    // 1. Delete PII data (Saved addresses, active carts, and customer reviews)
+    const addressRepo = new PrismaAddressRepository(prisma);
+    const reviewRepo = new PrismaReviewRepository(prisma);
+    const cartRepo = new PrismaCartRepository(prisma);
+    const variantRepo = new PrismaVariantRepository(prisma);
+
+    const addressService = new AddressService(addressRepo);
+    const reviewService = new ReviewService(reviewRepo);
+    const cartService = new CartService(cartRepo, variantRepo);
+
+    // 1. Delete PII data via domain services (Saved addresses, active carts, customer reviews)
     await Promise.all([
-      prisma.address.deleteMany({ where: { userId: user.id } }),
-      prisma.cart.deleteMany({ where: { userId: user.id } }),
-      prisma.review.deleteMany({ where: { userId: user.id } }),
+      addressService.deleteUserAddresses(user.id),
+      cartService.deleteUserCarts(user.id),
+      reviewService.deleteUserReviews(user.id),
     ]);
 
     // 2. Sign out active session

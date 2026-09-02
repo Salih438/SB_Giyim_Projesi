@@ -164,6 +164,10 @@ export class FakeProductImageRepository implements IProductImageRepository {
     this.images = this.images.filter((img) => img.id !== id);
   }
 
+  async deleteByProduct(productId: string): Promise<void> {
+    this.images = this.images.filter((img) => img.productId !== productId);
+  }
+
   async setPrimary(productId: string, imageId: string): Promise<void> {
     for (const img of this.images) {
       if (img.productId === productId) {

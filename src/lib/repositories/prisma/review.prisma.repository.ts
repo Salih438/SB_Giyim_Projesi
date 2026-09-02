@@ -102,6 +102,24 @@ export class PrismaReviewRepository extends BasePrismaRepository implements IRev
     return Boolean(purchased);
   }
 
+  async listByUser(userId: string): Promise<ReviewEntity[]> {
+    const reviewTable = (this.db as unknown as {
+      review: {
+        findMany: (args: unknown) => Promise<ReviewEntity[]>;
+      };
+    }).review;
+
+    const reviews = await reviewTable.findMany({
+      where: { userId },
+      include: {
+        images: true,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    return reviews;
+  }
+
   async delete(id: string): Promise<void> {
     const reviewTable = (this.db as unknown as {
       review: {
@@ -111,6 +129,18 @@ export class PrismaReviewRepository extends BasePrismaRepository implements IRev
 
     await reviewTable.delete({
       where: { id },
+    });
+  }
+
+  async deleteByUser(userId: string): Promise<void> {
+    const reviewTable = (this.db as unknown as {
+      review: {
+        deleteMany: (args: { where: { userId: string } }) => Promise<unknown>;
+      };
+    }).review;
+
+    await reviewTable.deleteMany({
+      where: { userId },
     });
   }
 }

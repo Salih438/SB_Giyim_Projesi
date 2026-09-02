@@ -10,6 +10,8 @@ export interface IOrderRepository {
   create(data: {
     userId: string;
     totalAmount: number;
+    discountAmount?: number;
+    couponId?: string | null;
     status?: OrderStatus;
     shippingCarrier?: string | null;
     trackingNumber?: string | null;

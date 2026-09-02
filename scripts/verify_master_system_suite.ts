@@ -265,13 +265,13 @@ async function runMasterTestSuite() {
 
     // Two-Phase Refund Flow
     const callerAdmin = { role: 'ADMIN' as const };
-    const cancelledOrder = await orderService.refundAndCancelOrder(order.id, callerAdmin, paymentProvider);
-    assert(cancelledOrder.status === 'CANCELLED', 'Order status transitioned to CANCELLED');
+    const refundedOrder = await orderService.refundAndCancelOrder(order.id, callerAdmin, paymentProvider);
+    assert(refundedOrder.status === 'REFUNDED', 'Order status transitioned to REFUNDED');
     assert(paymentProvider.refunds.length === 1, 'PaymentProvider.refundPayment was called once');
 
     // Double refund idempotency
-    const cancelledAgain = await orderService.refundAndCancelOrder(order.id, callerAdmin, paymentProvider);
-    assert(cancelledAgain.status === 'CANCELLED', 'Second cancellation returned safely');
+    const refundedAgain = await orderService.refundAndCancelOrder(order.id, callerAdmin, paymentProvider);
+    assert(refundedAgain.status === 'REFUNDED', 'Second refund returned safely with idempotent status');
     assert(paymentProvider.refunds.length === 1, 'Double refund blocked: PaymentProvider was NOT called again');
   }
 

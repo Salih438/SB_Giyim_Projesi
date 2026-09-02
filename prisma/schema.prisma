@@ -262,6 +262,8 @@ model Order {
   userId          String      @db.Uuid @map("user_id")
   status          OrderStatus @default(PENDING)
   totalAmount     Int         @map("total_amount") // purchase-time snapshot of the cart total
+  discountAmount  Int         @default(0) @map("discount_amount") // discount applied via coupon in kuruş
+  couponId        String?     @map("coupon_id") // coupon reference if applied
   shippingCarrier String?     @map("shipping_carrier")
   trackingNumber  String?     @map("tracking_number")
   createdAt       DateTime    @default(now()) @map("created_at")
@@ -272,6 +274,7 @@ model Order {
   payment Payment?
 
   @@index([userId])
+  @@index([couponId])
   @@map("orders")
 }
 

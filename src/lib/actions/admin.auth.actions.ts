@@ -50,7 +50,13 @@ export async function adminLoginAction(formData: FormData): Promise<ActionResult
     };
   }
 
-  redirect('/admin');
+  const redirectTo = formData.get('redirect') as string | null;
+  const target =
+    redirectTo && redirectTo.startsWith('/admin') && !redirectTo.startsWith('/admin/login')
+      ? redirectTo
+      : '/admin';
+
+  redirect(target);
 }
 
 export async function adminSignOutAction(): Promise<void> {

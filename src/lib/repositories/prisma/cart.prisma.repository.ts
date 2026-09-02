@@ -175,6 +175,12 @@ export class PrismaCartRepository extends BasePrismaRepository implements ICartR
     });
   }
 
+  async deleteByUser(userId: string): Promise<void> {
+    await this.db.cart.deleteMany({
+      where: { userId },
+    });
+  }
+
   private mapItemToEntity(item: CartItemWithVariantAndProduct): CartItemEntity {
     return {
       id: item.id,

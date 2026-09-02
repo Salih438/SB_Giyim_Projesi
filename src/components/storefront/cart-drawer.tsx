@@ -2,7 +2,7 @@
 
 import { useCart } from './cart-provider';
 import Link from 'next/link';
-import { useState, useEffect, useTransition } from 'react';
+import { useState, useEffect, useRef, useTransition } from 'react';
 import { validateCouponAction } from '@/lib/actions/storefront.coupon.actions';
 import type { CouponEntity } from '@/lib/repositories/interfaces/types';
 
@@ -11,6 +11,7 @@ const FREE_SHIPPING_THRESHOLD_KURUS = 50000; // 500.00 TL
 export function CartDrawer() {
   const { isOpen, closeCart, cartSummary, updateQuantity, removeItem } = useCart();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const drawerRef = useRef<HTMLDivElement>(null);
 
   // Coupon State
   const [couponCode, setCouponCode] = useState('');
@@ -19,16 +20,42 @@ export function CartDrawer() {
   const [couponError, setCouponError] = useState<string | null>(null);
   const [isPendingCoupon, startCouponTransition] = useTransition();
 
-  // ESC key listener and body scroll lock
+  // ESC key listener, focus trapping, and body scroll lock
   useEffect(() => {
     if (!isOpen) return;
 
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
+    // Focus the drawer on open
+    const previouslyFocusedElement = document.activeElement as HTMLElement | null;
+    drawerRef.current?.focus();
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         closeCart();
+      }
+
+      if (e.key === 'Tab' && drawerRef.current) {
+        const focusableElements = drawerRef.current.querySelectorAll<HTMLElement>(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+        );
+        if (focusableElements.length === 0) return;
+
+        const firstElement = focusableElements[0];
+        const lastElement = focusableElements[focusableElements.length - 1];
+
+        if (e.shiftKey) {
+          if (document.activeElement === firstElement) {
+            e.preventDefault();
+            lastElement?.focus();
+          }
+        } else {
+          if (document.activeElement === lastElement) {
+            e.preventDefault();
+            firstElement?.focus();
+          }
+        }
       }
     };
 
@@ -37,6 +64,7 @@ export function CartDrawer() {
     return () => {
       document.body.style.overflow = originalOverflow;
       window.removeEventListener('keydown', handleKeyDown);
+      previouslyFocusedElement?.focus();
     };
   }, [isOpen, closeCart]);
 
@@ -90,7 +118,12 @@ export function CartDrawer() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden">
+    <div
+      className="fixed inset-0 z-50 overflow-hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Alışveriş Sepeti"
+    >
       {/* Backdrop */}
       <div
         onClick={closeCart}
@@ -98,7 +131,11 @@ export function CartDrawer() {
       />
 
       <div className="fixed inset-y-0 right-0 max-w-full flex pl-0 sm:pl-10">
-        <div className="w-screen max-w-md bg-white border-l border-[#EAE7E1] shadow-2xl flex flex-col h-full animate-in slide-in-from-right duration-300">
+        <div
+          ref={drawerRef}
+          tabIndex={-1}
+          className="w-screen max-w-md bg-white border-l border-[#EAE7E1] shadow-2xl flex flex-col h-full animate-in slide-in-from-right duration-300 outline-none"
+        >
           {/* Header */}
           <div className="p-5 sm:p-6 border-b border-[#EAE7E1] flex items-center justify-between bg-[#FBF9F6] sticky top-0 z-10">
             <div className="flex items-center gap-3">

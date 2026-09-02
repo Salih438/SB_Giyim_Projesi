@@ -86,6 +86,12 @@ export class PrismaProductImageRepository extends BasePrismaRepository implement
     });
   }
 
+  async deleteByProduct(productId: string): Promise<void> {
+    await this.db.productImage.deleteMany({
+      where: { productId },
+    });
+  }
+
   async setPrimary(productId: string, imageId: string): Promise<void> {
     await this.db.productImage.updateMany({
       where: { productId },

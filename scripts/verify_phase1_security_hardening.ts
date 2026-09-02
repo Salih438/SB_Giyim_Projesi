@@ -124,7 +124,7 @@ async function runPhase1SecurityVerification() {
       trackingProvider,
     );
 
-    assert(refundedOrder.status === 'CANCELLED', 'Paid order was successfully transitioned to CANCELLED upon refund', `Status: ${refundedOrder.status}`);
+    assert(refundedOrder.status === 'REFUNDED', 'Paid order was successfully transitioned to REFUNDED upon refund', `Status: ${refundedOrder.status}`);
     assert(trackingProvider.refundCallCount === 1, 'Payment provider refundPayment was called exactly once', `Refund calls: ${trackingProvider.refundCallCount}`);
     const invAfterRefund = (await invRepo.getByVariantId('v1'))?.quantity;
     assert(invAfterRefund === 6, 'Inventory was safely restored from 5 to 6', `Inventory: ${invAfterRefund}`);
@@ -136,7 +136,7 @@ async function runPhase1SecurityVerification() {
       trackingProvider,
     );
 
-    assert(secondAttempt.status === 'CANCELLED', 'Second refund attempt returned safely without error');
+    assert(secondAttempt.status === 'REFUNDED', 'Second refund attempt returned safely without error');
     assert(trackingProvider.refundCallCount === 1, 'Double-refund blocked: paymentProvider was NOT called a second time', `Total refund calls: ${trackingProvider.refundCallCount}`);
     const invAfterSecondAttempt = (await invRepo.getByVariantId('v1'))?.quantity;
     assert(invAfterSecondAttempt === 6, 'Inventory was NOT incremented a second time (retained at 6)', `Inventory: ${invAfterSecondAttempt}`);

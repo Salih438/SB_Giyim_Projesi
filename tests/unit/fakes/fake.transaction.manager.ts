@@ -6,6 +6,7 @@ import { FakeProductRepository } from './fake.product.repository';
 import { FakeVariantRepository } from './fake.variant.repository';
 import { FakeCategoryRepository } from './fake.category.repository';
 import { FakeProfileRepository } from './fake.profile.repository';
+import { FakeCouponRepository } from './fake.coupon.repository';
 
 export class FakeTransactionManager implements ITransactionManager {
   constructor(
@@ -16,6 +17,7 @@ export class FakeTransactionManager implements ITransactionManager {
     public readonly variants: FakeVariantRepository,
     public readonly categories: FakeCategoryRepository = new FakeCategoryRepository(),
     public readonly profiles: FakeProfileRepository = new FakeProfileRepository(),
+    public readonly coupons: FakeCouponRepository = new FakeCouponRepository(),
   ) {}
 
   async run<T>(work: (ctx: ITransactionContext) => Promise<T>): Promise<T> {
@@ -25,6 +27,7 @@ export class FakeTransactionManager implements ITransactionManager {
     const inventorySnapshot = new Map(this.inventory.inventory);
     const cartsSnapshot = [...this.carts.carts];
     const cartItemsSnapshot = [...this.carts.cartItems];
+    const couponsSnapshot = this.coupons.coupons.map((c) => ({ ...c }));
 
     const ctx: ITransactionContext = {
       orders: this.orders,
@@ -34,6 +37,7 @@ export class FakeTransactionManager implements ITransactionManager {
       variants: this.variants,
       categories: this.categories,
       profiles: this.profiles,
+      coupons: this.coupons,
     };
 
     try {
@@ -45,6 +49,7 @@ export class FakeTransactionManager implements ITransactionManager {
       this.inventory.inventory = inventorySnapshot;
       this.carts.carts = cartsSnapshot;
       this.carts.cartItems = cartItemsSnapshot;
+      this.coupons.coupons = couponsSnapshot;
       throw error;
     }
   }

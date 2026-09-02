@@ -125,66 +125,80 @@ export function StorefrontNavbar({
                       {hasChildren && <span className="text-[9px] text-neutral-400">▾</span>}
                     </Link>
 
-                    {/* Mega Dropdown Menu with hover bridge and viewport bounding */}
+                    {/* Mega Dropdown Menu with hover bridge, anchoring and luxury aesthetics */}
                     {hasChildren && activeDropdown === cat.id && (
                       <div
-                        className={`absolute top-full pt-1 z-50 animate-in fade-in slide-in-from-top-2 duration-200 ${
+                        className={`absolute top-full -mt-px pt-2 z-50 animate-in fade-in slide-in-from-top-1 duration-200 ${
                           isRightAligned ? 'right-0' : 'left-0'
                         }`}
                       >
-                        <div className="w-[560px] max-w-[calc(100vw-2rem)] bg-white border border-[#EAE7E1] shadow-2xl p-8 rounded-2xl">
-                          <div className="grid grid-cols-2 gap-8">
+                        {/* Caret pointing directly to parent nav tab */}
+                        <div
+                          className={`absolute top-0.5 w-3 h-3 bg-white border-t border-l border-[#EAE7E1] rotate-45 z-20 pointer-events-none ${
+                            isRightAligned ? 'right-6' : 'left-6'
+                          }`}
+                        />
+
+                        {/* Elevated Card Container */}
+                        <div className="w-[540px] max-w-[calc(100vw-2rem)] bg-white/98 backdrop-blur-xl border border-[#EAE7E1] shadow-[0_25px_60px_-15px_rgba(0,0,0,0.18)] p-7 rounded-2xl relative z-10">
+                          <div className="grid grid-cols-2 gap-7">
                             {/* Subcategories Column */}
                             <div>
-                              <span className="text-[11px] font-bold tracking-widest text-neutral-400 uppercase block mb-4 border-b border-[#F0EBE1] pb-2">
+                              <span className="text-[10px] font-bold tracking-[0.25em] text-neutral-400 uppercase block mb-3 border-b border-[#F0EBE1] pb-2">
                                 {cat.name} Koleksiyonu
                               </span>
-                              <div className="space-y-2.5">
+                              <div className="space-y-1.5">
                                 <Link
                                   href={`/category/${cat.slug}`}
                                   onClick={() => setActiveDropdown(null)}
-                                  className="block text-xs font-bold text-neutral-900 hover:text-neutral-600 transition-colors"
+                                  className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold text-neutral-950 bg-[#F7F5F0] hover:bg-[#EAE7E1] transition-colors"
                                 >
-                                  Tüm {cat.name} Ürünleri →
+                                  <span>Tüm {cat.name} Ürünleri</span>
+                                  <span className="text-xs">→</span>
                                 </Link>
                                 {cat.children?.map((sub) => (
                                   <Link
                                     key={sub.id}
                                     href={`/category/${sub.slug}`}
                                     onClick={() => setActiveDropdown(null)}
-                                    className="block text-xs text-neutral-600 hover:text-neutral-950 hover:translate-x-1 transition-all"
+                                    className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-neutral-700 hover:text-neutral-950 hover:bg-[#F7F5F0] transition-all group/item"
                                   >
-                                    {sub.name}
+                                    <span>{sub.name}</span>
+                                    <span className="text-[10px] opacity-0 group-hover/item:opacity-100 group-hover/item:translate-x-0.5 transition-all text-neutral-400">
+                                      →
+                                    </span>
                                   </Link>
                                 ))}
                               </div>
                             </div>
 
-                            {/* Editorial Promo Banner */}
-                            <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-xl p-5 flex flex-col justify-between">
-                              <div>
-                                <span className="inline-block px-2 py-0.5 bg-neutral-900 text-white text-[9px] font-bold tracking-widest uppercase rounded mb-2">
+                            {/* Editorial Promo Banner Card */}
+                            <div className="bg-gradient-to-br from-[#FBF9F6] to-[#F5F1E9] border border-[#EAE7E1] rounded-2xl p-5 flex flex-col justify-between shadow-2xs">
+                              <div className="space-y-2">
+                                <span className="inline-block px-2.5 py-0.5 bg-neutral-950 text-white text-[9px] font-bold tracking-[0.2em] uppercase rounded-full">
                                   YENİ SEZON
                                 </span>
-                                <h4 className="font-serif text-sm font-bold text-neutral-900 leading-snug">
-                                  Zamansız Şıklık & Doğal Kumaşlar
+                                <h4 className="font-serif text-sm font-bold text-neutral-950 leading-snug">
+                                  {cat.name} Koleksiyonu & Zamansız Parçalar
                                 </h4>
-                                <p className="text-[11px] text-neutral-500 mt-1">
-                                  {cat.name} kategorisinde öne çıkan parçaları hemen inceleyin.
+                                <p className="text-[11px] text-neutral-600 leading-relaxed">
+                                  En yüksek kaliteli kumaşlar ve modern terzilik detaylarıyla hazırlanan seçkiyi hemen keşfedin.
                                 </p>
                               </div>
                               <Link
                                 href={`/category/${cat.slug}`}
                                 onClick={() => setActiveDropdown(null)}
-                                className="inline-block text-xs font-bold text-neutral-900 underline underline-offset-4 hover:text-neutral-600 mt-4"
+                                className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-neutral-950 hover:text-neutral-600 transition-colors group/cta"
                               >
-                                Koleksiyonu Keşfet →
+                                <span>Koleksiyonu Keşfet</span>
+                                <span className="group-hover/cta:translate-x-1 transition-transform">→</span>
                               </Link>
                             </div>
                           </div>
                         </div>
                       </div>
                     )}
+
                   </div>
                 );
               })}

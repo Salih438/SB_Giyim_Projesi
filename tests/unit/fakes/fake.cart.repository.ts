@@ -78,6 +78,12 @@ export class FakeCartRepository implements ICartRepository {
     this.cartItems = this.cartItems.filter((i) => i.cartId !== cartId);
   }
 
+  async deleteByUser(userId: string): Promise<void> {
+    const userCartIds = new Set(this.carts.filter((c) => c.userId === userId).map((c) => c.id));
+    this.cartItems = this.cartItems.filter((i) => !userCartIds.has(i.cartId));
+    this.carts = this.carts.filter((c) => c.userId !== userId);
+  }
+
   private hydrate(cart: CartEntity): CartEntity {
     return {
       ...cart,

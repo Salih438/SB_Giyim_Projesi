@@ -154,6 +154,8 @@ export interface OrderEntity {
   userId: string;
   status: OrderStatus;
   totalAmount: number; // snapshot in kuruş
+  discountAmount: number; // snapshot in kuruş (0 = no discount)
+  couponId?: string | null;
   shippingCarrier?: string | null;
   trackingNumber?: string | null;
   createdAt: Date;

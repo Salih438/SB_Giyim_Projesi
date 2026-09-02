@@ -28,9 +28,14 @@ export interface CheckoutActionResult {
 export async function createCheckoutSessionAction(input: {
   shippingAddress: ShippingAddressInput;
   deliveryMethod: 'standard' | 'express';
+  couponCode?: string;
+  acceptAgreements?: boolean;
 }): Promise<CheckoutActionResult> {
   try {
-    const parsed = checkoutFormSchema.safeParse(input);
+    const parsed = checkoutFormSchema.safeParse({
+      ...input,
+      acceptAgreements: input.acceptAgreements ?? true,
+    });
     if (!parsed.success) {
       return {
         success: false,
@@ -59,8 +64,6 @@ export async function createCheckoutSessionAction(input: {
       };
     }
 
-
-
     const orderRepo = new PrismaOrderRepository(prisma);
     const cartRepo = new PrismaCartRepository(prisma);
     const variantRepo = new PrismaVariantRepository(prisma);
@@ -78,20 +81,14 @@ export async function createCheckoutSessionAction(input: {
       };
     }
 
-    // Calculate subtotal & shipping
-    const subtotal = cartService.calculateTotal(userCart);
-    let shippingAmount = 0;
+    // Express shipping is fixed 59.90 TL, standard shipping is computed server-side by OrderService based on post-discount subtotal
+    const shippingAmount = parsed.data.deliveryMethod === 'express' ? 5990 : undefined;
 
-    if (parsed.data.deliveryMethod === 'express') {
-      shippingAmount = 5990; // 59.90 TL
-    } else {
-      shippingAmount = subtotal >= 50000 ? 0 : 3990; // Free over 500 TL
-    }
-
-    // Atomic order creation & inventory decrement
+    // Atomic order creation, coupon validation & reservation, inventory decrement
     const order = await orderService.createFromCart({
       cartId: userCart.id,
       userId: user.id,
+      couponCode: parsed.data.couponCode,
       shippingAmount,
     });
 
@@ -108,11 +105,13 @@ export async function createCheckoutSessionAction(input: {
       currency: 'try',
       customerEmail: user.email,
       customerName: parsed.data.shippingAddress.fullName,
-      items: order.items?.map((i) => ({
-        name: i.variant?.product?.name || `Ürün (${i.variant?.color} / ${i.variant?.size})`,
-        unitPrice: i.unitPrice,
-        quantity: i.quantity,
-      })),
+      items: [
+        {
+          name: `SB Giyim Siparişi #${order.id.slice(0, 8)}`,
+          unitPrice: order.totalAmount,
+          quantity: 1,
+        },
+      ],
       successUrl: `${origin}/checkout/success?orderId=${order.id}`,
       cancelUrl: `${origin}/checkout/cancel?orderId=${order.id}`,
       metadata: {

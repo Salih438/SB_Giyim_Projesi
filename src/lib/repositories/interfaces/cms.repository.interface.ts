@@ -40,5 +40,6 @@ export interface IProductImageRepository {
     }>,
   ): Promise<ProductImageEntity>;
   delete(id: string): Promise<void>;
+  deleteByProduct(productId: string): Promise<void>;
   setPrimary(productId: string, imageId: string): Promise<void>;
 }

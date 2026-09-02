@@ -110,29 +110,32 @@ export class CartService {
       return targetCart;
     }
 
-    const targetItems = targetCart.items ?? [];
+    try {
+      const targetItems = targetCart.items ?? [];
 
-    for (const sourceItem of sourceCart.items) {
-      const existingTargetItem = targetItems.find((ti) => ti.variantId === sourceItem.variantId);
-      const availableStock = await getStockForVariant(sourceItem.variantId);
+      for (const sourceItem of sourceCart.items) {
+        const existingTargetItem = targetItems.find((ti) => ti.variantId === sourceItem.variantId);
+        const availableStock = await getStockForVariant(sourceItem.variantId);
 
-      if (availableStock <= 0) {
-        continue;
-      }
+        if (availableStock <= 0) {
+          continue;
+        }
 
-      if (existingTargetItem) {
-        const combinedQuantity = existingTargetItem.quantity + sourceItem.quantity;
-        const clampedQuantity = Math.min(combinedQuantity, availableStock);
-        await this.cartRepo.updateItemQuantity(existingTargetItem.id, clampedQuantity);
-      } else {
-        const clampedQuantity = Math.min(sourceItem.quantity, availableStock);
-        if (clampedQuantity > 0) {
-          await this.cartRepo.addItem(targetCartId, sourceItem.variantId, clampedQuantity);
+        if (existingTargetItem) {
+          const combinedQuantity = existingTargetItem.quantity + sourceItem.quantity;
+          const clampedQuantity = Math.min(combinedQuantity, availableStock);
+          await this.cartRepo.updateItemQuantity(existingTargetItem.id, clampedQuantity);
+        } else {
+          const clampedQuantity = Math.min(sourceItem.quantity, availableStock);
+          if (clampedQuantity > 0) {
+            await this.cartRepo.addItem(targetCartId, sourceItem.variantId, clampedQuantity);
+          }
         }
       }
+    } finally {
+      await this.cartRepo.clearCart(sourceCartId);
     }
 
-    await this.cartRepo.clearCart(sourceCartId);
     const updated = await this.cartRepo.getById(targetCartId);
     return updated!;
   }
@@ -171,5 +174,12 @@ export class CartService {
       itemCount,
       subtotal,
     };
+  }
+
+  /**
+   * Deletes all carts for a user (e.g. for GDPR/KVKK erasure).
+   */
+  async deleteUserCarts(userId: string): Promise<void> {
+    await this.cartRepo.deleteByUser(userId);
   }
 }

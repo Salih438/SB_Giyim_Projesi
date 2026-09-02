@@ -42,6 +42,8 @@ export class PrismaOrderRepository extends BasePrismaRepository implements IOrde
   async create(data: {
     userId: string;
     totalAmount: number;
+    discountAmount?: number;
+    couponId?: string | null;
     status?: OrderStatus;
     items: Array<{
       variantId: string;
@@ -53,6 +55,8 @@ export class PrismaOrderRepository extends BasePrismaRepository implements IOrde
       data: {
         userId: data.userId,
         totalAmount: data.totalAmount,
+        discountAmount: data.discountAmount ?? 0,
+        couponId: data.couponId ?? null,
         status: data.status ?? 'PENDING',
         items: {
           create: data.items.map((item) => ({
@@ -181,12 +185,14 @@ export class PrismaOrderRepository extends BasePrismaRepository implements IOrde
     return this.mapOrderToEntity(updated);
   }
 
-  private mapOrderToEntity(order: OrderWithItems & { shippingCarrier?: string | null; trackingNumber?: string | null }): OrderEntity {
+  private mapOrderToEntity(order: OrderWithItems & { shippingCarrier?: string | null; trackingNumber?: string | null; discountAmount?: number; couponId?: string | null }): OrderEntity {
     return {
       id: order.id,
       userId: order.userId,
       status: order.status as OrderStatus,
       totalAmount: order.totalAmount,
+      discountAmount: order.discountAmount ?? 0,
+      couponId: order.couponId ?? null,
       shippingCarrier: order.shippingCarrier ?? null,
       trackingNumber: order.trackingNumber ?? null,
       createdAt: order.createdAt,

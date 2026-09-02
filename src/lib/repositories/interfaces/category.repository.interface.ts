@@ -33,4 +33,9 @@ export interface ICategoryRepository {
    * Deletes a category by ID.
    */
   delete(id: string): Promise<void>;
+
+  /**
+   * Checks whether any active products are associated with this category.
+   */
+  hasProducts(categoryId: string): Promise<boolean>;
 }

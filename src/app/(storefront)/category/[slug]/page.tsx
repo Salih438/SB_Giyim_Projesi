@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { prisma } from '@/lib/db';
 import { PrismaProductRepository } from '@/lib/repositories/prisma/product.prisma.repository';
 import { PrismaCategoryRepository } from '@/lib/repositories/prisma/category.prisma.repository';
@@ -27,6 +28,46 @@ interface CategoryPageProps {
   }>;
 }
 
+export async function generateMetadata({ params }: CategoryPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const categoryRepo = new PrismaCategoryRepository(prisma);
+  const categoryService = new CategoryService(categoryRepo);
+
+  let category;
+  try {
+    category = await categoryService.getBySlug(slug);
+  } catch {
+    return {
+      title: 'Kategori Bulunamadı | SB Giyim',
+    };
+  }
+
+  if (!category) {
+    return {
+      title: 'Kategori Bulunamadı | SB Giyim',
+    };
+  }
+
+  const title = `${category.name} Koleksiyonu | SB Giyim Luxury Ready-to-Wear`;
+  const description = `SB Giyim ${category.name} koleksiyonunu keşfedin. Özel tasarım, premium kumaşlar ve lüks hazır giyim.`;
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: 'website',
+      url: `https://sbgiyim.com/category/${category.slug}`,
+    },
+    twitter: {
+      card: 'summary',
+      title,
+      description,
+    },
+  };
+}
+
 export default async function CategoryPage({ params, searchParams }: CategoryPageProps) {
   const { slug } = await params;
   const searchParamsResolved = await searchParams;
@@ -48,14 +89,18 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
   const descendantCategoryIds = await categoryService.getDescendantCategoryIds(slug);
   const categories = await categoryService.getTree();
 
-  const minPriceKurus = searchParamsResolved.minPrice
-    ? Math.round(parseFloat(searchParamsResolved.minPrice) * 100)
-    : undefined;
-  const maxPriceKurus = searchParamsResolved.maxPrice
-    ? Math.round(parseFloat(searchParamsResolved.maxPrice) * 100)
-    : undefined;
-  const page = searchParamsResolved.page ? Math.max(1, parseInt(searchParamsResolved.page, 10)) : 1;
-  const limit = searchParamsResolved.limit ? Math.max(1, parseInt(searchParamsResolved.limit, 10)) : 12;
+  // Convert TL search params into kuruş for database query with safe NaN guards
+  const rawMinPrice = searchParamsResolved.minPrice ? parseFloat(searchParamsResolved.minPrice) : NaN;
+  const rawMaxPrice = searchParamsResolved.maxPrice ? parseFloat(searchParamsResolved.maxPrice) : NaN;
+  const minPriceKurus = Number.isFinite(rawMinPrice) && rawMinPrice >= 0 ? Math.round(rawMinPrice * 100) : undefined;
+  const maxPriceKurus = Number.isFinite(rawMaxPrice) && rawMaxPrice >= 0 ? Math.round(rawMaxPrice * 100) : undefined;
+
+  const rawPage = searchParamsResolved.page ? parseInt(searchParamsResolved.page, 10) : 1;
+  const page = Number.isFinite(rawPage) && rawPage >= 1 ? rawPage : 1;
+
+  const rawLimit = searchParamsResolved.limit ? parseInt(searchParamsResolved.limit, 10) : 12;
+  const limit = Number.isFinite(rawLimit) && rawLimit >= 1 && rawLimit <= 100 ? rawLimit : 12;
+
   const inStockOnly = searchParamsResolved.inStock === 'true';
 
   const productsData = await productService.listFiltered({

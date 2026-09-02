@@ -87,6 +87,12 @@ export class PrismaAddressRepository extends BasePrismaRepository implements IAd
     });
   }
 
+  async deleteByUser(userId: string): Promise<void> {
+    await (this.db as unknown as { address: { deleteMany: (args: { where: { userId: string } }) => Promise<unknown> } }).address.deleteMany({
+      where: { userId },
+    });
+  }
+
   async setDefault(id: string, userId: string): Promise<void> {
     await (this.db as unknown as { address: { updateMany: (args: unknown) => Promise<unknown> } }).address.updateMany({
       where: { userId },

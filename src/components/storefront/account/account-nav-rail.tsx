@@ -1,9 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { useTransition } from 'react';
-import { createSupabaseBrowserClient } from '@/lib/supabase/client';
+import { customerSignOutAction } from '@/lib/actions/storefront.auth.actions';
 
 interface AccountNavRailProps {
   userRole?: 'CUSTOMER' | 'ADMIN';
@@ -13,15 +13,11 @@ interface AccountNavRailProps {
 
 export function AccountNavRail({ userRole, orderCount }: AccountNavRailProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
   const handleSignOut = () => {
     startTransition(async () => {
-      const supabase = createSupabaseBrowserClient();
-      await supabase.auth.signOut();
-      router.push('/login');
-      router.refresh();
+      await customerSignOutAction();
     });
   };
 

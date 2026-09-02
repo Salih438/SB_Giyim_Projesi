@@ -1,6 +1,7 @@
 'use server';
 
 import { requireAdminUser } from '../auth/admin-guard';
+import { createSupabaseAdminClient } from '../supabase/server';
 import { prisma } from '../db';
 import { PrismaOrderRepository } from '../repositories/prisma/order.prisma.repository';
 import { PrismaCartRepository } from '../repositories/prisma/cart.prisma.repository';
@@ -29,18 +30,21 @@ export async function updateOrderStatusAction(
     // If marked as SHIPPED with tracking info, attempt to dispatch shipping update email
     if (status === 'SHIPPED' && trackingInfo?.shippingCarrier && trackingInfo?.trackingNumber) {
       try {
-        const profile = await prisma.profile.findUnique({
-          where: { id: updated.userId },
-        });
-        if (profile) {
+        const supabaseAdmin = createSupabaseAdminClient();
+        const { data: { user: authUser } } = await supabaseAdmin.auth.admin.getUserById(updated.userId);
+        const customerEmail = authUser?.email;
+
+        if (customerEmail) {
           const emailProvider = new ResendEmailProvider();
           // Attempt email send (non-blocking)
           await emailProvider.sendShippingUpdate({
-            to: (profile as { email?: string }).email || 'musteri@sbgiyim.com',
+            to: customerEmail,
             order: updated,
             carrier: trackingInfo.shippingCarrier,
             trackingNumber: trackingInfo.trackingNumber,
           });
+        } else {
+          console.warn(`[Admin] No auth email found for userId ${updated.userId}; skipping shipping notification email.`);
         }
       } catch (emailErr) {
         console.error('[Admin] Shipping email dispatch error (non-blocking):', emailErr);

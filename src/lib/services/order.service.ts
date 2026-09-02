@@ -5,6 +5,10 @@ import type { IPaymentProvider } from '../payments/interfaces/payment.provider.i
 import type { OrderEntity, OrderStatus } from '../repositories/interfaces/types';
 import {
   CartNotFoundError,
+  CouponExpiredError,
+  CouponInactiveError,
+  CouponMinAmountNotMetError,
+  CouponNotFoundError,
   EmptyCartCheckoutError,
   InvalidOrderStatusTransitionError,
   OrderNotFoundError,
@@ -44,8 +48,9 @@ export class OrderService {
 
   /**
    * Creates an order from an active customer cart inside an atomic transaction.
-   * Enforces stock validation, inventory decrement, price snapshotting, and cart clearing.
-   * Rolls back completely if any item fails stock validation.
+   * Enforces stock validation, inventory decrement, coupon re-validation & atomic usage reservation,
+   * price snapshotting, and cart clearing.
+   * Rolls back completely if any item fails stock validation or if coupon limits are exceeded.
    */
   async createFromCart(input: CreateOrderFromCartInput): Promise<OrderEntity> {
     const validated = validate(createOrderFromCartSchema, input);
@@ -93,19 +98,66 @@ export class OrderService {
         itemsSubtotal += unitPrice * item.quantity;
       }
 
+      // 2. Server-Side Coupon Re-validation & Atomic Usage Increment Phase
+      let discountAmount = 0;
+      let couponId: string | null = null;
 
-      const shippingCost = validated.shippingAmount ?? 0;
-      const totalAmount = itemsSubtotal + shippingCost;
+      if (validated.couponCode) {
+        const coupon = await ctx.coupons.findByCode(validated.couponCode);
+        if (!coupon) {
+          throw new CouponNotFoundError(validated.couponCode);
+        }
 
-      // 2. Order & Snapshot Line Items Creation
+        if (!coupon.isActive) {
+          throw new CouponInactiveError(coupon.code);
+        }
+
+        if (coupon.expiresAt && coupon.expiresAt < new Date()) {
+          throw new CouponExpiredError(coupon.code);
+        }
+
+        if (coupon.minOrderAmount > 0 && itemsSubtotal < coupon.minOrderAmount) {
+          throw new CouponMinAmountNotMetError(coupon.code, coupon.minOrderAmount, itemsSubtotal);
+        }
+
+        // Compute discount value server-side
+        if (coupon.discountType === 'PERCENTAGE') {
+          discountAmount = Math.round((itemsSubtotal * coupon.discountValue) / 100);
+        } else if (coupon.discountType === 'FIXED_AMOUNT') {
+          discountAmount = Math.min(coupon.discountValue, itemsSubtotal);
+        }
+
+        // Clamp discount to not exceed itemsSubtotal
+        discountAmount = Math.max(0, Math.min(discountAmount, itemsSubtotal));
+
+        // Atomically reserve usage slot (conditional UPDATE where used_count < usage_limit)
+        await ctx.coupons.incrementUsage(coupon.id);
+        couponId = coupon.id;
+      }
+
+      const discountedSubtotal = Math.max(0, itemsSubtotal - discountAmount);
+
+      // 3. Shipping Calculation (Post-discount subtotal threshold rule)
+      let shippingCost = 0;
+      if (validated.shippingAmount !== undefined) {
+        shippingCost = validated.shippingAmount;
+      } else {
+        shippingCost = discountedSubtotal >= 50000 ? 0 : 3990; // 500 TL threshold
+      }
+
+      const totalAmount = discountedSubtotal + shippingCost;
+
+      // 4. Order & Snapshot Line Items Creation
       const createdOrder = await ctx.orders.create({
         userId: validated.userId,
         totalAmount,
+        discountAmount,
+        couponId,
         status: 'PENDING',
         items: orderLineItems,
       });
 
-      // 3. Cart Clearance
+      // 5. Cart Clearance
       await ctx.carts.clearCart(validated.cartId);
 
       return createdOrder;
@@ -215,8 +267,8 @@ export class OrderService {
         }
       }
 
-      // 2. Update Order Status
-      return ctx.orders.updateStatus(orderId, 'CANCELLED');
+      // 2. Update Order Status to REFUNDED
+      return ctx.orders.updateStatus(orderId, 'REFUNDED');
     });
   }
 

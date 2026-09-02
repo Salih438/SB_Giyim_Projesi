@@ -51,7 +51,17 @@ export class FakeReviewRepository implements IReviewRepository {
     return this.purchasedPairs.has(`${userId}:${productId}`);
   }
 
+  async listByUser(userId: string): Promise<ReviewEntity[]> {
+    return this.reviews
+      .filter((r) => r.userId === userId)
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  }
+
   async delete(id: string): Promise<void> {
     this.reviews = this.reviews.filter((r) => r.id !== id);
+  }
+
+  async deleteByUser(userId: string): Promise<void> {
+    this.reviews = this.reviews.filter((r) => r.userId !== userId);
   }
 }

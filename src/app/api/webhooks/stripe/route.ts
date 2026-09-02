@@ -33,40 +33,38 @@ export async function POST(req: NextRequest) {
     // Webhook Idempotency Check (Persistent Database-Backed Record)
     // Ensures that duplicate Stripe webhook deliveries NEVER repeat state mutations or inventory rollbacks.
     try {
-      const processedEventTable = (prisma as unknown as {
-        processedWebhookEvent?: {
-          findUnique: (args: { where: { id: string } }) => Promise<unknown>;
-          create: (args: {
-            data: { id: string; provider: string; eventType: string; orderId?: string | null };
-          }) => Promise<unknown>;
-        };
-      }).processedWebhookEvent;
+      const alreadyProcessed = await prisma.processedWebhookEvent.findUnique({
+        where: { id: event.id },
+      });
 
-      if (processedEventTable) {
-        const alreadyProcessed = await processedEventTable.findUnique({
-          where: { id: event.id },
-        });
-
-        if (alreadyProcessed) {
-          return NextResponse.json({
-            received: true,
-            idempotent: true,
-            eventId: event.id,
-            message: 'Event already processed',
-          });
-        }
-
-        await processedEventTable.create({
-          data: {
-            id: event.id,
-            provider: 'stripe',
-            eventType: event.type,
-            orderId: event.orderId,
-          },
+      if (alreadyProcessed) {
+        return NextResponse.json({
+          received: true,
+          idempotent: true,
+          eventId: event.id,
+          message: 'Event already processed',
         });
       }
-    } catch {
-      // In offline / mocking environments where table is not yet migrated, proceed safely
+
+      await prisma.processedWebhookEvent.create({
+        data: {
+          id: event.id,
+          provider: 'stripe',
+          eventType: event.type,
+          orderId: event.orderId,
+        },
+      });
+    } catch (dbErr: unknown) {
+      // If unique constraint violation (P2002), another concurrent webhook execution already recorded it
+      if (typeof dbErr === 'object' && dbErr !== null && 'code' in dbErr && (dbErr as { code: string }).code === 'P2002') {
+        return NextResponse.json({
+          received: true,
+          idempotent: true,
+          eventId: event.id,
+          message: 'Event already processed by concurrent request',
+        });
+      }
+      console.warn('[Webhook] Idempotency record error (non-fatal):', dbErr);
     }
 
     const orderRepo = new PrismaOrderRepository(prisma);
@@ -74,9 +72,24 @@ export async function POST(req: NextRequest) {
     const txManager = new PrismaTransactionManager(prisma);
     const orderService = new OrderService(orderRepo, cartRepo, txManager);
 
+    // Guard: Check order state before processing
+    const existingOrder = await orderRepo.getById(orderId);
+    if (!existingOrder) {
+      return NextResponse.json({ received: true, message: `Order ${orderId} not found` });
+    }
+
     switch (event.type) {
       case 'checkout.session.completed':
       case 'payment_intent.succeeded': {
+        // If order was already cancelled or refunded (e.g. late webhook delivery), do not transition to PROCESSING
+        if (existingOrder.status === 'CANCELLED' || existingOrder.status === 'REFUNDED') {
+          console.warn(`[Webhook] Received payment success for already ${existingOrder.status} order: ${orderId}. Requires manual review.`);
+          return NextResponse.json({
+            received: true,
+            warning: `Order ${orderId} is ${existingOrder.status}; payment success logged but state preserved`,
+          });
+        }
+
         // Idempotent order transition to PROCESSING
         const order = await orderService.handlePaymentSuccess(orderId);
 

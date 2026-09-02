@@ -1,6 +1,6 @@
 import type { ICategoryRepository } from '../repositories/interfaces/category.repository.interface';
 import type { CategoryEntity } from '../repositories/interfaces/types';
-import { CategoryHasChildrenError, CategoryNotFoundError } from '../errors';
+import { CategoryHasChildrenError, CategoryHasProductsError, CategoryNotFoundError } from '../errors';
 import {
   validate,
   createCategorySchema,
@@ -156,7 +156,7 @@ export class CategoryService {
   }
 
   /**
-   * Deletes a category by ID. Enforces hierarchy integrity by preventing deletion of categories with children.
+   * Deletes a category by ID. Enforces hierarchy integrity and prevents deleting categories with children or products.
    */
   async delete(id: string): Promise<void> {
     const validated = validate(deleteCategorySchema, { id });
@@ -168,6 +168,11 @@ export class CategoryService {
 
     if (existing.children && existing.children.length > 0) {
       throw new CategoryHasChildrenError(validated.id);
+    }
+
+    const hasProducts = await this.categoryRepo.hasProducts(validated.id);
+    if (hasProducts) {
+      throw new CategoryHasProductsError(validated.id);
     }
 
     await this.categoryRepo.delete(validated.id);

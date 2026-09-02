@@ -7,6 +7,7 @@ import { PrismaProductRepository } from './product.prisma.repository';
 import { PrismaVariantRepository } from './variant.prisma.repository';
 import { PrismaCategoryRepository } from './category.prisma.repository';
 import { PrismaProfileRepository } from './profile.prisma.repository';
+import { PrismaCouponRepository } from './coupon.prisma.repository';
 
 /**
  * Prisma implementation of ITransactionManager
@@ -26,6 +27,7 @@ export class PrismaTransactionManager implements ITransactionManager {
           variants: new PrismaVariantRepository(tx),
           categories: new PrismaCategoryRepository(tx),
           profiles: new PrismaProfileRepository(tx),
+          coupons: new PrismaCouponRepository(tx),
         };
 
         return work(ctx);

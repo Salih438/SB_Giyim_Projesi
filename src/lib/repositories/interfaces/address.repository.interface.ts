@@ -29,5 +29,6 @@ export interface IAddressRepository {
   listByUser(userId: string): Promise<AddressEntity[]>;
   update(id: string, data: UpdateAddressData): Promise<AddressEntity>;
   delete(id: string): Promise<void>;
+  deleteByUser(userId: string): Promise<void>;
   setDefault(id: string, userId: string): Promise<void>;
 }

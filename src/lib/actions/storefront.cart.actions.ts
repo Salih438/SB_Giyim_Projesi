@@ -150,6 +150,13 @@ export async function removeCartItemAction(input: {
     }
 
     const { cart, cartService } = await getActiveCartContext();
+
+    // Verify caller ownership/membership in active cart
+    const itemExists = cart.items?.some((i: CartItemEntity) => i.id === parsed.data.cartItemId);
+    if (!itemExists) {
+      return { success: false, error: 'Sepet öğesi bulunamadı veya yetkiniz yok' };
+    }
+
     await cartService.removeItem(parsed.data.cartItemId);
     const updatedSummary = await cartService.getCartSummary(cart.id);
 

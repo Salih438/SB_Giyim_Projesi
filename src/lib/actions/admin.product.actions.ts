@@ -5,8 +5,10 @@ import { prisma } from '../db';
 import { PrismaProductRepository } from '../repositories/prisma/product.prisma.repository';
 import { PrismaVariantRepository } from '../repositories/prisma/variant.prisma.repository';
 import { PrismaInventoryRepository } from '../repositories/prisma/inventory.prisma.repository';
+import { PrismaProductImageRepository } from '../repositories/prisma/product_image.prisma.repository';
 import { ProductService } from '../services/product.service';
 import { InventoryService } from '../services/inventory.service';
+import { ProductImageService } from '../services/product_image.service';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
@@ -31,22 +33,22 @@ const createProductWithVariantsFormSchema = z.object({
         color: z.string().min(1, 'Color is required'),
         size: z.string().min(1, 'Size is required'),
         sku: z.string().min(1, 'SKU is required'),
-        quantity: z.number().int().min(0, 'Stock must be non-negative'),
-        lowStockThreshold: z.number().int().min(0).default(5).optional(),
+        quantity: z.number().int().min(0, 'Quantity must be non-negative'),
+        lowStockThreshold: z.number().int().min(0).default(5),
       }),
     )
-    .min(1, 'At least one variant is required'),
+    .min(1, 'At least one variant must be created'),
 });
 
 export type CreateProductWithVariantsInput = z.infer<typeof createProductWithVariantsFormSchema>;
 
 export async function createProductWithVariantsAction(
-  data: CreateProductWithVariantsInput,
+  formData: CreateProductWithVariantsInput,
 ): Promise<{ success: boolean; data?: unknown; error?: string }> {
   try {
     await requireAdminUser();
 
-    const parsed = createProductWithVariantsFormSchema.safeParse(data);
+    const parsed = createProductWithVariantsFormSchema.safeParse(formData);
     if (!parsed.success) {
       return { success: false, error: parsed.error.issues[0]?.message ?? 'Invalid input' };
     }
@@ -54,9 +56,11 @@ export async function createProductWithVariantsAction(
     const productRepo = new PrismaProductRepository(prisma);
     const variantRepo = new PrismaVariantRepository(prisma);
     const inventoryRepo = new PrismaInventoryRepository(prisma);
+    const productImageRepo = new PrismaProductImageRepository(prisma);
 
     const productService = new ProductService(productRepo);
     const inventoryService = new InventoryService(inventoryRepo, variantRepo);
+    const productImageService = new ProductImageService(productImageRepo);
 
     // 1. Create product via ProductService
     const createdProduct = await productService.create({
@@ -66,17 +70,15 @@ export async function createProductWithVariantsAction(
       categoryId: parsed.data.categoryId,
     });
 
-    // 2. Persist Product Images if provided
+    // 2. Persist Product Images via ProductImageService
     if (parsed.data.images && parsed.data.images.length > 0) {
       for (const img of parsed.data.images) {
-        await prisma.productImage.create({
-          data: {
-            productId: createdProduct.id,
-            url: img.url,
-            altText: img.altText || createdProduct.name,
-            isPrimary: img.isPrimary ?? false,
-            displayOrder: img.displayOrder ?? 0,
-          },
+        await productImageService.add({
+          productId: createdProduct.id,
+          url: img.url,
+          altText: img.altText || createdProduct.name,
+          isPrimary: img.isPrimary ?? false,
+          displayOrder: img.displayOrder ?? 0,
         });
       }
     }
@@ -123,7 +125,10 @@ export async function updateProductAction(
     await requireAdminUser();
 
     const productRepo = new PrismaProductRepository(prisma);
+    const productImageRepo = new PrismaProductImageRepository(prisma);
+
     const productService = new ProductService(productRepo);
+    const productImageService = new ProductImageService(productImageRepo);
 
     const updated = await productService.update(id, {
       name: data.name,
@@ -132,22 +137,18 @@ export async function updateProductAction(
       categoryId: data.categoryId,
     });
 
-    // If new images provided, sync them
+    // If new images provided, sync them via domain service
     if (data.images && data.images.length > 0) {
       // Clear existing and replace
-      await prisma.productImage.deleteMany({
-        where: { productId: id },
-      });
+      await productImageService.deleteByProduct(id);
 
       for (const img of data.images) {
-        await prisma.productImage.create({
-          data: {
-            productId: id,
-            url: img.url,
-            altText: img.altText || updated.name,
-            isPrimary: img.isPrimary ?? false,
-            displayOrder: img.displayOrder ?? 0,
-          },
+        await productImageService.add({
+          productId: id,
+          url: img.url,
+          altText: img.altText || updated.name,
+          isPrimary: img.isPrimary ?? false,
+          displayOrder: img.displayOrder ?? 0,
         });
       }
     }

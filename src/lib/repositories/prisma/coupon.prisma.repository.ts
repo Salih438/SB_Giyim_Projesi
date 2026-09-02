@@ -1,6 +1,7 @@
 import { BasePrismaRepository, type PrismaClientOrTx } from './base.prisma.repository';
 import type { ICouponRepository } from '../interfaces/coupon.repository.interface';
 import type { CouponEntity } from '../interfaces/types';
+import { CouponLimitReachedError } from '../../errors';
 
 export class PrismaCouponRepository extends BasePrismaRepository implements ICouponRepository {
   constructor(db: PrismaClientOrTx) {
@@ -8,25 +9,13 @@ export class PrismaCouponRepository extends BasePrismaRepository implements ICou
   }
 
   async getById(id: string): Promise<CouponEntity | null> {
-    const couponTable = (this.db as unknown as {
-      coupon: {
-        findUnique: (args: unknown) => Promise<CouponEntity | null>;
-      };
-    }).coupon;
-
-    return couponTable.findUnique({
+    return this.db.coupon.findUnique({
       where: { id },
     });
   }
 
   async findByCode(code: string): Promise<CouponEntity | null> {
-    const couponTable = (this.db as unknown as {
-      coupon: {
-        findFirst: (args: unknown) => Promise<CouponEntity | null>;
-      };
-    }).coupon;
-
-    const coupon = await couponTable.findFirst({
+    return this.db.coupon.findFirst({
       where: {
         code: {
           equals: code.trim(),
@@ -34,18 +23,10 @@ export class PrismaCouponRepository extends BasePrismaRepository implements ICou
         },
       },
     });
-
-    return coupon;
   }
 
   async create(data: Omit<CouponEntity, 'id' | 'createdAt' | 'updatedAt' | 'usedCount'>): Promise<CouponEntity> {
-    const couponTable = (this.db as unknown as {
-      coupon: {
-        create: (args: unknown) => Promise<CouponEntity>;
-      };
-    }).coupon;
-
-    const created = await couponTable.create({
+    return this.db.coupon.create({
       data: {
         code: data.code.toUpperCase().trim(),
         discountType: data.discountType,
@@ -56,58 +37,40 @@ export class PrismaCouponRepository extends BasePrismaRepository implements ICou
         isActive: data.isActive,
       },
     });
-
-    return created;
   }
 
+  /**
+   * Atomically increments coupon usage if usage_limit is null or used_count < usage_limit.
+   * Throws CouponLimitReachedError if the conditional update matches 0 rows.
+   */
   async incrementUsage(id: string): Promise<void> {
-    const couponTable = (this.db as unknown as {
-      coupon: {
-        update: (args: unknown) => Promise<unknown>;
-      };
-    }).coupon;
+    const count = await this.db.$executeRaw`
+      UPDATE coupons
+      SET used_count = used_count + 1
+      WHERE id = ${id} AND (usage_limit IS NULL OR used_count < usage_limit)
+    `;
 
-    await couponTable.update({
-      where: { id },
-      data: {
-        usedCount: { increment: 1 },
-      },
-    });
+    if (count === 0) {
+      const coupon = await this.db.coupon.findUnique({ where: { id } });
+      throw new CouponLimitReachedError(coupon?.code ?? id);
+    }
   }
 
   async toggleActive(id: string, isActive: boolean): Promise<CouponEntity> {
-    const couponTable = (this.db as unknown as {
-      coupon: {
-        update: (args: unknown) => Promise<CouponEntity>;
-      };
-    }).coupon;
-
-    return couponTable.update({
+    return this.db.coupon.update({
       where: { id },
       data: { isActive },
     });
   }
 
   async delete(id: string): Promise<void> {
-    const couponTable = (this.db as unknown as {
-      coupon: {
-        delete: (args: unknown) => Promise<unknown>;
-      };
-    }).coupon;
-
-    await couponTable.delete({
+    await this.db.coupon.delete({
       where: { id },
     });
   }
 
   async listAll(): Promise<CouponEntity[]> {
-    const couponTable = (this.db as unknown as {
-      coupon: {
-        findMany: (args: unknown) => Promise<CouponEntity[]>;
-      };
-    }).coupon;
-
-    return couponTable.findMany({
+    return this.db.coupon.findMany({
       orderBy: { createdAt: 'desc' },
     });
   }

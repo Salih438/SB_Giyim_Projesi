@@ -156,4 +156,11 @@ export class PrismaCategoryRepository extends BasePrismaRepository implements IC
       where: { id },
     });
   }
+
+  async hasProducts(categoryId: string): Promise<boolean> {
+    const count = await this.db.product.count({
+      where: { categoryId, deletedAt: null },
+    });
+    return count > 0;
+  }
 }

@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { prisma } from '@/lib/db';
 import { PrismaProductRepository } from '@/lib/repositories/prisma/product.prisma.repository';
 import { PrismaReviewRepository } from '@/lib/repositories/prisma/review.prisma.repository';
@@ -11,6 +12,67 @@ export const dynamic = 'force-dynamic';
 
 interface ProductDetailPageProps {
   params: Promise<{ id: string }>;
+}
+
+export async function generateMetadata({ params }: ProductDetailPageProps): Promise<Metadata> {
+  const { id } = await params;
+  const productRepo = new PrismaProductRepository(prisma);
+  const productService = new ProductService(productRepo);
+
+  let product;
+  try {
+    product = await productService.getById(id);
+  } catch {
+    try {
+      product = await productService.getBySlug(id);
+    } catch {
+      return {
+        title: 'Ürün Bulunamadı | SB Giyim',
+        description: 'Aradığınız ürün bulunamadı.',
+      };
+    }
+  }
+
+  if (!product) {
+    return {
+      title: 'Ürün Bulunamadı | SB Giyim',
+      description: 'Aradığınız ürün bulunamadı.',
+    };
+  }
+
+  const primaryImage = product.images?.find((img) => img.isPrimary)?.url || product.images?.[0]?.url;
+  const formattedPrice = (product.basePrice / 100).toFixed(2);
+  const title = `${product.name} | SB Giyim Luxury Ready-to-Wear`;
+  const description = product.description
+    ? product.description.slice(0, 160)
+    : `${product.name} — SB Giyim özel tasarım ${formattedPrice} TL.`;
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: 'website',
+      url: `https://sbgiyim.com/products/${product.id}`,
+      images: primaryImage
+        ? [
+            {
+              url: primaryImage,
+              width: 1200,
+              height: 1600,
+              alt: product.name,
+            },
+          ]
+        : [],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: primaryImage ? [primaryImage] : [],
+    },
+  };
 }
 
 export default async function ProductDetailPage({ params }: ProductDetailPageProps) {

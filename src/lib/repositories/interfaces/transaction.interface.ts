@@ -6,6 +6,8 @@ import type { IProductRepository } from './product.repository.interface';
 import type { IProfileRepository } from './profile.repository.interface';
 import type { IVariantRepository } from './variant.repository.interface';
 
+import type { ICouponRepository } from './coupon.repository.interface';
+
 /**
  * Context provided inside an atomic database transaction.
  * Allows coordinating multiple repository operations safely.
@@ -18,6 +20,7 @@ export interface ITransactionContext {
   variants: IVariantRepository;
   categories: ICategoryRepository;
   profiles: IProfileRepository;
+  coupons: ICouponRepository;
 }
 
 /**

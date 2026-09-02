@@ -14,6 +14,7 @@ export type ShippingAddressInput = z.infer<typeof shippingAddressSchema>;
 export const checkoutFormSchema = z.object({
   shippingAddress: shippingAddressSchema,
   deliveryMethod: z.enum(['standard', 'express']).default('standard'),
+  couponCode: z.string().min(1).max(50).optional(),
   acceptAgreements: z.boolean().refine((val) => val === true, {
     message: 'Ön Bilgilendirme ve Mesafeli Satış Sözleşmesini onaylamanız gerekmektedir.',
   }),
@@ -26,6 +27,7 @@ export type CheckoutFormInput = z.infer<typeof checkoutFormSchema>;
 export const createOrderFromCartSchema = z.object({
   cartId: z.string().min(1, 'Cart ID is required'),
   userId: z.string().uuid('Valid user UUID is required'),
+  couponCode: z.string().min(1).max(50).optional(),
   shippingAmount: z.number().int().min(0).default(0).optional(),
 });
 

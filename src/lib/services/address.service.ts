@@ -96,4 +96,11 @@ export class AddressService {
 
     await this.addressRepo.setDefault(addressId, userId);
   }
+
+  /**
+   * Deletes all saved addresses for a user (e.g. for GDPR/KVKK erasure).
+   */
+  async deleteUserAddresses(userId: string): Promise<void> {
+    await this.addressRepo.deleteByUser(userId);
+  }
 }

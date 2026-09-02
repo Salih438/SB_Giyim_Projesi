@@ -8,6 +8,8 @@ export class FakeOrderRepository implements IOrderRepository {
   async create(data: {
     userId: string;
     totalAmount: number;
+    discountAmount?: number;
+    couponId?: string | null;
     status?: OrderStatus;
     shippingCarrier?: string | null;
     trackingNumber?: string | null;
@@ -33,6 +35,8 @@ export class FakeOrderRepository implements IOrderRepository {
       userId: data.userId,
       status: data.status ?? 'PENDING',
       totalAmount: data.totalAmount,
+      discountAmount: data.discountAmount ?? 0,
+      couponId: data.couponId ?? null,
       shippingCarrier: data.shippingCarrier ?? null,
       trackingNumber: data.trackingNumber ?? null,
       createdAt: new Date(),

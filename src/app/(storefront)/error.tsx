@@ -30,7 +30,20 @@ export default function StorefrontError({
             Hata Kodu: {error.digest}
           </p>
         )}
+        {process.env.NODE_ENV !== 'production' && error.message && (
+          <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-xl text-left max-w-xl mx-auto overflow-x-auto">
+            <p className="text-xs font-bold font-mono text-red-800 break-words">
+              {error.message}
+            </p>
+            {error.stack && (
+              <pre className="text-[10px] font-mono text-red-700 mt-2 whitespace-pre-wrap">
+                {error.stack}
+              </pre>
+            )}
+          </div>
+        )}
       </div>
+
 
       <div className="flex gap-4 justify-center">
         <button

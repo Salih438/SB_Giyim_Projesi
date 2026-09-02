@@ -185,11 +185,13 @@ export function CustomerOrdersView({ orders }: CustomerOrdersViewProps) {
                             src={primaryImg}
                             alt={item.variant?.product?.name || 'Ürün'}
                             fill
+                            sizes="48px"
                             className="object-cover"
                           />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center text-base">👔</div>
                         )}
+
                       </div>
 
                       <div>

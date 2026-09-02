@@ -35,9 +35,14 @@ export class FakeCouponRepository implements ICouponRepository {
 
   async incrementUsage(id: string): Promise<void> {
     const coupon = this.coupons.find((c) => c.id === id);
-    if (coupon) {
-      coupon.usedCount += 1;
+    if (!coupon) {
+      throw new Error(`Coupon not found: ${id}`);
     }
+    if (coupon.usageLimit !== null && coupon.usedCount >= coupon.usageLimit) {
+      const { CouponLimitReachedError } = await import('@/lib/errors');
+      throw new CouponLimitReachedError(coupon.code);
+    }
+    coupon.usedCount += 1;
   }
 
   async toggleActive(id: string, isActive: boolean): Promise<CouponEntity> {

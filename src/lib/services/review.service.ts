@@ -73,9 +73,23 @@ export class ReviewService {
   }
 
   /**
+   * Lists all reviews submitted by a specific user.
+   */
+  async listUserReviews(userId: string): Promise<ReviewEntity[]> {
+    return this.reviewRepo.listByUser(userId);
+  }
+
+  /**
    * Deletes a customer review.
    */
   async deleteReview(id: string): Promise<void> {
     await this.reviewRepo.delete(id);
+  }
+
+  /**
+   * Deletes all reviews submitted by a user (e.g. for GDPR/KVKK erasure).
+   */
+  async deleteUserReviews(userId: string): Promise<void> {
+    await this.reviewRepo.deleteByUser(userId);
   }
 }

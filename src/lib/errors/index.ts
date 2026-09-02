@@ -149,3 +149,53 @@ export class CategoryHasChildrenError extends AppError {
     );
   }
 }
+
+export class CategoryHasProductsError extends AppError {
+  constructor(categoryId: string) {
+    super(
+      `Cannot delete category '${categoryId}' because products are still assigned to it. Bu kategoriye bağlı ürünler bulunmaktadır, silinemez.`,
+      400,
+      'CATEGORY_HAS_PRODUCTS',
+    );
+  }
+}
+
+export class CouponNotFoundError extends NotFoundError {
+  constructor(codeOrId: string) {
+    super(`Coupon not found: ${codeOrId}`, 'COUPON_NOT_FOUND');
+  }
+}
+
+export class CouponInactiveError extends AppError {
+  constructor(code: string) {
+    super(`Coupon '${code}' is no longer active`, 400, 'COUPON_INACTIVE');
+  }
+}
+
+export class CouponExpiredError extends AppError {
+  constructor(code: string) {
+    super(`Coupon '${code}' has expired`, 400, 'COUPON_EXPIRED');
+  }
+}
+
+export class CouponLimitReachedError extends AppError {
+  constructor(code: string) {
+    super(`Coupon '${code}' usage limit has been reached`, 400, 'COUPON_USAGE_LIMIT_REACHED');
+  }
+}
+
+export class CouponMinAmountNotMetError extends AppError {
+  public readonly minAmount: number;
+  public readonly currentAmount: number;
+
+  constructor(code: string, minAmount: number, currentAmount: number) {
+    super(
+      `Coupon '${code}' requires minimum order amount of ${(minAmount / 100).toFixed(2)} TL (current: ${(currentAmount / 100).toFixed(2)} TL)`,
+      400,
+      'COUPON_MIN_AMOUNT_NOT_MET',
+    );
+    this.minAmount = minAmount;
+    this.currentAmount = currentAmount;
+  }
+}
+
