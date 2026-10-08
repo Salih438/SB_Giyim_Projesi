@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react';
 import { customerUpdatePasswordAction } from '@/lib/actions/storefront.auth.actions';
 import Link from 'next/link';
+import { PasswordInput } from '@/components/storefront/auth/password-input';
 
 export default function CustomerResetPasswordPage() {
   const [isPending, startTransition] = useTransition();
@@ -28,7 +29,7 @@ export default function CustomerResetPasswordPage() {
 
   return (
     <div className="min-h-[75vh] flex items-center justify-center px-4 py-16">
-      <div className="w-full max-w-md bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-8 sm:p-10 shadow-xs space-y-6">
+      <div className="w-full max-w-md bg-cream border border-stone-brand rounded-3xl p-8 sm:p-10 shadow-xs space-y-6">
         <div className="text-center space-y-2">
           <span className="font-serif text-xl font-black tracking-[0.2em] text-neutral-950 uppercase block">
             SB GİYİM
@@ -66,13 +67,11 @@ export default function CustomerResetPasswordPage() {
               >
                 Yeni Şifre (En az 6 karakter)
               </label>
-              <input
+              <PasswordInput
                 id="reset-password"
-                type="password"
                 name="password"
                 required
                 placeholder="••••••••"
-                className="w-full px-4 py-2.5 bg-white border border-[#EAE7E1] rounded-xl text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900 transition-colors"
               />
             </div>
 
@@ -83,13 +82,11 @@ export default function CustomerResetPasswordPage() {
               >
                 Yeni Şifre Tekrarı
               </label>
-              <input
+              <PasswordInput
                 id="reset-confirm-password"
-                type="password"
                 name="confirmPassword"
                 required
                 placeholder="••••••••"
-                className="w-full px-4 py-2.5 bg-white border border-[#EAE7E1] rounded-xl text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900 transition-colors"
               />
             </div>
 

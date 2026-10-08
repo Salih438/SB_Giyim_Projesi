@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/db';
+import { prismaAdmin } from '@/lib/db';
 import { PrismaOrderRepository } from '@/lib/repositories/prisma/order.prisma.repository';
 import { PrismaCartRepository } from '@/lib/repositories/prisma/cart.prisma.repository';
 import { PrismaTransactionManager } from '@/lib/repositories/prisma/transaction.prisma.manager';
@@ -31,9 +31,9 @@ export default async function CheckoutCancelPage({ searchParams }: CheckoutCance
   }
 
   if (orderId) {
-    const orderRepo = new PrismaOrderRepository(prisma);
-    const cartRepo = new PrismaCartRepository(prisma);
-    const txManager = new PrismaTransactionManager(prisma);
+    const orderRepo = new PrismaOrderRepository(prismaAdmin);
+    const cartRepo = new PrismaCartRepository(prismaAdmin);
+    const txManager = new PrismaTransactionManager(prismaAdmin);
     const orderService = new OrderService(orderRepo, cartRepo, txManager);
 
     // Verify ownership before performing any state mutation.
@@ -69,7 +69,7 @@ export default async function CheckoutCancelPage({ searchParams }: CheckoutCance
       <div className="pt-4 flex justify-center gap-4">
         <Link
           href="/cart"
-          className="px-6 py-3.5 bg-white hover:bg-[#F7F5F0] text-neutral-900 text-xs font-bold uppercase tracking-wider rounded-xl transition-colors border border-[#EAE7E1]"
+          className="px-6 py-3.5 bg-white hover:bg-sand text-neutral-900 text-xs font-bold uppercase tracking-wider rounded-xl transition-colors border border-stone-brand"
         >
           Sepetime Dön
         </Link>

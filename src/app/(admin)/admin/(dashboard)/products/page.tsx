@@ -1,5 +1,5 @@
 import { requireAdminUser } from '@/lib/auth/admin-guard';
-import { prisma } from '@/lib/db';
+import { prismaAdmin } from '@/lib/db';
 import { PrismaProductRepository } from '@/lib/repositories/prisma/product.prisma.repository';
 import { ProductService } from '@/lib/services/product.service';
 import { ProductTable } from '@/components/admin/product-table';
@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 export default async function AdminProductsPage() {
   await requireAdminUser();
 
-  const productRepo = new PrismaProductRepository(prisma);
+  const productRepo = new PrismaProductRepository(prismaAdmin);
   const productService = new ProductService(productRepo);
 
   const { items } = await productService.listFiltered({ limit: 100 });

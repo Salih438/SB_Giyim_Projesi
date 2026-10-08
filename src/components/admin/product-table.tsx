@@ -39,7 +39,7 @@ export function ProductTable({ products }: ProductTableProps) {
           placeholder="Ürün veya kategori ara..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full sm:w-80 px-3.5 py-2 bg-zinc-900 border border-zinc-800 rounded-lg text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-orange-500 transition-colors"
+          className="w-full sm:w-80 px-3.5 py-2 bg-zinc-900 border border-zinc-800 rounded-lg text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none outline-none focus:border-transparent focus:ring-1 focus:ring-orange-500 transition-colors"
         />
 
         <Link

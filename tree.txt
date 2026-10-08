@@ -1,0 +1,459 @@
+├── .env
+├── .env.example
+├── .env.local
+├── .github
+│   └── workflows
+│       └── ci.yml
+├── .gitignore
+├── .prettierignore
+├── .prettierrc
+├── .vscode
+│   └── settings.json
+├── add_fk.js
+├── add_schema.js
+├── AGENTS.md
+├── audit3_run.js
+├── CLAUDE.md
+├── docs
+│   ├── 00-architecture.md
+│   ├── 01-database-schema.md
+│   ├── audit-report.md
+│   ├── business-logic-audit-report.md
+│   ├── database-deep-audit.md
+│   ├── feature-gap-report.md
+│   ├── final-system-audit.md
+│   ├── implementation_plan.md
+│   ├── master-system-audit.md
+│   ├── phase1-final-verification.md
+│   ├── phase1-retrospective-verification.md
+│   ├── phase2-final-security-verification.md
+│   ├── phase2-security-audit.md
+│   ├── phase2-security-plan.md
+│   ├── phase3-ui-ux-audit.md
+│   ├── production-deployment.md
+│   ├── production-launch-runbook.md
+│   ├── storefront-audit-and-wishlist-blueprint.md
+│   ├── ui-bug-and-gap-report.md
+│   ├── ui-bug-fix-phase1-report.md
+│   ├── ui-ux-audit-report.md
+│   └── verification-log.md
+├── drop_fk.js
+├── eslint.config.mjs
+├── force_rls.js
+├── Giyim_Projesi_Temel_Sistemi.md
+├── implementation_plan.md
+├── mock_tables.js
+├── next-env.d.ts
+├── next.config.ts
+├── package-lock.json
+├── package.json
+├── playwright.config.ts
+├── postcss.config.mjs
+├── prisma
+│   ├── migrations
+│   │   ├── 20260824093757_init_schema
+│   │   │   └── migration.sql
+│   │   ├── 20260902120700_add_shipping_addresses_reviews_coupons
+│   │   │   └── migration.sql
+│   │   ├── 20260902125500_add_order_coupon_fields
+│   │   │   └── migration.sql
+│   │   ├── 20260902130500_enable_rls_on_all_public_tables
+│   │   │   └── migration.sql
+│   │   ├── 20260911140000_add_shipping_snapshot_and_coupon_usage
+│   │   │   └── migration.sql
+│   │   ├── 20260918190000_force_rls_and_auth_fk
+│   │   │   └── migration.sql
+│   │   └── migration_lock.toml
+│   ├── schema.prisma
+│   ├── seed.ts
+│   └── sql
+│       ├── auth_trigger.sql
+│       └── rls_policies.sql
+├── public
+│   ├── file.svg
+│   ├── globe.svg
+│   ├── next.svg
+│   ├── vercel.svg
+│   └── window.svg
+├── README.md
+├── remove_schema.js
+├── revert_init.js
+├── scratch_constraint_check.js
+├── scratch_rls_check.js
+├── scratch_trigger_check.js
+├── scripts
+│   ├── capture_admin_cms_screenshots.ts
+│   ├── capture_all_29_screens.ts
+│   ├── capture_checkout_screenshots.ts
+│   ├── capture_screenshots.ts
+│   ├── capture_storefront_screenshots.ts
+│   ├── capture_ui_audit_screenshots.ts
+│   ├── live_security_http_audit.ts
+│   ├── seed_cms_data.ts
+│   ├── test_admin_auth.ts
+│   ├── test_checkout_flow.ts
+│   ├── test_cms_storefront_flow.ts
+│   ├── test_storefront_flow.ts
+│   ├── ui_audit.mjs
+│   ├── verify_admin_exit_flow.ts
+│   ├── verify_authenticated_idor.ts
+│   ├── verify_db.ts
+│   ├── verify_live_concurrency_and_rls.ts
+│   ├── verify_master_system_suite.ts
+│   ├── verify_phase1_concurrency.ts
+│   ├── verify_phase1_security_hardening.ts
+│   ├── verify_phase2_operations.ts
+│   ├── verify_phase3_features.ts
+│   ├── verify_phase4_analytics_reports.ts
+│   ├── verify_production_security.ts
+│   └── verify_remediation_proofs.ts
+├── src
+│   ├── app
+│   │   ├── (admin)
+│   │   │   └── admin
+│   │   │       ├── (dashboard)
+│   │   │       │   ├── categories
+│   │   │       │   │   └── page.tsx
+│   │   │       │   ├── coupons
+│   │   │       │   │   └── page.tsx
+│   │   │       │   ├── error.tsx
+│   │   │       │   ├── inventory
+│   │   │       │   │   └── page.tsx
+│   │   │       │   ├── layout.tsx
+│   │   │       │   ├── loading.tsx
+│   │   │       │   ├── orders
+│   │   │       │   │   └── page.tsx
+│   │   │       │   ├── page.tsx
+│   │   │       │   ├── pages
+│   │   │       │   │   ├── new
+│   │   │       │   │   │   └── page.tsx
+│   │   │       │   │   ├── page-form.tsx
+│   │   │       │   │   ├── page.tsx
+│   │   │       │   │   ├── pages-list-table.tsx
+│   │   │       │   │   └── [id]
+│   │   │       │   │       └── edit
+│   │   │       │   │           └── page.tsx
+│   │   │       │   ├── products
+│   │   │       │   │   ├── new
+│   │   │       │   │   │   └── page.tsx
+│   │   │       │   │   ├── page.tsx
+│   │   │       │   │   └── [id]
+│   │   │       │   │       └── edit
+│   │   │       │   │           └── page.tsx
+│   │   │       │   ├── reviews
+│   │   │       │   │   └── page.tsx
+│   │   │       │   └── settings
+│   │   │       │       ├── page.tsx
+│   │   │       │       └── settings-editor.tsx
+│   │   │       └── login
+│   │   │           ├── layout.tsx
+│   │   │           └── page.tsx
+│   │   ├── (storefront)
+│   │   │   ├── (auth)
+│   │   │   │   ├── forgot-password
+│   │   │   │   │   └── page.tsx
+│   │   │   │   ├── login
+│   │   │   │   │   └── page.tsx
+│   │   │   │   ├── register
+│   │   │   │   │   └── page.tsx
+│   │   │   │   ├── reset-password
+│   │   │   │   │   └── page.tsx
+│   │   │   │   └── verify-email
+│   │   │   │       └── page.tsx
+│   │   │   ├── account
+│   │   │   │   ├── addresses
+│   │   │   │   │   └── page.tsx
+│   │   │   │   ├── layout.tsx
+│   │   │   │   ├── loading.tsx
+│   │   │   │   ├── orders
+│   │   │   │   │   └── page.tsx
+│   │   │   │   ├── page.tsx
+│   │   │   │   ├── privacy
+│   │   │   │   │   └── page.tsx
+│   │   │   │   ├── profile
+│   │   │   │   │   └── page.tsx
+│   │   │   │   └── reset-password
+│   │   │   │       └── page.tsx
+│   │   │   ├── cart
+│   │   │   │   └── page.tsx
+│   │   │   ├── category
+│   │   │   │   └── [slug]
+│   │   │   │       └── page.tsx
+│   │   │   ├── checkout
+│   │   │   │   ├── cancel
+│   │   │   │   │   └── page.tsx
+│   │   │   │   ├── page.tsx
+│   │   │   │   └── success
+│   │   │   │       └── page.tsx
+│   │   │   ├── error.tsx
+│   │   │   ├── favorites
+│   │   │   │   └── page.tsx
+│   │   │   ├── layout.tsx
+│   │   │   ├── loading.tsx
+│   │   │   ├── page.tsx
+│   │   │   ├── pages
+│   │   │   │   └── [slug]
+│   │   │   │       └── page.tsx
+│   │   │   └── products
+│   │   │       ├── loading.tsx
+│   │   │       ├── page.tsx
+│   │   │       └── [id]
+│   │   │           └── page.tsx
+│   │   ├── api
+│   │   │   ├── cron
+│   │   │   │   └── expire-pending-orders
+│   │   │   │       └── route.ts
+│   │   │   └── webhooks
+│   │   │       └── stripe
+│   │   │           └── route.ts
+│   │   ├── auth
+│   │   │   └── callback
+│   │   │       └── route.ts
+│   │   ├── error.tsx
+│   │   ├── favicon.ico
+│   │   ├── global-error.tsx
+│   │   ├── globals.css
+│   │   ├── layout.tsx
+│   │   ├── not-found.tsx
+│   │   ├── robots.ts
+│   │   └── sitemap.ts
+│   ├── components
+│   │   ├── admin
+│   │   │   ├── .gitkeep
+│   │   │   ├── admin-header.tsx
+│   │   │   ├── admin-sidebar.tsx
+│   │   │   ├── category-tree-table.tsx
+│   │   │   ├── coupon-form-modal.tsx
+│   │   │   ├── coupon-table.tsx
+│   │   │   ├── dashboard-kpi-grid.tsx
+│   │   │   ├── dashboard-recent-orders.tsx
+│   │   │   ├── dashboard-sales-chart.tsx
+│   │   │   ├── inventory-table.tsx
+│   │   │   ├── order-detail-drawer.tsx
+│   │   │   ├── order-table.tsx
+│   │   │   ├── product-form.tsx
+│   │   │   ├── product-image-manager.tsx
+│   │   │   ├── product-table.tsx
+│   │   │   └── review-moderation-table.tsx
+│   │   ├── analytics
+│   │   │   └── analytics-provider.tsx
+│   │   ├── storefront
+│   │   │   ├── .gitkeep
+│   │   │   ├── account
+│   │   │   │   ├── account-header-card.tsx
+│   │   │   │   ├── account-nav-rail.tsx
+│   │   │   │   ├── customer-orders-view.tsx
+│   │   │   │   ├── order-detail-modal.tsx
+│   │   │   │   ├── reorder-button.tsx
+│   │   │   │   └── return-request-modal.tsx
+│   │   │   ├── account-password-form.tsx
+│   │   │   ├── account-profile-form.tsx
+│   │   │   ├── address-manager.tsx
+│   │   │   ├── auth
+│   │   │   │   └── password-input.tsx
+│   │   │   ├── back-in-stock-modal.tsx
+│   │   │   ├── cart-drawer.tsx
+│   │   │   ├── cart-page-view.tsx
+│   │   │   ├── cart-provider.tsx
+│   │   │   ├── checkout-form.tsx
+│   │   │   ├── cookie-banner.tsx
+│   │   │   ├── favorites-view.tsx
+│   │   │   ├── privacy-manager.tsx
+│   │   │   ├── product-card.tsx
+│   │   │   ├── product-detail-view.tsx
+│   │   │   ├── product-filter-sidebar.tsx
+│   │   │   ├── product-installment-modal.tsx
+│   │   │   ├── product-media-gallery.tsx
+│   │   │   ├── product-pagination.tsx
+│   │   │   ├── product-placeholder.tsx
+│   │   │   ├── product-reviews.tsx
+│   │   │   ├── product-spec-accordions.tsx
+│   │   │   ├── quick-view-modal.tsx
+│   │   │   ├── related-products.tsx
+│   │   │   ├── search
+│   │   │   │   ├── mobile-search-modal.tsx
+│   │   │   │   ├── search-autocomplete-dropdown.tsx
+│   │   │   │   └── search-trending-tags.tsx
+│   │   │   ├── size-guide-modal.tsx
+│   │   │   ├── sticky-mobile-cart-bar.tsx
+│   │   │   ├── storefront-footer.tsx
+│   │   │   └── storefront-navbar.tsx
+│   │   └── ui
+│   │       ├── .gitkeep
+│   │       ├── icons.tsx
+│   │       └── toaster.tsx
+│   ├── hooks
+│   │   └── .gitkeep
+│   ├── lib
+│   │   ├── actions
+│   │   │   ├── admin.auth.actions.ts
+│   │   │   ├── admin.category.actions.ts
+│   │   │   ├── admin.cms.actions.ts
+│   │   │   ├── admin.coupon.actions.ts
+│   │   │   ├── admin.export.actions.ts
+│   │   │   ├── admin.inventory.actions.ts
+│   │   │   ├── admin.media.actions.ts
+│   │   │   ├── admin.order.actions.ts
+│   │   │   ├── admin.product.actions.ts
+│   │   │   ├── admin.review.actions.ts
+│   │   │   ├── storefront.address.actions.ts
+│   │   │   ├── storefront.auth.actions.ts
+│   │   │   ├── storefront.cart.actions.ts
+│   │   │   ├── storefront.checkout.actions.ts
+│   │   │   ├── storefront.coupon.actions.ts
+│   │   │   ├── storefront.privacy.actions.ts
+│   │   │   ├── storefront.review.actions.ts
+│   │   │   ├── storefront.search.actions.ts
+│   │   │   └── storefront.wishlist.actions.ts
+│   │   ├── analytics
+│   │   │   └── track.ts
+│   │   ├── auth
+│   │   │   └── admin-guard.ts
+│   │   ├── cart
+│   │   │   └── cart-session.ts
+│   │   ├── db.ts
+│   │   ├── email
+│   │   │   ├── index.ts
+│   │   │   ├── interfaces
+│   │   │   │   └── email.provider.interface.ts
+│   │   │   └── resend
+│   │   │       └── resend.email.provider.ts
+│   │   ├── errors
+│   │   │   └── index.ts
+│   │   ├── export
+│   │   │   └── csv-exporter.ts
+│   │   ├── hooks
+│   │   │   └── use-wishlist.ts
+│   │   ├── payments
+│   │   │   ├── interfaces
+│   │   │   │   └── payment.provider.interface.ts
+│   │   │   └── stripe
+│   │   │       └── stripe.payment.provider.ts
+│   │   ├── repositories
+│   │   │   ├── .gitkeep
+│   │   │   ├── interfaces
+│   │   │   │   ├── address.repository.interface.ts
+│   │   │   │   ├── cart.repository.interface.ts
+│   │   │   │   ├── category.repository.interface.ts
+│   │   │   │   ├── cms.repository.interface.ts
+│   │   │   │   ├── coupon.repository.interface.ts
+│   │   │   │   ├── index.ts
+│   │   │   │   ├── inventory.repository.interface.ts
+│   │   │   │   ├── order.repository.interface.ts
+│   │   │   │   ├── product.repository.interface.ts
+│   │   │   │   ├── profile.repository.interface.ts
+│   │   │   │   ├── review.repository.interface.ts
+│   │   │   │   ├── transaction.interface.ts
+│   │   │   │   ├── types.ts
+│   │   │   │   └── variant.repository.interface.ts
+│   │   │   └── prisma
+│   │   │       ├── address.prisma.repository.ts
+│   │   │       ├── base.prisma.repository.ts
+│   │   │       ├── cart.prisma.repository.ts
+│   │   │       ├── category.prisma.repository.ts
+│   │   │       ├── cms.prisma.repository.ts
+│   │   │       ├── coupon.prisma.repository.ts
+│   │   │       ├── index.ts
+│   │   │       ├── inventory.prisma.repository.ts
+│   │   │       ├── order.prisma.repository.ts
+│   │   │       ├── product.prisma.repository.ts
+│   │   │       ├── product_image.prisma.repository.ts
+│   │   │       ├── profile.prisma.repository.ts
+│   │   │       ├── review.prisma.repository.ts
+│   │   │       ├── transaction.prisma.manager.ts
+│   │   │       └── variant.prisma.repository.ts
+│   │   ├── security
+│   │   │   └── rate-limiter.ts
+│   │   ├── services
+│   │   │   ├── .gitkeep
+│   │   │   ├── address.service.ts
+│   │   │   ├── cart.service.ts
+│   │   │   ├── category.service.ts
+│   │   │   ├── coupon.service.ts
+│   │   │   ├── custom_page.service.ts
+│   │   │   ├── index.ts
+│   │   │   ├── inventory.service.ts
+│   │   │   ├── order.service.ts
+│   │   │   ├── product.service.ts
+│   │   │   ├── product_image.service.ts
+│   │   │   ├── review.service.ts
+│   │   │   └── site_setting.service.ts
+│   │   ├── storage
+│   │   │   └── supabase-storage.ts
+│   │   ├── supabase
+│   │   │   ├── client.ts
+│   │   │   └── server.ts
+│   │   ├── utils
+│   │   │   └── .gitkeep
+│   │   └── validations
+│   │       ├── .gitkeep
+│   │       ├── address.validation.ts
+│   │       ├── auth.validation.ts
+│   │       ├── cart.validation.ts
+│   │       ├── category.validation.ts
+│   │       ├── cms.validation.ts
+│   │       ├── coupon.validation.ts
+│   │       ├── index.ts
+│   │       ├── inventory.validation.ts
+│   │       ├── order.validation.ts
+│   │       ├── product.validation.ts
+│   │       ├── review.validation.ts
+│   │       └── validator.ts
+│   ├── middleware.ts
+│   └── types
+│       └── index.ts
+├── tests
+│   ├── e2e
+│   │   └── .gitkeep
+│   ├── integration
+│   │   └── .gitkeep
+│   ├── setup.ts
+│   └── unit
+│       ├── .gitkeep
+│       ├── fakes
+│       │   ├── fake.address.repository.ts
+│       │   ├── fake.cart.repository.ts
+│       │   ├── fake.category.repository.ts
+│       │   ├── fake.cms.repository.ts
+│       │   ├── fake.coupon.repository.ts
+│       │   ├── fake.inventory.repository.ts
+│       │   ├── fake.order.repository.ts
+│       │   ├── fake.payment.provider.ts
+│       │   ├── fake.product.repository.ts
+│       │   ├── fake.profile.repository.ts
+│       │   ├── fake.review.repository.ts
+│       │   ├── fake.transaction.manager.ts
+│       │   └── fake.variant.repository.ts
+│       ├── routes
+│       │   ├── cron_route_security.test.ts
+│       │   └── stripe_webhook_route.test.ts
+│       ├── security
+│       │   ├── action_rate_limiting.test.ts
+│       │   ├── csp_headers.test.ts
+│       │   ├── middleware_role_guard.test.ts
+│       │   └── rate_limiter.test.ts
+│       └── services
+│           ├── address.service.test.ts
+│           ├── auth_validation.test.ts
+│           ├── cart.service.test.ts
+│           ├── category.service.test.ts
+│           ├── checkout_payment.test.ts
+│           ├── cms_media.test.ts
+│           ├── coupon.service.test.ts
+│           ├── csv_export.test.ts
+│           ├── email.provider.test.ts
+│           ├── inventory.service.test.ts
+│           ├── order.service.coupon.test.ts
+│           ├── order.service.test.ts
+│           ├── phase1.concurrency.test.ts
+│           ├── product.service.test.ts
+│           ├── profile_security.test.ts
+│           ├── related_products.test.ts
+│           ├── review.service.test.ts
+│           ├── shipping_tracking.test.ts
+│           └── wishlist_products.test.ts
+├── tree.json
+├── tsconfig.json
+├── tsconfig.tsbuildinfo
+├── vercel.json
+└── vitest.config.ts

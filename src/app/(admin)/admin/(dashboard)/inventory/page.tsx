@@ -1,5 +1,5 @@
 import { requireAdminUser } from '@/lib/auth/admin-guard';
-import { prisma } from '@/lib/db';
+import { prismaAdmin } from '@/lib/db';
 import { PrismaInventoryRepository } from '@/lib/repositories/prisma/inventory.prisma.repository';
 import { PrismaVariantRepository } from '@/lib/repositories/prisma/variant.prisma.repository';
 import { InventoryService } from '@/lib/services/inventory.service';
@@ -10,8 +10,8 @@ export const dynamic = 'force-dynamic';
 export default async function AdminInventoryPage() {
   await requireAdminUser();
 
-  const inventoryRepo = new PrismaInventoryRepository(prisma);
-  const variantRepo = new PrismaVariantRepository(prisma);
+  const inventoryRepo = new PrismaInventoryRepository(prismaAdmin);
+  const variantRepo = new PrismaVariantRepository(prismaAdmin);
   const inventoryService = new InventoryService(inventoryRepo, variantRepo);
 
   const inventoryItems = await inventoryService.listAll();

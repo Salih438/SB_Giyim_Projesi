@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/db';
+import { prismaAdmin } from '@/lib/db';
 import { PrismaCustomPageRepository } from '@/lib/repositories/prisma/cms.prisma.repository';
 import { CustomPageService } from '@/lib/services/custom_page.service';
 import { PageForm } from '../../page-form';
@@ -13,7 +13,7 @@ interface AdminEditPageProps {
 export default async function AdminEditPage({ params }: AdminEditPageProps) {
   const { id } = await params;
 
-  const repo = new PrismaCustomPageRepository(prisma);
+  const repo = new PrismaCustomPageRepository(prismaAdmin);
   const service = new CustomPageService(repo);
 
   const page = await service.getById(id);

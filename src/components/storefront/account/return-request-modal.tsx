@@ -38,8 +38,8 @@ export function ReturnRequestModal({ order, onClose }: ReturnRequestModalProps) 
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="bg-white border border-[#EAE7E1] rounded-3xl max-w-lg w-full shadow-2xl p-6 sm:p-8 space-y-6">
-        <div className="flex items-center justify-between border-b border-[#EAE7E1] pb-4">
+      <div className="bg-white border border-stone-brand rounded-3xl max-w-lg w-full shadow-2xl p-6 sm:p-8 space-y-6">
+        <div className="flex items-center justify-between border-b border-stone-brand pb-4">
           <div>
             <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest block">
               Kolay İade & Değişim
@@ -61,7 +61,7 @@ export function ReturnRequestModal({ order, onClose }: ReturnRequestModalProps) 
 
         {!isSubmitted ? (
           <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-            <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-2xl p-4 space-y-1">
+            <div className="bg-cream border border-stone-brand rounded-2xl p-4 space-y-1">
               <span className="text-[10px] text-neutral-500 font-bold uppercase block">İade Edilecek Tutar</span>
               <span className="font-mono font-bold text-neutral-950 text-base">{formattedTotal}</span>
               <p className="text-[11px] text-neutral-400">
@@ -77,7 +77,7 @@ export function ReturnRequestModal({ order, onClose }: ReturnRequestModalProps) 
                 id="return-reason"
                 value={selectedReason}
                 onChange={(e) => setSelectedReason(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-white border border-[#EAE7E1] rounded-xl text-xs text-neutral-900 focus:outline-none focus:border-neutral-900"
+                className="w-full px-3.5 py-2.5 bg-white border border-stone-brand rounded-xl text-xs text-neutral-900 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900"
               >
                 {RETURN_REASONS.map((r) => (
                   <option key={r} value={r}>
@@ -97,7 +97,7 @@ export function ReturnRequestModal({ order, onClose }: ReturnRequestModalProps) 
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 placeholder="İade veya değişim ile ilgili eklemek istediğiniz detaylar..."
-                className="w-full px-3.5 py-2.5 bg-white border border-[#EAE7E1] rounded-xl text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900"
+                className="w-full px-3.5 py-2.5 bg-white border border-stone-brand rounded-xl text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900"
               />
             </div>
 
@@ -105,7 +105,7 @@ export function ReturnRequestModal({ order, onClose }: ReturnRequestModalProps) 
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2.5 bg-white border border-[#EAE7E1] hover:bg-[#F7F5F0] text-neutral-800 rounded-xl text-xs font-bold transition-colors"
+                className="px-4 py-2.5 bg-white border border-stone-brand hover:bg-sand text-neutral-800 rounded-xl text-xs font-bold transition-colors"
               >
                 Vazgeç
               </button>
@@ -133,7 +133,7 @@ export function ReturnRequestModal({ order, onClose }: ReturnRequestModalProps) 
               </p>
             </div>
 
-            <div className="p-4 bg-[#FBF9F6] border border-dashed border-neutral-400 rounded-2xl space-y-1 max-w-xs mx-auto">
+            <div className="p-4 bg-cream border border-dashed border-neutral-400 rounded-2xl space-y-1 max-w-xs mx-auto">
               <span className="text-[10px] text-neutral-500 font-bold uppercase tracking-wider block">
                 Ücretsiz Kargo İade Kodu
               </span>

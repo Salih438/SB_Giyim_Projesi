@@ -36,7 +36,7 @@ export function CustomerOrdersView({ orders }: CustomerOrdersViewProps) {
 
   if (orders.length === 0) {
     return (
-      <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-16 text-center space-y-4 shadow-xs">
+      <div className="bg-cream border border-stone-brand rounded-3xl p-16 text-center space-y-4 shadow-xs">
         <span className="text-5xl opacity-40">📦</span>
         <h3 className="font-serif text-xl font-bold text-neutral-900">
           Henüz bir siparişiniz bulunmuyor
@@ -80,10 +80,10 @@ export function CustomerOrdersView({ orders }: CustomerOrdersViewProps) {
         return (
           <div
             key={order.id}
-            className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-6 sm:p-8 space-y-6 shadow-xs hover:border-neutral-400 transition-colors"
+            className="bg-cream border border-stone-brand rounded-3xl p-6 sm:p-8 space-y-6 shadow-xs hover:border-neutral-400 transition-colors"
           >
             {/* Order Header Meta Bar */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#EAE7E1] pb-4 text-xs">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-brand pb-4 text-xs">
               <div className="space-y-1">
                 <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider block">
                   Sipariş Numarası
@@ -138,7 +138,7 @@ export function CustomerOrdersView({ orders }: CustomerOrdersViewProps) {
 
             {/* Shipping Carrier Banner */}
             {order.shippingCarrier && order.trackingNumber && (
-              <div className="bg-white border border-[#EAE7E1] rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+              <div className="bg-white border border-stone-brand rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
                 <div className="flex items-center gap-3">
                   <span className="text-xl">🚚</span>
                   <div>
@@ -176,10 +176,10 @@ export function CustomerOrdersView({ orders }: CustomerOrdersViewProps) {
                 return (
                   <div
                     key={item.id}
-                    className="py-3.5 first:pt-0 last:pb-0 flex items-center justify-between gap-4 text-xs"
+                    className="[&:not(:first-child)]:pt-3.5 [&:not(:last-child)]:pb-3.5 flex items-center justify-between gap-4 text-xs"
                   >
                     <div className="flex items-center gap-3.5">
-                      <div className="w-12 h-14 rounded-xl bg-white overflow-hidden flex-shrink-0 relative border border-[#EAE7E1]">
+                      <div className="w-12 h-14 rounded-xl bg-white overflow-hidden flex-shrink-0 relative border border-stone-brand">
                         {primaryImg ? (
                           <Image
                             src={primaryImg}
@@ -211,12 +211,12 @@ export function CustomerOrdersView({ orders }: CustomerOrdersViewProps) {
             </div>
 
             {/* Order Actions Footer */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#EAE7E1]">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-stone-brand">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setSelectedOrderDetail(order)}
-                  className="px-3.5 py-1.5 bg-white hover:bg-neutral-100 text-neutral-800 border border-[#EAE7E1] rounded-xl text-xs font-semibold transition-colors flex items-center gap-1.5 shadow-xs"
+                  className="px-3.5 py-1.5 bg-white hover:bg-neutral-100 text-neutral-800 border border-stone-brand rounded-xl text-xs font-semibold transition-colors flex items-center gap-1.5 shadow-xs"
                 >
                   <span>📄</span>
                   <span>Sipariş Detayı & Fatura</span>
@@ -226,7 +226,7 @@ export function CustomerOrdersView({ orders }: CustomerOrdersViewProps) {
                   <button
                     type="button"
                     onClick={() => setSelectedReturnOrder(order)}
-                    className="px-3.5 py-1.5 bg-white hover:bg-neutral-100 text-neutral-800 border border-[#EAE7E1] rounded-xl text-xs font-semibold transition-colors flex items-center gap-1.5 shadow-xs"
+                    className="px-3.5 py-1.5 bg-white hover:bg-neutral-100 text-neutral-800 border border-stone-brand rounded-xl text-xs font-semibold transition-colors flex items-center gap-1.5 shadow-xs"
                   >
                     <span>↩️</span>
                     <span>İade / Değişim Talebi</span>

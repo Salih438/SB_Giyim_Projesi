@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import type { ProductImageEntity, VariantEntity } from '@/lib/repositories/interfaces/types';
+import { ProductPlaceholder } from './product-placeholder';
 
 interface ProductMediaGalleryProps {
   images: ProductImageEntity[];
@@ -88,7 +89,7 @@ export function ProductMediaGallery({
   return (
     <div className="space-y-4">
       {/* Main Showcase Stage */}
-      <div className="relative aspect-[3/4] bg-[#F7F5F0] border border-[#EAE7E1] rounded-3xl overflow-hidden shadow-xs flex items-center justify-center group">
+      <div className="relative aspect-[3/4] bg-sand border border-stone-brand rounded-3xl overflow-hidden shadow-xs flex items-center justify-center group">
         {currentImage?.url ? (
           <div
             className="w-full h-full relative cursor-zoom-in"
@@ -104,7 +105,7 @@ export function ProductMediaGallery({
             />
           </div>
         ) : (
-          <div className="text-9xl select-none text-neutral-300">👔</div>
+          <ProductPlaceholder iconClassName="w-24 h-24 opacity-40" />
         )}
 
         {/* Slide Counter Badge */}
@@ -141,7 +142,7 @@ export function ProductMediaGallery({
           <button
             type="button"
             onClick={() => setIsLightboxOpen(true)}
-            className="absolute bottom-4 right-4 w-10 h-10 bg-white/90 hover:bg-white border border-[#EAE7E1] rounded-full text-neutral-700 hover:text-neutral-950 backdrop-blur-xs transition-colors shadow-md flex items-center justify-center"
+            className="absolute bottom-4 right-4 w-10 h-10 bg-white/90 hover:bg-white border border-stone-brand rounded-full text-neutral-700 hover:text-neutral-950 backdrop-blur-xs transition-colors shadow-md flex items-center justify-center"
             title="Tam Ekran Görüntüle"
             aria-label="Tam Ekran Büyüt"
           >
@@ -179,7 +180,7 @@ export function ProductMediaGallery({
                 className={`relative w-20 h-24 rounded-2xl overflow-hidden shrink-0 border transition-all active:scale-95 touch-manipulation ${
                   isSelected
                     ? 'border-neutral-950 ring-2 ring-neutral-950 scale-105 shadow-sm'
-                    : 'border-[#EAE7E1] hover:border-neutral-400 opacity-70 hover:opacity-100'
+                    : 'border-stone-brand hover:border-neutral-400 opacity-70 hover:opacity-100'
                 }`}
               >
 

@@ -27,13 +27,13 @@ export function ProductSpecAccordions({ categoryName }: ProductSpecAccordionsPro
     categoryName?.toLowerCase().includes('cüzdan');
 
   return (
-    <div className="border-t border-[#EAE7E1] pt-6 space-y-3 text-xs text-neutral-900">
+    <div className="border-t border-stone-brand pt-6 space-y-3 text-xs text-neutral-900">
       {/* 1. Kumaş & Kalıp Accordion */}
-      <div className="border border-[#EAE7E1] rounded-2xl overflow-hidden bg-[#FBF9F6] transition-colors">
+      <div className="border border-stone-brand rounded-2xl overflow-hidden bg-cream transition-colors">
         <button
           type="button"
           onClick={() => toggleSection('fabric')}
-          className="w-full p-4 text-left font-bold text-neutral-950 flex items-center justify-between hover:bg-[#F7F5F0] transition-colors"
+          className="w-full p-4 text-left font-bold text-neutral-950 flex items-center justify-between hover:bg-sand transition-colors"
         >
           <div className="flex items-center gap-2.5">
             <span>🧵</span>
@@ -73,11 +73,11 @@ export function ProductSpecAccordions({ categoryName }: ProductSpecAccordionsPro
       </div>
 
       {/* 2. Yıkama & Bakım Accordion */}
-      <div className="border border-[#EAE7E1] rounded-2xl overflow-hidden bg-[#FBF9F6] transition-colors">
+      <div className="border border-stone-brand rounded-2xl overflow-hidden bg-cream transition-colors">
         <button
           type="button"
           onClick={() => toggleSection('care')}
-          className="w-full p-4 text-left font-bold text-neutral-950 flex items-center justify-between hover:bg-[#F7F5F0] transition-colors"
+          className="w-full p-4 text-left font-bold text-neutral-950 flex items-center justify-between hover:bg-sand transition-colors"
         >
           <div className="flex items-center gap-2.5">
             <span>🧼</span>
@@ -102,11 +102,11 @@ export function ProductSpecAccordions({ categoryName }: ProductSpecAccordionsPro
       </div>
 
       {/* 3. Teslimat & İade Accordion */}
-      <div className="border border-[#EAE7E1] rounded-2xl overflow-hidden bg-[#FBF9F6] transition-colors">
+      <div className="border border-stone-brand rounded-2xl overflow-hidden bg-cream transition-colors">
         <button
           type="button"
           onClick={() => toggleSection('delivery')}
-          className="w-full p-4 text-left font-bold text-neutral-950 flex items-center justify-between hover:bg-[#F7F5F0] transition-colors"
+          className="w-full p-4 text-left font-bold text-neutral-950 flex items-center justify-between hover:bg-sand transition-colors"
         >
           <div className="flex items-center gap-2.5">
             <span>🚚</span>

@@ -6,6 +6,7 @@ import type { ProductEntity, VariantEntity } from '@/lib/repositories/interfaces
 import { useCart } from './cart-provider';
 import { toast } from 'sonner';
 import Link from 'next/link';
+import { ProductPlaceholder } from './product-placeholder';
 
 interface QuickViewModalProps {
   product: ProductEntity;
@@ -95,21 +96,21 @@ export function QuickViewModal({ product, isOpen = true, onClose }: QuickViewMod
         role="dialog"
         aria-modal="true"
         aria-labelledby="quick-view-title"
-        className="relative w-full max-w-2xl bg-white border border-[#EAE7E1] rounded-3xl shadow-2xl overflow-hidden flex flex-col md:flex-row text-neutral-900 animate-in zoom-in-95 duration-200"
+        className="relative w-full max-w-2xl bg-white border border-stone-brand rounded-3xl shadow-2xl overflow-hidden flex flex-col md:flex-row text-neutral-900 animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close button */}
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 z-10 w-8 h-8 rounded-full bg-white/90 hover:bg-neutral-100 text-neutral-600 hover:text-neutral-950 flex items-center justify-center transition-colors border border-[#EAE7E1]"
+          className="absolute top-4 right-4 z-10 w-8 h-8 rounded-full bg-white/90 hover:bg-neutral-100 text-neutral-600 hover:text-neutral-950 flex items-center justify-center transition-colors border border-stone-brand"
           aria-label="Kapat"
         >
           ✕
         </button>
 
         {/* Product Image Stage */}
-        <div className="w-full md:w-1/2 aspect-[3/4] bg-[#F7F5F0] relative overflow-hidden flex items-center justify-center">
+        <div className="w-full md:w-1/2 aspect-[3/4] bg-sand relative overflow-hidden flex items-center justify-center">
           {primaryImg ? (
             <Image
               src={primaryImg}
@@ -119,7 +120,7 @@ export function QuickViewModal({ product, isOpen = true, onClose }: QuickViewMod
               className="object-cover object-center"
             />
           ) : (
-            <div className="text-6xl text-neutral-300">👔</div>
+            <ProductPlaceholder iconClassName="w-16 h-16 opacity-40" />
           )}
         </div>
 
@@ -165,7 +166,7 @@ export function QuickViewModal({ product, isOpen = true, onClose }: QuickViewMod
                       className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all border ${
                         selectedColor === c
                           ? 'bg-neutral-950 text-white border-neutral-950 font-bold shadow-xs'
-                          : 'bg-[#FBF9F6] text-neutral-700 border-[#EAE7E1] hover:border-neutral-400'
+                          : 'bg-cream text-neutral-700 border-stone-brand hover:border-neutral-400'
                       }`}
                     >
                       {c}
@@ -198,7 +199,7 @@ export function QuickViewModal({ product, isOpen = true, onClose }: QuickViewMod
                             ? 'bg-neutral-950 text-white border-neutral-950 font-bold shadow-xs'
                             : isSizeOutOfStock
                             ? 'bg-neutral-100 text-neutral-400 border-neutral-200 line-through'
-                            : 'bg-[#FBF9F6] text-neutral-700 border-[#EAE7E1] hover:border-neutral-400'
+                            : 'bg-cream text-neutral-700 border-stone-brand hover:border-neutral-400'
                         }`}
                       >
                         {s}
@@ -217,7 +218,7 @@ export function QuickViewModal({ product, isOpen = true, onClose }: QuickViewMod
           </div>
 
           {/* Actions */}
-          <div className="space-y-3 pt-4 border-t border-[#EAE7E1]">
+          <div className="space-y-3 pt-4 border-t border-stone-brand">
             <button
               type="button"
               onClick={handleAddToCart}

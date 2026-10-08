@@ -140,7 +140,7 @@ export function OrderTable({ orders }: OrderTableProps) {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Sipariş No, SKU veya Ürün Adı Ara..."
-            className="w-full pl-9 pr-4 py-2 bg-zinc-900 border border-zinc-800 rounded-xl text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-600 transition-colors"
+            className="w-full pl-9 pr-4 py-2 bg-zinc-900 border border-zinc-800 rounded-xl text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none outline-none focus:border-transparent focus:ring-1 focus:ring-zinc-600 transition-colors"
           />
           <span className="absolute left-3 top-2.5 text-zinc-500 text-xs">🔍</span>
           {searchQuery && (
@@ -299,7 +299,7 @@ export function OrderTable({ orders }: OrderTableProps) {
                           value={order.status}
                           disabled={isPending || order.status === 'CANCELLED' || order.status === 'REFUNDED'}
                           onChange={(e) => handleStatusChange(order, e.target.value as OrderStatus)}
-                          className="px-2.5 py-1 bg-zinc-800 border border-zinc-700 rounded-lg text-xs text-zinc-200 font-medium focus:outline-none focus:border-zinc-500 disabled:opacity-50"
+                          className="px-2.5 py-1 bg-zinc-800 border border-zinc-700 rounded-lg text-xs text-zinc-200 font-medium focus:outline-none outline-none focus:border-transparent focus:ring-1 focus:ring-zinc-500 disabled:opacity-50"
                         >
                           {(['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED', 'REFUNDED'] as OrderStatus[]).map(
                             (s) => (
@@ -360,7 +360,7 @@ export function OrderTable({ orders }: OrderTableProps) {
                 <select
                   value={carrier}
                   onChange={(e) => setCarrier(e.target.value)}
-                  className="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-xl text-zinc-100 focus:outline-none focus:border-zinc-600"
+                  className="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-xl text-zinc-100 focus:outline-none outline-none focus:border-transparent focus:ring-1 focus:ring-zinc-600"
                 >
                   {CARRIERS.map((c) => (
                     <option key={c} value={c}>
@@ -379,7 +379,7 @@ export function OrderTable({ orders }: OrderTableProps) {
                   value={trackingNumber}
                   onChange={(e) => setTrackingNumber(e.target.value)}
                   placeholder="Örn: 123456789012"
-                  className="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-xl text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-zinc-600 font-mono"
+                  className="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-xl text-zinc-100 placeholder-zinc-600 focus:outline-none outline-none focus:border-transparent focus:ring-1 focus:ring-zinc-600 font-mono"
                 />
               </div>
             </div>

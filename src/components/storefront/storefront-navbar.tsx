@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useState, useTransition, useEffect, useRef } from 'react';
 import type { CategoryEntity } from '@/lib/repositories/interfaces/types';
 import { useCart } from './cart-provider';
@@ -9,6 +9,14 @@ import { useWishlist } from '@/lib/hooks/use-wishlist';
 import { customerSignOutAction } from '@/lib/actions/storefront.auth.actions';
 import { SearchAutocompleteDropdown } from './search/search-autocomplete-dropdown';
 import { MobileSearchModal } from './search/mobile-search-modal';
+import {
+  BoltIcon,
+  UserIcon,
+  PackageIcon,
+  MapPinIcon,
+  HeartIcon,
+  LockIcon,
+} from '@/components/ui/icons';
 
 interface StorefrontNavbarProps {
   categories: CategoryEntity[];
@@ -26,6 +34,7 @@ export function StorefrontNavbar({
   announcementLink,
 }: StorefrontNavbarProps) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { toggleCart, itemCount } = useCart();
   const { wishlistCount } = useWishlist();
   const [isPending, startTransition] = useTransition();
@@ -62,17 +71,17 @@ export function StorefrontNavbar({
     announcementText || 'TÜM SİPARİŞLERDE ÜCRETSİZ KARGO & İADE | YENİ SEZON KOLEKSİYONU YAYINDA';
 
   return (
-    <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-[#EAE7E1] text-neutral-900 transition-all">
+    <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-stone-brand text-neutral-900 transition-all">
       {/* Top Slim Announcement Bar */}
       {announcementLink ? (
         <Link
           href={announcementLink}
-          className="block bg-[#F7F5F0] border-b border-[#EAE7E1]/80 text-neutral-700 text-[11px] py-2 text-center font-medium tracking-widest uppercase hover:text-neutral-950 transition-colors"
+          className="block bg-sand border-b border-stone-brand/80 text-neutral-700 text-[11px] py-2 text-center font-medium tracking-widest uppercase hover:text-neutral-950 transition-colors truncate px-4"
         >
           {displayText} <span className="underline ml-1">Keşfet</span>
         </Link>
       ) : (
-        <div className="bg-[#F7F5F0] border-b border-[#EAE7E1]/80 text-neutral-700 text-[11px] py-2 text-center font-medium tracking-widest uppercase">
+        <div className="bg-sand border-b border-stone-brand/80 text-neutral-700 text-[11px] py-2 text-center font-medium tracking-widest uppercase truncate px-4">
           {displayText}
         </div>
       )}
@@ -95,7 +104,11 @@ export function StorefrontNavbar({
             <nav className="hidden lg:flex items-center gap-6">
               <Link
                 href="/products?sort=newest"
-                className="text-xs font-semibold tracking-wider text-neutral-800 hover:text-neutral-950 py-7 border-b-2 border-transparent hover:border-neutral-950 transition-all uppercase"
+                className={`text-xs font-semibold tracking-wider py-7 border-b-2 transition-all uppercase ${
+                  pathname === '/products' && searchParams.get('sort') === 'newest'
+                    ? 'border-neutral-950 text-neutral-950 font-bold'
+                    : 'border-transparent text-neutral-800 hover:text-neutral-950 hover:border-neutral-950'
+                }`}
               >
                 Yeni Gelenler
               </Link>
@@ -134,24 +147,24 @@ export function StorefrontNavbar({
                       >
                         {/* Caret pointing directly to parent nav tab */}
                         <div
-                          className={`absolute top-0.5 w-3 h-3 bg-white border-t border-l border-[#EAE7E1] rotate-45 z-20 pointer-events-none ${
+                          className={`absolute top-0.5 w-3 h-3 bg-white border-t border-l border-stone-brand rotate-45 z-20 pointer-events-none ${
                             isRightAligned ? 'right-6' : 'left-6'
                           }`}
                         />
 
                         {/* Elevated Card Container */}
-                        <div className="w-[540px] max-w-[calc(100vw-2rem)] bg-white/98 backdrop-blur-xl border border-[#EAE7E1] shadow-[0_25px_60px_-15px_rgba(0,0,0,0.18)] p-7 rounded-2xl relative z-10">
+                        <div className="w-[540px] max-w-[calc(100vw-2rem)] bg-white/98 backdrop-blur-xl border border-stone-brand shadow-[0_25px_60px_-15px_rgba(0,0,0,0.18)] p-7 rounded-2xl relative z-10">
                           <div className="grid grid-cols-2 gap-7">
                             {/* Subcategories Column */}
                             <div>
-                              <span className="text-[10px] font-bold tracking-[0.25em] text-neutral-400 uppercase block mb-3 border-b border-[#F0EBE1] pb-2">
+                              <span className="text-[10px] font-bold tracking-[0.25em] text-neutral-400 uppercase block mb-3 border-b border-stone-brand pb-2">
                                 {cat.name} Koleksiyonu
                               </span>
                               <div className="space-y-1.5">
                                 <Link
                                   href={`/category/${cat.slug}`}
                                   onClick={() => setActiveDropdown(null)}
-                                  className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold text-neutral-950 bg-[#F7F5F0] hover:bg-[#EAE7E1] transition-colors"
+                                  className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold text-neutral-950 bg-sand hover:bg-stone-brand transition-colors"
                                 >
                                   <span>Tüm {cat.name} Ürünleri</span>
                                   <span className="text-xs">→</span>
@@ -161,7 +174,7 @@ export function StorefrontNavbar({
                                     key={sub.id}
                                     href={`/category/${sub.slug}`}
                                     onClick={() => setActiveDropdown(null)}
-                                    className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-neutral-700 hover:text-neutral-950 hover:bg-[#F7F5F0] transition-all group/item"
+                                    className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-neutral-700 hover:text-neutral-950 hover:bg-sand transition-all group/item"
                                   >
                                     <span>{sub.name}</span>
                                     <span className="text-[10px] opacity-0 group-hover/item:opacity-100 group-hover/item:translate-x-0.5 transition-all text-neutral-400">
@@ -173,7 +186,7 @@ export function StorefrontNavbar({
                             </div>
 
                             {/* Editorial Promo Banner Card */}
-                            <div className="bg-gradient-to-br from-[#FBF9F6] to-[#F5F1E9] border border-[#EAE7E1] rounded-2xl p-5 flex flex-col justify-between shadow-2xs">
+                            <div className="bg-linear-to-br from-cream to-[#F5F1E9] border border-stone-brand rounded-2xl p-5 flex flex-col justify-between shadow-2xs">
                               <div className="space-y-2">
                                 <span className="inline-block px-2.5 py-0.5 bg-neutral-950 text-white text-[9px] font-bold tracking-[0.2em] uppercase rounded-full">
                                   YENİ SEZON
@@ -205,7 +218,11 @@ export function StorefrontNavbar({
 
               <Link
                 href="/products"
-                className="text-xs font-semibold tracking-wider text-neutral-800 hover:text-neutral-950 py-7 border-b-2 border-transparent hover:border-neutral-950 transition-all uppercase"
+                className={`text-xs font-semibold tracking-wider py-7 border-b-2 transition-all uppercase ${
+                  pathname === '/products'
+                    ? 'border-neutral-950 text-neutral-950 font-bold'
+                    : 'border-transparent text-neutral-800 hover:text-neutral-950 hover:border-neutral-950'
+                }`}
               >
                 Koleksiyon
               </Link>
@@ -225,7 +242,7 @@ export function StorefrontNavbar({
                 <button
                   type="button"
                   onClick={() => setDesktopSearchOpen(true)}
-                  className="p-2 text-neutral-700 hover:text-neutral-950 transition-colors flex items-center gap-1.5 rounded-full hover:bg-[#F7F5F0]"
+                  className="p-2 text-neutral-700 hover:text-neutral-950 transition-colors flex items-center gap-1.5 rounded-full hover:bg-sand"
                   aria-label="Arama Yap"
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -275,7 +292,7 @@ export function StorefrontNavbar({
                 <button
                   onClick={() => setUserMenuOpen(!userMenuOpen)}
                   aria-expanded={userMenuOpen}
-                  className="flex items-center gap-2 text-xs font-medium text-neutral-800 hover:text-neutral-950 py-1.5 px-2.5 sm:px-3 rounded-full hover:bg-[#F7F5F0] transition-colors border border-transparent hover:border-[#EAE7E1]"
+                  className="flex items-center gap-2 text-xs font-medium text-neutral-800 hover:text-neutral-950 py-1.5 px-2.5 sm:px-3 rounded-full hover:bg-sand transition-colors border border-transparent hover:border-stone-brand"
                 >
                   <svg className="w-4 h-4 text-neutral-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
@@ -284,8 +301,8 @@ export function StorefrontNavbar({
                 </button>
 
                 {userMenuOpen && (
-                  <div className="absolute right-0 mt-2 w-56 bg-white border border-[#EAE7E1] rounded-2xl shadow-xl py-2 z-50 animate-in fade-in slide-in-from-top-1 duration-150">
-                    <div className="px-4 py-2 border-b border-[#F0EBE1]">
+                  <div className="absolute right-0 mt-2 w-56 bg-white border border-stone-brand rounded-2xl shadow-xl py-2 z-50 animate-in fade-in slide-in-from-top-1 duration-150">
+                    <div className="px-4 py-2 border-b border-stone-brand">
                       <span className="text-[10px] text-neutral-400 font-bold uppercase tracking-wider block">Giriş Yapıldı</span>
                       <span className="text-xs font-semibold text-neutral-900 truncate block">{userEmail}</span>
                     </div>
@@ -294,48 +311,54 @@ export function StorefrontNavbar({
                       <Link
                         href="/admin"
                         onClick={() => setUserMenuOpen(false)}
-                        className="block px-4 py-2 text-xs font-bold text-neutral-900 hover:bg-[#FBF9F6] transition-colors"
+                        className="flex items-center gap-2.5 px-4 py-2 text-xs font-bold text-neutral-900 hover:bg-cream transition-colors"
                       >
-                        ⚡ Admin Paneli
+                        <BoltIcon className="w-3.5 h-3.5 text-amber-600" />
+                        <span>Admin Paneli</span>
                       </Link>
                     )}
                     <Link
                       href="/account"
                       onClick={() => setUserMenuOpen(false)}
-                      className="block px-4 py-2 text-xs text-neutral-700 hover:text-neutral-950 hover:bg-[#FBF9F6] transition-colors"
+                      className="flex items-center gap-2.5 px-4 py-2 text-xs text-neutral-700 hover:text-neutral-950 hover:bg-cream transition-colors"
                     >
-                      👤 Hesabım
+                      <UserIcon className="w-3.5 h-3.5 text-neutral-500" />
+                      <span>Hesabım</span>
                     </Link>
                     <Link
                       href="/account/orders"
                       onClick={() => setUserMenuOpen(false)}
-                      className="block px-4 py-2 text-xs text-neutral-700 hover:text-neutral-950 hover:bg-[#FBF9F6] transition-colors"
+                      className="flex items-center gap-2.5 px-4 py-2 text-xs text-neutral-700 hover:text-neutral-950 hover:bg-cream transition-colors"
                     >
-                      📦 Siparişlerim
+                      <PackageIcon className="w-3.5 h-3.5 text-neutral-500" />
+                      <span>Siparişlerim</span>
                     </Link>
                     <Link
                       href="/account/addresses"
                       onClick={() => setUserMenuOpen(false)}
-                      className="block px-4 py-2 text-xs text-neutral-700 hover:text-neutral-950 hover:bg-[#FBF9F6] transition-colors"
+                      className="flex items-center gap-2.5 px-4 py-2 text-xs text-neutral-700 hover:text-neutral-950 hover:bg-cream transition-colors"
                     >
-                      📍 Adreslerim
+                      <MapPinIcon className="w-3.5 h-3.5 text-neutral-500" />
+                      <span>Adreslerim</span>
                     </Link>
                     <Link
                       href="/favorites"
                       onClick={() => setUserMenuOpen(false)}
-                      className="block px-4 py-2 text-xs text-neutral-700 hover:text-neutral-950 hover:bg-[#FBF9F6] transition-colors"
+                      className="flex items-center gap-2.5 px-4 py-2 text-xs text-neutral-700 hover:text-neutral-950 hover:bg-cream transition-colors"
                     >
-                      ♡ Favorilerim ({wishlistCount})
+                      <HeartIcon className="w-3.5 h-3.5 text-neutral-500" />
+                      <span>Favorilerim ({wishlistCount})</span>
                     </Link>
                     <Link
                       href="/account/privacy"
                       onClick={() => setUserMenuOpen(false)}
-                      className="block px-4 py-2 text-xs text-neutral-700 hover:text-neutral-950 hover:bg-[#FBF9F6] transition-colors"
+                      className="flex items-center gap-2.5 px-4 py-2 text-xs text-neutral-700 hover:text-neutral-950 hover:bg-cream transition-colors"
                     >
-                      🔒 Gizlilik & KVKK
+                      <LockIcon className="w-3.5 h-3.5 text-neutral-500" />
+                      <span>Gizlilik & KVKK</span>
                     </Link>
 
-                    <div className="border-t border-[#F0EBE1] mt-1 pt-1">
+                    <div className="border-t border-stone-brand mt-1 pt-1">
                       <button
                         onClick={handleSignOut}
                         disabled={isPending}
@@ -348,7 +371,7 @@ export function StorefrontNavbar({
                 )}
               </div>
             ) : (
-              <div className="flex items-center gap-2 sm:gap-3">
+              <div className="hidden md:flex items-center gap-2 sm:gap-3">
                 <Link
                   href="/login"
                   className="text-xs font-semibold tracking-wider text-neutral-800 hover:text-neutral-950 transition-colors uppercase"
@@ -395,120 +418,136 @@ export function StorefrontNavbar({
           </div>
         </div>
 
-        {/* Mobile Navigation Drawer */}
+        {/* Mobile Navigation Drawer with Overlay */}
         {mobileMenuOpen && (
-          <div className="lg:hidden border-t border-[#EAE7E1] py-5 space-y-4 animate-in fade-in slide-in-from-top-2">
-            <div className="space-y-1">
-              <Link
-                href="/products?sort=newest"
-                onClick={() => setMobileMenuOpen(false)}
-                className="block px-3 py-2 text-xs font-bold uppercase tracking-wider text-neutral-900 hover:bg-[#F7F5F0] rounded-xl"
-              >
-                Yeni Gelenler
-              </Link>
-              {categories.map((cat) => (
-                <div key={cat.id} className="space-y-1">
-                  <Link
-                    href={`/category/${cat.slug}`}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="block px-3 py-2 text-xs font-bold uppercase tracking-wider text-neutral-900 hover:bg-[#F7F5F0] rounded-xl"
-                  >
-                    {cat.name}
-                  </Link>
-                  {cat.children?.map((sub) => (
+          <div className="fixed inset-x-0 top-full z-40 lg:hidden">
+            {/* Backdrop */}
+            <div
+              className="fixed inset-0 bg-black/40 backdrop-blur-xs top-[72px]"
+              onClick={() => setMobileMenuOpen(false)}
+              aria-hidden="true"
+            />
+            {/* Content Drawer */}
+            <div className="relative bg-white border-t border-b border-stone-brand shadow-2xl max-h-[calc(100vh-100px)] overflow-y-auto px-4 py-5 space-y-4 animate-in fade-in slide-in-from-top-2">
+              <div className="space-y-1">
+                <Link
+                  href="/products?sort=newest"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block px-3 py-2 text-xs font-bold uppercase tracking-wider text-neutral-900 hover:bg-sand rounded-xl"
+                >
+                  Yeni Gelenler
+                </Link>
+                {categories.map((cat) => (
+                  <div key={cat.id} className="space-y-1">
                     <Link
-                      key={sub.id}
-                      href={`/category/${sub.slug}`}
+                      href={`/category/${cat.slug}`}
                       onClick={() => setMobileMenuOpen(false)}
-                      className="block px-6 py-1.5 text-xs text-neutral-600 hover:text-neutral-950"
+                      className="block px-3 py-2 text-xs font-bold uppercase tracking-wider text-neutral-900 hover:bg-sand rounded-xl"
                     >
-                      {sub.name}
+                      {cat.name}
                     </Link>
-                  ))}
-                </div>
-              ))}
-              <Link
-                href="/products"
-                onClick={() => setMobileMenuOpen(false)}
-                className="block px-3 py-2 text-xs font-bold uppercase tracking-wider text-neutral-900 hover:bg-[#F7F5F0] rounded-xl"
-              >
-                Tüm Koleksiyon
-              </Link>
-            </div>
+                    {cat.children?.map((sub) => (
+                      <Link
+                        key={sub.id}
+                        href={`/category/${sub.slug}`}
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="block px-6 py-1.5 text-xs text-neutral-600 hover:text-neutral-950"
+                      >
+                        {sub.name}
+                      </Link>
+                    ))}
+                  </div>
+                ))}
+                <Link
+                  href="/products"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block px-3 py-2 text-xs font-bold uppercase tracking-wider text-neutral-900 hover:bg-sand rounded-xl"
+                >
+                  Tüm Koleksiyon
+                </Link>
+              </div>
 
-            {/* Mobile User & Wishlist Shortcuts */}
-            <div className="pt-3 border-t border-[#EAE7E1] space-y-1">
-              <Link
-                href="/favorites"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center justify-between px-3 py-2 text-xs font-bold text-neutral-900 hover:bg-[#F7F5F0] rounded-xl"
-              >
-                <span>♡ Favorilerim</span>
-                {wishlistCount > 0 && (
-                  <span className="px-2 py-0.5 bg-neutral-950 text-white rounded-full text-[10px] font-mono">
-                    {wishlistCount}
-                  </span>
+              {/* Mobile User & Wishlist Shortcuts */}
+              <div className="pt-3 border-t border-stone-brand space-y-1">
+                <Link
+                  href="/favorites"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center justify-between px-3 py-2 text-xs font-bold text-neutral-900 hover:bg-sand rounded-xl"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <HeartIcon className="w-4 h-4 text-neutral-500" />
+                    <span>Favorilerim</span>
+                  </div>
+                  {wishlistCount > 0 && (
+                    <span className="px-2 py-0.5 bg-neutral-950 text-white rounded-full text-[10px] font-mono">
+                      {wishlistCount}
+                    </span>
+                  )}
+                </Link>
+
+                {userEmail ? (
+                  <>
+                    <Link
+                      href="/account"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-neutral-700 hover:bg-sand rounded-xl"
+                    >
+                      <UserIcon className="w-4 h-4 text-neutral-500" />
+                      <span>Hesabım ({userEmail.split('@')[0]})</span>
+                    </Link>
+                    <Link
+                      href="/account/orders"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-neutral-700 hover:bg-sand rounded-xl"
+                    >
+                      <PackageIcon className="w-4 h-4 text-neutral-500" />
+                      <span>Siparişlerim</span>
+                    </Link>
+                    <Link
+                      href="/account/addresses"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-neutral-700 hover:bg-sand rounded-xl"
+                    >
+                      <MapPinIcon className="w-4 h-4 text-neutral-500" />
+                      <span>Adreslerim</span>
+                    </Link>
+                    <Link
+                      href="/account/privacy"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-neutral-700 hover:bg-sand rounded-xl"
+                    >
+                      <LockIcon className="w-4 h-4 text-neutral-500" />
+                      <span>Gizlilik & KVKK</span>
+                    </Link>
+                    <button
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        handleSignOut();
+                      }}
+                      className="w-full text-left px-3 py-2 text-xs font-bold text-red-600 hover:bg-red-50 rounded-xl"
+                    >
+                      Çıkış Yap
+                    </button>
+                  </>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2 pt-2">
+                    <Link
+                      href="/login"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="py-2.5 text-center bg-neutral-950 text-white rounded-xl text-xs font-bold uppercase tracking-wider"
+                    >
+                      Giriş Yap
+                    </Link>
+                    <Link
+                      href="/register"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="py-2.5 text-center bg-white border border-stone-brand text-neutral-900 rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-sand"
+                    >
+                      Üye Ol
+                    </Link>
+                  </div>
                 )}
-              </Link>
-
-              {userEmail ? (
-                <>
-                  <Link
-                    href="/account"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="block px-3 py-2 text-xs font-medium text-neutral-700 hover:bg-[#F7F5F0] rounded-xl"
-                  >
-                    👤 Hesabım ({userEmail.split('@')[0]})
-                  </Link>
-                  <Link
-                    href="/account/orders"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="block px-3 py-2 text-xs font-medium text-neutral-700 hover:bg-[#F7F5F0] rounded-xl"
-                  >
-                    📦 Siparişlerim
-                  </Link>
-                  <Link
-                    href="/account/addresses"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="block px-3 py-2 text-xs font-medium text-neutral-700 hover:bg-[#F7F5F0] rounded-xl"
-                  >
-                    📍 Adreslerim
-                  </Link>
-                  <Link
-                    href="/account/privacy"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="block px-3 py-2 text-xs font-medium text-neutral-700 hover:bg-[#F7F5F0] rounded-xl"
-                  >
-                    🔒 Gizlilik & KVKK
-                  </Link>
-                  <button
-                    onClick={() => {
-                      setMobileMenuOpen(false);
-                      handleSignOut();
-                    }}
-                    className="w-full text-left px-3 py-2 text-xs font-bold text-red-600 hover:bg-red-50 rounded-xl"
-                  >
-                    Çıkış Yap
-                  </button>
-                </>
-              ) : (
-                <div className="grid grid-cols-2 gap-2 pt-2">
-                  <Link
-                    href="/login"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="py-2.5 text-center bg-neutral-950 text-white rounded-xl text-xs font-bold uppercase tracking-wider"
-                  >
-                    Giriş Yap
-                  </Link>
-                  <Link
-                    href="/register"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="py-2.5 text-center bg-white border border-[#EAE7E1] text-neutral-900 rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-[#F7F5F0]"
-                  >
-                    Üye Ol
-                  </Link>
-                </div>
-              )}
+              </div>
             </div>
           </div>
         )}

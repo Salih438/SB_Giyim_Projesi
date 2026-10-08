@@ -70,9 +70,9 @@ export function BackInStockModal({
         aria-modal="true"
         aria-labelledby="back-in-stock-title"
         onClick={(e) => e.stopPropagation()}
-        className="bg-white border border-[#EAE7E1] rounded-3xl max-w-md w-full p-6 sm:p-8 space-y-6 shadow-2xl text-neutral-900 animate-in zoom-in-95 duration-200"
+        className="bg-white border border-stone-brand rounded-3xl max-w-md w-full p-6 sm:p-8 space-y-6 shadow-2xl text-neutral-900 animate-in zoom-in-95 duration-200"
       >
-        <div className="flex items-center justify-between border-b border-[#EAE7E1] pb-4">
+        <div className="flex items-center justify-between border-b border-stone-brand pb-4">
           <div>
             <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest block">
               Stok Bildirimi
@@ -94,7 +94,7 @@ export function BackInStockModal({
 
         {!isSubmitted ? (
           <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-            <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-2xl p-4 space-y-1">
+            <div className="bg-cream border border-stone-brand rounded-2xl p-4 space-y-1">
               <span className="font-bold text-neutral-950 block">{productName}</span>
               <span className="text-[11px] text-neutral-500 block">
                 Seçilen Varyant: <strong className="text-neutral-800">{color} / {size}</strong>
@@ -116,7 +116,7 @@ export function BackInStockModal({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="ornek@domain.com"
-                className="w-full px-4 py-2.5 bg-[#FBF9F6] border border-[#EAE7E1] rounded-xl text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900"
+                className="w-full px-4 py-2.5 bg-cream border border-stone-brand rounded-xl text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900"
               />
             </div>
 
@@ -124,7 +124,7 @@ export function BackInStockModal({
               <button
                 type="button"
                 onClick={handleClose}
-                className="px-4 py-2.5 bg-white border border-[#EAE7E1] hover:bg-[#F7F5F0] text-neutral-800 rounded-xl text-xs font-bold transition-colors"
+                className="px-4 py-2.5 bg-white border border-stone-brand hover:bg-sand text-neutral-800 rounded-xl text-xs font-bold transition-colors"
               >
                 Vazgeç
               </button>

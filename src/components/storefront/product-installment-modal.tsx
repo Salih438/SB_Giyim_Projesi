@@ -70,10 +70,10 @@ export function ProductInstallmentModal({
         aria-modal="true"
         aria-labelledby="installment-title"
         onClick={(e) => e.stopPropagation()}
-        className="bg-white border border-[#EAE7E1] rounded-3xl max-w-lg w-full p-6 sm:p-8 space-y-6 shadow-2xl text-neutral-900 animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto"
+        className="bg-white border border-stone-brand rounded-3xl max-w-lg w-full p-6 sm:p-8 space-y-6 shadow-2xl text-neutral-900 animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto"
       >
         {/* Modal Header */}
-        <div className="flex items-center justify-between border-b border-[#EAE7E1] pb-4">
+        <div className="flex items-center justify-between border-b border-stone-brand pb-4">
           <div>
             <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest block">
               Ödeme Kolaylığı
@@ -118,7 +118,7 @@ export function ProductInstallmentModal({
                 className={`p-2.5 rounded-xl text-xs font-semibold text-left border transition-all flex items-center gap-2 ${
                   selectedBank === card.code
                     ? 'bg-neutral-950 text-white border-neutral-950 shadow-xs'
-                    : 'bg-[#FBF9F6] text-neutral-700 border-[#EAE7E1] hover:border-neutral-400'
+                    : 'bg-cream text-neutral-700 border-stone-brand hover:border-neutral-400'
                 }`}
               >
                 <span>{card.icon}</span>
@@ -129,9 +129,9 @@ export function ProductInstallmentModal({
         </div>
 
         {/* Installment Rates Table */}
-        <div className="border border-[#EAE7E1] rounded-2xl overflow-hidden shadow-2xs">
+        <div className="border border-stone-brand rounded-2xl overflow-hidden shadow-2xs">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#FBF9F6] text-neutral-500 font-bold uppercase tracking-wider border-b border-[#EAE7E1]">
+            <thead className="bg-cream text-neutral-500 font-bold uppercase tracking-wider border-b border-stone-brand">
               <tr>
                 <th className="p-3.5">Taksit</th>
                 <th className="p-3.5">Aylık Tutar</th>

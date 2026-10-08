@@ -5,6 +5,7 @@ import type { IPaymentProvider } from '../payments/interfaces/payment.provider.i
 import type { OrderEntity, OrderStatus } from '../repositories/interfaces/types';
 import {
   CartNotFoundError,
+  CouponAlreadyUsedError,
   CouponExpiredError,
   CouponInactiveError,
   CouponMinAmountNotMetError,
@@ -120,6 +121,12 @@ export class OrderService {
           throw new CouponMinAmountNotMetError(coupon.code, coupon.minOrderAmount, itemsSubtotal);
         }
 
+        // Per-user early check (fast-fail before DB reservation)
+        const hasUsed = await ctx.coupons.hasUserUsed(coupon.id, validated.userId);
+        if (hasUsed) {
+          throw new CouponAlreadyUsedError(coupon.code);
+        }
+
         // Compute discount value server-side
         if (coupon.discountType === 'PERCENTAGE') {
           discountAmount = Math.round((itemsSubtotal * coupon.discountValue) / 100);
@@ -153,11 +160,18 @@ export class OrderService {
         totalAmount,
         discountAmount,
         couponId,
+        shippingAddressSnapshot: validated.shippingAddress ?? null,
         status: 'PENDING',
         items: orderLineItems,
       });
 
-      // 5. Cart Clearance
+      // 5. Concurrency Protection: Record per-user coupon redemption in DB
+      // The UNIQUE(couponId, userId) constraint blocks any concurrent request by the same user
+      if (couponId) {
+        await ctx.coupons.recordUsage(couponId, validated.userId, createdOrder.id);
+      }
+
+      // 6. Cart Clearance
       await ctx.carts.clearCart(validated.cartId);
 
       return createdOrder;
@@ -170,47 +184,66 @@ export class OrderService {
    * If already PROCESSING or beyond, safely returns existing order without duplicate actions.
    */
   async handlePaymentSuccess(orderId: string): Promise<OrderEntity> {
-    const existing = await this.orderRepo.getById(orderId);
-    if (!existing) {
-      throw new OrderNotFoundError(orderId);
-    }
+    return this.txManager.run(async (ctx) => {
+      // Concurrency-safe atomic conditional transition
+      const transitioned = await ctx.orders.transitionStatus(orderId, 'PENDING', 'PROCESSING');
+      if (transitioned) {
+        return transitioned;
+      }
 
-    if (
-      existing.status === 'PROCESSING' ||
-      existing.status === 'SHIPPED' ||
-      existing.status === 'DELIVERED'
-    ) {
-      return existing; // Idempotent return
-    }
+      const existing = await ctx.orders.getById(orderId);
+      if (!existing) {
+        throw new OrderNotFoundError(orderId);
+      }
 
-    return this.updateStatus(orderId, 'PROCESSING');
+      // If already PROCESSING, SHIPPED, DELIVERED, return idempotently
+      if (
+        existing.status === 'PROCESSING' ||
+        existing.status === 'SHIPPED' ||
+        existing.status === 'DELIVERED'
+      ) {
+        return existing;
+      }
+
+      return existing;
+    });
   }
 
   /**
    * Payment failure or cancellation handler.
-   * Marks order as CANCELLED and restores reserved inventory inside an atomic transaction.
+   * Concurrency-safe at the database/state-transition level.
+   * Atomically transitions PENDING -> CANCELLED.
+   * Restores reserved inventory and rolls back coupon usage EXACTLY ONCE.
    */
   async handlePaymentFailure(orderId: string): Promise<OrderEntity> {
-    const existing = await this.orderRepo.getById(orderId);
-    if (!existing) {
-      throw new OrderNotFoundError(orderId);
-    }
-
-    if (existing.status === 'CANCELLED' || existing.status === 'REFUNDED') {
-      return existing; // Already cancelled or refunded
-    }
-
     return this.txManager.run(async (ctx) => {
-      // 1. Restore Inventory in deterministic sorted order
-      if (existing.items && existing.items.length > 0) {
-        const sortedItems = [...existing.items].sort((a, b) => a.variantId.localeCompare(b.variantId));
+      // 1. Atomically claim the transition from PENDING -> CANCELLED at DB level
+      const transitioned = await ctx.orders.transitionStatus(orderId, 'PENDING', 'CANCELLED');
+      if (!transitioned) {
+        // Order was NOT in PENDING state (already CANCELLED, or already paid/PROCESSING)
+        // Concurrency protection: DO NOT increment inventory, DO NOT touch coupons.
+        const existing = await ctx.orders.getById(orderId);
+        if (!existing) {
+          throw new OrderNotFoundError(orderId);
+        }
+        return existing;
+      }
+
+      // 2. Inventory is restored EXACTLY ONCE by the transition winner
+      if (transitioned.items && transitioned.items.length > 0) {
+        const sortedItems = [...transitioned.items].sort((a, b) => a.variantId.localeCompare(b.variantId));
         for (const item of sortedItems) {
           await ctx.inventory.increment(item.variantId, item.quantity);
         }
       }
 
-      // 2. Update Status to CANCELLED
-      return ctx.orders.updateStatus(orderId, 'CANCELLED');
+      // 3. Rollback Coupon: Released ONLY on unpaid cancellation (PENDING -> CANCELLED)
+      if (transitioned.couponId) {
+        await ctx.coupons.deleteUsage(transitioned.couponId, transitioned.userId);
+        await ctx.coupons.decrementUsage(transitioned.couponId);
+      }
+
+      return transitioned;
     });
   }
 
@@ -259,16 +292,28 @@ export class OrderService {
 
     // Phase 2: Atomic Database State & Inventory Rollback
     return this.txManager.run(async (ctx) => {
-      // 1. Restore Inventory in deterministic sorted order
-      if (order.items && order.items.length > 0) {
-        const sortedItems = [...order.items].sort((a, b) => a.variantId.localeCompare(b.variantId));
+      // 1. Concurrency-safe transition to REFUNDED
+      const transitioned = await ctx.orders.transitionStatus(
+        orderId,
+        ['PROCESSING', 'SHIPPED', 'DELIVERED'],
+        'REFUNDED',
+      );
+      if (!transitioned) {
+        const current = await ctx.orders.getById(orderId);
+        if (!current) throw new OrderNotFoundError(orderId);
+        return current;
+      }
+
+      // 2. Restore Inventory in deterministic sorted order
+      if (transitioned.items && transitioned.items.length > 0) {
+        const sortedItems = [...transitioned.items].sort((a, b) => a.variantId.localeCompare(b.variantId));
         for (const item of sortedItems) {
           await ctx.inventory.increment(item.variantId, item.quantity);
         }
       }
 
-      // 2. Update Order Status to REFUNDED
-      return ctx.orders.updateStatus(orderId, 'REFUNDED');
+      // Note: Paid orders that are refunded DO NOT rollback coupon usage. The promo code was consumed on purchase.
+      return transitioned;
     });
   }
 

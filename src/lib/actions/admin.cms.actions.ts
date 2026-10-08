@@ -1,7 +1,7 @@
 'use server';
 
 import { requireAdminUser } from '../auth/admin-guard';
-import { prisma } from '../db';
+import { prismaAdmin } from '../db';
 import {
   PrismaSiteSettingRepository,
   PrismaCustomPageRepository,
@@ -25,7 +25,7 @@ export async function updateSiteSettingsAction(
   try {
     await requireAdminUser();
 
-    const repo = new PrismaSiteSettingRepository(prisma);
+    const repo = new PrismaSiteSettingRepository(prismaAdmin);
     const service = new SiteSettingService(repo);
 
     await service.setMany(settings);
@@ -44,7 +44,7 @@ export async function createCustomPageAction(data: CustomPageInput): Promise<Cms
   try {
     await requireAdminUser();
 
-    const repo = new PrismaCustomPageRepository(prisma);
+    const repo = new PrismaCustomPageRepository(prismaAdmin);
     const service = new CustomPageService(repo);
 
     const page = await service.create(data);
@@ -66,7 +66,7 @@ export async function updateCustomPageAction(
   try {
     await requireAdminUser();
 
-    const repo = new PrismaCustomPageRepository(prisma);
+    const repo = new PrismaCustomPageRepository(prismaAdmin);
     const service = new CustomPageService(repo);
 
     const page = await service.update(id, data);
@@ -87,7 +87,7 @@ export async function deleteCustomPageAction(id: string): Promise<CmsActionResul
   try {
     await requireAdminUser();
 
-    const repo = new PrismaCustomPageRepository(prisma);
+    const repo = new PrismaCustomPageRepository(prismaAdmin);
     const service = new CustomPageService(repo);
 
     await service.delete(id);
@@ -105,7 +105,7 @@ export async function addProductImageAction(data: ProductImageInput): Promise<Cm
   try {
     await requireAdminUser();
 
-    const repo = new PrismaProductImageRepository(prisma);
+    const repo = new PrismaProductImageRepository(prismaAdmin);
     const service = new ProductImageService(repo);
 
     const img = await service.add(data);
@@ -128,7 +128,7 @@ export async function deleteProductImageAction(
   try {
     await requireAdminUser();
 
-    const repo = new PrismaProductImageRepository(prisma);
+    const repo = new PrismaProductImageRepository(prismaAdmin);
     const service = new ProductImageService(repo);
 
     await service.delete(id);
@@ -151,7 +151,7 @@ export async function setPrimaryProductImageAction(
   try {
     await requireAdminUser();
 
-    const repo = new PrismaProductImageRepository(prisma);
+    const repo = new PrismaProductImageRepository(prismaAdmin);
     const service = new ProductImageService(repo);
 
     await service.setPrimary(productId, imageId);

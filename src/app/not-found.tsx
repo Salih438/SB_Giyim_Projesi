@@ -2,7 +2,7 @@ import Link from 'next/link';
 
 export default function GlobalNotFound() {
   return (
-    <div className="min-h-screen bg-[#FBF9F6] text-neutral-900 flex flex-col justify-between p-6 sm:p-12 selection:bg-neutral-900 selection:text-white">
+    <div className="min-h-screen bg-cream text-neutral-900 flex flex-col justify-between p-6 sm:p-12 selection:bg-neutral-900 selection:text-white">
       {/* Top Brand Monogram */}
       <div className="flex justify-between items-center">
         <Link href="/" className="font-serif text-xl font-bold tracking-tight text-neutral-950">
@@ -37,7 +37,7 @@ export default function GlobalNotFound() {
           </Link>
           <Link
             href="/products"
-            className="px-6 py-3 bg-white hover:bg-[#F7F5F0] text-neutral-800 text-xs font-bold uppercase tracking-wider rounded-xl transition-colors border border-[#EAE7E1]"
+            className="px-6 py-3 bg-white hover:bg-sand text-neutral-800 text-xs font-bold uppercase tracking-wider rounded-xl transition-colors border border-stone-brand"
           >
             Tüm Koleksiyonu İncele
           </Link>
@@ -45,7 +45,7 @@ export default function GlobalNotFound() {
       </div>
 
       {/* Footer Info */}
-      <div className="text-center text-[11px] text-neutral-400 border-t border-[#EAE7E1] pt-6">
+      <div className="text-center text-[11px] text-neutral-400 border-t border-stone-brand pt-6">
         © {new Date().getFullYear()} SB Giyim. Lüks Hazır Giyim & Çağdaş Tasarım.
       </div>
     </div>

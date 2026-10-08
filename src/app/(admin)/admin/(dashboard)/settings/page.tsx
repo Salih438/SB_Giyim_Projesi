@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/db';
+import { prismaAdmin } from '@/lib/db';
 import { PrismaSiteSettingRepository } from '@/lib/repositories/prisma/cms.prisma.repository';
 import { SiteSettingService } from '@/lib/services/site_setting.service';
 import { SettingsEditor } from './settings-editor';
@@ -6,7 +6,7 @@ import { SettingsEditor } from './settings-editor';
 export const dynamic = 'force-dynamic';
 
 export default async function AdminSettingsPage() {
-  const repo = new PrismaSiteSettingRepository(prisma);
+  const repo = new PrismaSiteSettingRepository(prismaAdmin);
   const service = new SiteSettingService(repo);
   const settings = await service.getAll();
 

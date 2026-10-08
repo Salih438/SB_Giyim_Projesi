@@ -55,7 +55,7 @@ export default function StorefrontError({
         </button>
         <Link
           href="/"
-          className="px-6 py-3.5 bg-white hover:bg-[#F7F5F0] text-neutral-900 text-xs font-bold uppercase tracking-wider rounded-xl transition-colors border border-[#EAE7E1]"
+          className="px-6 py-3.5 bg-white hover:bg-sand text-neutral-900 text-xs font-bold uppercase tracking-wider rounded-xl transition-colors border border-stone-brand"
         >
           Ana Sayfaya Dön
         </Link>

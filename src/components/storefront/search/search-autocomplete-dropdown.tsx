@@ -102,7 +102,7 @@ export function SearchAutocompleteDropdown({ isOpen, onClose }: SearchAutocomple
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Ürün veya kategori ara..."
-          className="w-64 md:w-80 pl-9 pr-8 py-2 bg-[#FBF9F6] border border-neutral-300 focus:border-neutral-950 rounded-full text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none transition-all shadow-xs"
+          className="w-64 md:w-80 pl-9 pr-8 py-2 bg-cream border border-neutral-300 outline-none focus:border-transparent focus:ring-1 focus:ring-neutral-950 rounded-full text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none transition-all shadow-xs"
         />
         <span className="absolute left-3 text-neutral-400 text-xs pointer-events-none">
           🔍
@@ -130,7 +130,7 @@ export function SearchAutocompleteDropdown({ isOpen, onClose }: SearchAutocomple
       </form>
 
       {/* Autocomplete Suggestions Dropdown Pane */}
-      <div className="absolute right-0 top-full mt-2 w-[420px] max-w-[calc(100vw-2rem)] bg-white border border-[#EAE7E1] rounded-3xl shadow-2xl p-5 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
+      <div className="absolute right-0 top-full mt-2 w-[420px] max-w-[calc(100vw-2rem)] bg-white border border-stone-brand rounded-3xl shadow-2xl p-5 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
         {isPending && (
           <div className="absolute top-4 right-4 text-[10px] text-neutral-400 font-mono animate-pulse">
             Aranıyor...
@@ -147,7 +147,7 @@ export function SearchAutocompleteDropdown({ isOpen, onClose }: SearchAutocomple
           <div className="space-y-4">
             {/* Matching Categories */}
             {results.categories.length > 0 && (
-              <div className="space-y-2 border-b border-[#EAE7E1] pb-3">
+              <div className="space-y-2 border-b border-stone-brand pb-3">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block">
                   İlgili Kategoriler
                 </span>
@@ -157,7 +157,7 @@ export function SearchAutocompleteDropdown({ isOpen, onClose }: SearchAutocomple
                       key={cat.id}
                       href={`/category/${cat.slug}`}
                       onClick={handleClose}
-                      className="px-3 py-1 bg-[#FBF9F6] hover:bg-neutral-950 hover:text-white border border-[#EAE7E1] rounded-full text-xs text-neutral-800 transition-colors"
+                      className="px-3 py-1 bg-cream hover:bg-neutral-950 hover:text-white border border-stone-brand rounded-full text-xs text-neutral-800 transition-colors"
                     >
                       📁 {cat.name}
                     </Link>
@@ -192,11 +192,11 @@ export function SearchAutocompleteDropdown({ isOpen, onClose }: SearchAutocomple
                           saveRecentSearch(query);
                           handleClose();
                         }}
-                        className="flex items-center justify-between p-2 hover:bg-[#FBF9F6] rounded-2xl transition-colors group"
+                        className="flex items-center justify-between p-2 hover:bg-cream rounded-2xl transition-colors group"
                       >
 
                         <div className="flex items-center gap-3">
-                          <div className="w-11 h-14 bg-[#F7F5F0] rounded-xl overflow-hidden relative shrink-0 border border-[#EAE7E1]">
+                          <div className="w-11 h-14 bg-sand rounded-xl overflow-hidden relative shrink-0 border border-stone-brand">
                             {item.imageUrl ? (
                               <Image
                                 src={item.imageUrl}
@@ -234,7 +234,7 @@ export function SearchAutocompleteDropdown({ isOpen, onClose }: SearchAutocomple
 
             {/* View All Results Footer */}
             {results.totalMatches > 0 && (
-              <div className="border-t border-[#EAE7E1] pt-3">
+              <div className="border-t border-stone-brand pt-3">
                 <button
                   type="button"
                   onClick={handleSubmit}

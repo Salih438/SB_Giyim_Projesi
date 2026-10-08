@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/db';
+import { prismaAdmin } from '@/lib/db';
 import { PrismaOrderRepository } from '@/lib/repositories/prisma/order.prisma.repository';
 import { PrismaCartRepository } from '@/lib/repositories/prisma/cart.prisma.repository';
 import { PrismaTransactionManager } from '@/lib/repositories/prisma/transaction.prisma.manager';
@@ -35,9 +35,9 @@ export default async function CheckoutSuccessPage({ searchParams }: CheckoutSucc
     notFound();
   }
 
-  const orderRepo = new PrismaOrderRepository(prisma);
-  const cartRepo = new PrismaCartRepository(prisma);
-  const txManager = new PrismaTransactionManager(prisma);
+  const orderRepo = new PrismaOrderRepository(prismaAdmin);
+  const cartRepo = new PrismaCartRepository(prismaAdmin);
+  const txManager = new PrismaTransactionManager(prismaAdmin);
   const orderService = new OrderService(orderRepo, cartRepo, txManager);
 
   // If mock payment confirmation was used, attempt status transition in development
@@ -73,7 +73,7 @@ export default async function CheckoutSuccessPage({ searchParams }: CheckoutSucc
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-8 text-neutral-900">
       {/* Success Banner Card */}
-      <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-8 sm:p-12 text-center space-y-6 shadow-xs relative overflow-hidden">
+      <div className="bg-cream border border-stone-brand rounded-3xl p-8 sm:p-12 text-center space-y-6 shadow-xs relative overflow-hidden">
         <div className="w-16 h-16 mx-auto rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center justify-center text-3xl font-bold shadow-xs">
           ✓
         </div>
@@ -90,18 +90,18 @@ export default async function CheckoutSuccessPage({ searchParams }: CheckoutSucc
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-6 border-t border-[#EAE7E1] text-left">
-          <div className="p-4 bg-white rounded-2xl border border-[#EAE7E1]">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-6 border-t border-stone-brand text-left">
+          <div className="p-4 bg-white rounded-2xl border border-stone-brand">
             <span className="text-[11px] text-neutral-500 block">Sipariş No</span>
             <span className="font-mono text-xs font-bold text-neutral-900 break-all">{order.id}</span>
           </div>
 
-          <div className="p-4 bg-white rounded-2xl border border-[#EAE7E1]">
+          <div className="p-4 bg-white rounded-2xl border border-stone-brand">
             <span className="text-[11px] text-neutral-500 block">Tahmini Teslimat</span>
             <span className="text-xs font-bold text-neutral-900">{estimatedDelivery}</span>
           </div>
 
-          <div className="p-4 bg-white rounded-2xl border border-[#EAE7E1]">
+          <div className="p-4 bg-white rounded-2xl border border-stone-brand">
             <span className="text-[11px] text-neutral-500 block">Toplam Tutar</span>
             <span className="font-mono text-xs font-bold text-neutral-950">{formattedTotal}</span>
           </div>
@@ -109,8 +109,8 @@ export default async function CheckoutSuccessPage({ searchParams }: CheckoutSucc
       </div>
 
       {/* Order Item Breakdown */}
-      <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-8 space-y-6">
-        <h2 className="text-xs font-bold uppercase tracking-widest text-neutral-950 border-b border-[#EAE7E1] pb-4">
+      <div className="bg-cream border border-stone-brand rounded-3xl p-8 space-y-6">
+        <h2 className="text-xs font-bold uppercase tracking-widest text-neutral-950 border-b border-stone-brand pb-4">
           Sipariş Detayları
         </h2>
 
@@ -122,7 +122,7 @@ export default async function CheckoutSuccessPage({ searchParams }: CheckoutSucc
             });
 
             return (
-              <div key={item.id} className="pt-3 first:pt-0 flex items-center justify-between text-xs">
+              <div key={item.id} className="not-first:pt-3 flex items-center justify-between text-xs">
                 <div className="flex items-center gap-3">
                   <span className="text-2xl">👔</span>
                   <div>
@@ -140,10 +140,10 @@ export default async function CheckoutSuccessPage({ searchParams }: CheckoutSucc
           })}
         </div>
 
-        <div className="flex flex-col sm:flex-row justify-between gap-4 pt-6 border-t border-[#EAE7E1]">
+        <div className="flex flex-col sm:flex-row justify-between gap-4 pt-6 border-t border-stone-brand">
           <Link
             href="/account/orders"
-            className="px-6 py-3.5 bg-white hover:bg-[#F7F5F0] text-neutral-900 text-xs font-bold uppercase tracking-wider rounded-xl transition-colors text-center border border-[#EAE7E1]"
+            className="px-6 py-3.5 bg-white hover:bg-sand text-neutral-900 text-xs font-bold uppercase tracking-wider rounded-xl transition-colors text-center border border-stone-brand"
           >
             Siparişlerimi Görüntüle
           </Link>

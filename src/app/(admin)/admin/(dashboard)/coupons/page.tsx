@@ -1,5 +1,5 @@
 import { requireAdminUser } from '@/lib/auth/admin-guard';
-import { prisma } from '@/lib/db';
+import { prismaAdmin } from '@/lib/db';
 import { PrismaCouponRepository } from '@/lib/repositories/prisma/coupon.prisma.repository';
 import { CouponService } from '@/lib/services/coupon.service';
 import { CouponTable } from '@/components/admin/coupon-table';
@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 export default async function AdminCouponsPage() {
   await requireAdminUser();
 
-  const couponRepo = new PrismaCouponRepository(prisma);
+  const couponRepo = new PrismaCouponRepository(prismaAdmin);
   const couponService = new CouponService(couponRepo);
 
   const coupons = await couponService.listAllCoupons();

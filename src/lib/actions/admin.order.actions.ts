@@ -2,7 +2,7 @@
 
 import { requireAdminUser } from '../auth/admin-guard';
 import { createSupabaseAdminClient } from '../supabase/server';
-import { prisma } from '../db';
+import { prismaAdmin } from '../db';
 import { PrismaOrderRepository } from '../repositories/prisma/order.prisma.repository';
 import { PrismaCartRepository } from '../repositories/prisma/cart.prisma.repository';
 import { PrismaTransactionManager } from '../repositories/prisma/transaction.prisma.manager';
@@ -20,9 +20,9 @@ export async function updateOrderStatusAction(
   try {
     await requireAdminUser();
 
-    const orderRepo = new PrismaOrderRepository(prisma);
-    const cartRepo = new PrismaCartRepository(prisma);
-    const txManager = new PrismaTransactionManager(prisma);
+    const orderRepo = new PrismaOrderRepository(prismaAdmin);
+    const cartRepo = new PrismaCartRepository(prismaAdmin);
+    const txManager = new PrismaTransactionManager(prismaAdmin);
     const orderService = new OrderService(orderRepo, cartRepo, txManager);
 
     const updated = await orderService.updateStatus(orderId, status, trackingInfo);
@@ -68,9 +68,9 @@ export async function refundOrderAction(
   try {
     const admin = await requireAdminUser();
 
-    const orderRepo = new PrismaOrderRepository(prisma);
-    const cartRepo = new PrismaCartRepository(prisma);
-    const txManager = new PrismaTransactionManager(prisma);
+    const orderRepo = new PrismaOrderRepository(prismaAdmin);
+    const cartRepo = new PrismaCartRepository(prismaAdmin);
+    const txManager = new PrismaTransactionManager(prismaAdmin);
     const orderService = new OrderService(orderRepo, cartRepo, txManager);
     const paymentProvider = new StripePaymentProvider();
 
@@ -79,6 +79,25 @@ export async function refundOrderAction(
       { userId: admin.userId, role: 'ADMIN' },
       paymentProvider,
     );
+
+    // Attempt to dispatch refund notification email (non-blocking)
+    try {
+      const supabaseAdmin = createSupabaseAdminClient();
+      const { data: { user: authUser } } = await supabaseAdmin.auth.admin.getUserById(refunded.userId);
+      const customerEmail = authUser?.email;
+
+      if (customerEmail) {
+        const emailProvider = new ResendEmailProvider();
+        await emailProvider.sendOrderRefund({
+          to: customerEmail,
+          order: refunded,
+          refundAmount: refunded.totalAmount,
+          customerName: refunded.shippingAddressSnapshot?.fullName,
+        });
+      }
+    } catch (emailErr) {
+      console.error('[Admin] Refund email dispatch error (non-blocking):', emailErr);
+    }
 
     revalidatePath('/admin/orders');
     revalidatePath('/admin');

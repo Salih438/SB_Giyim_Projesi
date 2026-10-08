@@ -7,9 +7,7 @@ generator client {
 
 datasource db {
   provider  = "postgresql"
-  // Pooled connection via Supabase PgBouncer — used by the app at runtime.
   url       = env("DATABASE_URL")
-  // Direct (non-pooled) connection — used ONLY by prisma migrate / db push.
   directUrl = env("DIRECT_URL")
 }
 
@@ -27,6 +25,13 @@ enum OrderStatus {
   DELIVERED
   CANCELLED
   REFUNDED
+}
+
+enum ReturnRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  COMPLETED
 }
 
 enum PaymentStatus {
@@ -50,11 +55,17 @@ model Profile {
   id        String   @id @db.Uuid
   role      UserRole @default(CUSTOMER)
   createdAt DateTime @default(now()) @map("created_at")
+  firstName String?  @map("first_name")
+  lastName  String?  @map("last_name")
+  phone     String?
 
-  carts     Cart[]
-  orders    Order[]
-  addresses Address[]
-  reviews   Review[]
+  carts          Cart[]
+  orders         Order[]
+  addresses      Address[]
+  reviews        Review[]
+  couponUsages   CouponUsage[]
+  wishlists      Wishlist[]
+  returnRequests ReturnRequest[]
 
   @@map("profiles")
 }
@@ -63,13 +74,13 @@ model Profile {
 
 model Address {
   id          String   @id @default(cuid())
-  userId      String   @db.Uuid @map("user_id")
-  title       String   // e.g. "Ev", "İş"
+  userId      String   @map("user_id") @db.Uuid
+  title       String // e.g. "Ev", "İş"
   fullName    String   @map("full_name")
   phone       String
   city        String
   district    String
-  fullAddress String   @db.Text @map("full_address")
+  fullAddress String   @map("full_address") @db.Text
   postalCode  String?  @map("postal_code")
   isDefault   Boolean  @default(false) @map("is_default")
   createdAt   DateTime @default(now()) @map("created_at")
@@ -115,10 +126,11 @@ model Product {
   updatedAt   DateTime  @updatedAt @map("updated_at")
   deletedAt   DateTime? @map("deleted_at") // null = active; non-null = soft-deleted
 
-  category Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  variants Variant[]
-  images   ProductImage[]
-  reviews  Review[]
+  category      Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  variants      Variant[]
+  images        ProductImage[]
+  reviews       Review[]
+  wishlistItems WishlistItem[]
 
   @@index([categoryId])
   @@index([deletedAt]) // most queries filter `WHERE deleted_at IS NULL`
@@ -149,15 +161,15 @@ model ProductImage {
 // ─── Reviews & Ratings ────────────────────────────────────────────────────────
 
 model Review {
-  id                 String        @id @default(cuid())
-  productId          String        @map("product_id")
-  userId             String        @db.Uuid @map("user_id")
-  rating             Int           // 1 to 5
+  id                 String   @id @default(cuid())
+  productId          String   @map("product_id")
+  userId             String   @map("user_id") @db.Uuid
+  rating             Int // 1 to 5
   title              String?
-  comment            String        @db.Text
-  isVerifiedPurchase Boolean       @default(false) @map("is_verified_purchase")
-  createdAt          DateTime      @default(now()) @map("created_at")
-  updatedAt          DateTime      @updatedAt @map("updated_at")
+  comment            String   @db.Text
+  isVerifiedPurchase Boolean  @default(false) @map("is_verified_purchase")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
 
   product Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
   profile Profile       @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -185,17 +197,19 @@ model ReviewImage {
 // SKU must be globally unique across all products.
 
 model Variant {
-  id        String @id @default(cuid())
-  productId String @map("product_id")
+  id        String    @id @default(cuid())
+  productId String    @map("product_id")
   color     String
   size      String
-  sku       String @unique
+  sku       String    @unique
+  deletedAt DateTime? @map("deleted_at")
 
-  product    Product        @relation(fields: [productId], references: [id], onDelete: Cascade)
-  inventory  Inventory?
-  cartItems  CartItem[]
-  orderItems OrderItem[]
-  images     ProductImage[]
+  product     Product        @relation(fields: [productId], references: [id], onDelete: Cascade)
+  inventory   Inventory?
+  cartItems   CartItem[]
+  orderItems  OrderItem[]
+  images      ProductImage[]
+  stockAlerts StockAlert[]
 
   @@index([productId])
   @@map("variants")
@@ -205,10 +219,11 @@ model Variant {
 // One-to-one with Variant. Separated to keep stock management concerns isolated.
 
 model Inventory {
-  id                String @id @default(cuid())
-  variantId         String @unique @map("variant_id")
-  quantity          Int    @default(0)
-  lowStockThreshold Int    @default(5) @map("low_stock_threshold")
+  id                String    @id @default(cuid())
+  variantId         String    @unique @map("variant_id")
+  quantity          Int       @default(0)
+  lowStockThreshold Int       @default(5) @map("low_stock_threshold")
+  deletedAt         DateTime? @map("deleted_at")
 
   variant Variant @relation(fields: [variantId], references: [id], onDelete: Cascade)
 
@@ -221,8 +236,8 @@ model Inventory {
 
 model Cart {
   id        String   @id @default(cuid())
-  userId    String?  @db.Uuid @map("user_id")   // null = guest cart
-  sessionId String?  @map("session_id")          // identifies guest browser session
+  userId    String?  @map("user_id") @db.Uuid // null = guest cart
+  sessionId String?  @map("session_id") // identifies guest browser session
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
@@ -246,7 +261,7 @@ model CartItem {
   quantity  Int
 
   cart    Cart    @relation(fields: [cartId], references: [id], onDelete: Cascade)
-  variant Variant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  variant Variant @relation(fields: [variantId], references: [id], onDelete: Cascade)
 
   @@unique([cartId, variantId])
   @@index([variantId])
@@ -258,20 +273,23 @@ model CartItem {
 // onDelete: Restrict on profile — deleting a user account requires manual order archival.
 
 model Order {
-  id              String      @id @default(cuid())
-  userId          String      @db.Uuid @map("user_id")
-  status          OrderStatus @default(PENDING)
-  totalAmount     Int         @map("total_amount") // purchase-time snapshot of the cart total
-  discountAmount  Int         @default(0) @map("discount_amount") // discount applied via coupon in kuruş
-  couponId        String?     @map("coupon_id") // coupon reference if applied
-  shippingCarrier String?     @map("shipping_carrier")
-  trackingNumber  String?     @map("tracking_number")
-  createdAt       DateTime    @default(now()) @map("created_at")
-  updatedAt       DateTime    @updatedAt @map("updated_at")
+  id                      String      @id @default(cuid())
+  userId                  String      @map("user_id") @db.Uuid
+  status                  OrderStatus @default(PENDING)
+  totalAmount             Int         @map("total_amount") // purchase-time snapshot of the cart total
+  discountAmount          Int         @default(0) @map("discount_amount") // discount applied via coupon in kuruş
+  couponId                String?     @map("coupon_id") // coupon reference if applied
+  shippingAddressSnapshot Json?       @map("shipping_address_snapshot")
+  shippingCarrier         String?     @map("shipping_carrier")
+  trackingNumber          String?     @map("tracking_number")
+  createdAt               DateTime    @default(now()) @map("created_at")
+  updatedAt               DateTime    @updatedAt @map("updated_at")
 
-  profile Profile     @relation(fields: [userId], references: [id], onDelete: Restrict)
-  items   OrderItem[]
-  payment Payment?
+  profile        Profile         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  items          OrderItem[]
+  payment        Payment?
+  couponUsages   CouponUsage[]
+  returnRequests ReturnRequest[]
 
   @@index([userId])
   @@index([couponId])
@@ -290,8 +308,9 @@ model OrderItem {
   quantity  Int
   unitPrice Int    @map("unit_price") // snapshot — never update after order is placed
 
-  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  variant Variant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  order       Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variant     Variant      @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  returnItems ReturnItem[]
 
   @@index([orderId])
   @@index([variantId])
@@ -305,7 +324,7 @@ model Payment {
   orderId         String        @unique @map("order_id")
   provider        String        @default("stripe")
   paymentIntentId String?       @unique @map("payment_intent_id")
-  amount          Int           // in kuruş
+  amount          Int // in kuruş
   currency        String        @default("try")
   status          PaymentStatus @default(PENDING)
   refundId        String?       @map("refund_id")
@@ -330,7 +349,6 @@ model ProcessedWebhookEvent {
   @@map("processed_webhook_events")
 }
 
-
 // ─── Coupons & Discounts ──────────────────────────────────────────────────────
 
 model Coupon {
@@ -346,7 +364,26 @@ model Coupon {
   createdAt      DateTime     @default(now()) @map("created_at")
   updatedAt      DateTime     @updatedAt @map("updated_at")
 
+  usages CouponUsage[]
+
   @@map("coupons")
+}
+
+model CouponUsage {
+  id        String   @id @default(cuid())
+  couponId  String   @map("coupon_id")
+  userId    String   @map("user_id") @db.Uuid
+  orderId   String?  @map("order_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  coupon  Coupon  @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  profile Profile @relation(fields: [userId], references: [id], onDelete: Cascade)
+  order   Order?  @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@unique([couponId, userId])
+  @@index([couponId])
+  @@index([userId])
+  @@map("coupon_usages")
 }
 
 // ─── CMS & Dynamic Site Settings ──────────────────────────────────────────────
@@ -370,4 +407,83 @@ model CustomPage {
   updatedAt   DateTime @updatedAt @map("updated_at")
 
   @@map("custom_pages")
+}
+
+// ─── Wishlist Domain ──────────────────────────────────────────────────────────
+
+model Wishlist {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  profile Profile        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items   WishlistItem[]
+
+  @@index([userId])
+  @@map("wishlists")
+}
+
+model WishlistItem {
+  id         String   @id @default(cuid())
+  wishlistId String   @map("wishlist_id")
+  productId  String   @map("product_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  wishlist Wishlist @relation(fields: [wishlistId], references: [id], onDelete: Cascade)
+  product  Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([wishlistId, productId])
+  @@index([productId])
+  @@map("wishlist_items")
+}
+
+// ─── Returns Domain ───────────────────────────────────────────────────────────
+
+model ReturnRequest {
+  id        String              @id @default(cuid())
+  orderId   String              @map("order_id")
+  userId    String              @map("user_id") @db.Uuid
+  status    ReturnRequestStatus @default(PENDING)
+  reason    String              @db.Text
+  adminNote String?             @map("admin_note") @db.Text
+  createdAt DateTime            @default(now()) @map("created_at")
+  updatedAt DateTime            @updatedAt @map("updated_at")
+
+  order   Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  profile Profile      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items   ReturnItem[]
+
+  @@index([orderId])
+  @@index([userId])
+  @@map("return_requests")
+}
+
+model ReturnItem {
+  id              String @id @default(cuid())
+  returnRequestId String @map("return_request_id")
+  orderItemId     String @map("order_item_id")
+  quantity        Int
+
+  returnRequest ReturnRequest @relation(fields: [returnRequestId], references: [id], onDelete: Cascade)
+  orderItem     OrderItem     @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
+
+  @@unique([returnRequestId, orderItemId])
+  @@map("return_items")
+}
+
+// ─── StockAlert Domain ────────────────────────────────────────────────────────
+
+model StockAlert {
+  id         String   @id @default(cuid())
+  variantId  String   @map("variant_id")
+  email      String
+  isNotified Boolean  @default(false) @map("is_notified")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  variant Variant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@index([variantId])
+  @@index([email])
+  @@map("stock_alerts")
 }

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { prisma } from '@/lib/db';
+import { prismaAdmin } from '@/lib/db';
 import { PrismaProductRepository } from '@/lib/repositories/prisma/product.prisma.repository';
 import { PrismaReviewRepository } from '@/lib/repositories/prisma/review.prisma.repository';
 import { ProductService } from '@/lib/services/product.service';
@@ -16,7 +16,7 @@ interface ProductDetailPageProps {
 
 export async function generateMetadata({ params }: ProductDetailPageProps): Promise<Metadata> {
   const { id } = await params;
-  const productRepo = new PrismaProductRepository(prisma);
+  const productRepo = new PrismaProductRepository(prismaAdmin);
   const productService = new ProductService(productRepo);
 
   let product;
@@ -78,9 +78,9 @@ export async function generateMetadata({ params }: ProductDetailPageProps): Prom
 export default async function ProductDetailPage({ params }: ProductDetailPageProps) {
   const { id } = await params;
 
-  const productRepo = new PrismaProductRepository(prisma);
+  const productRepo = new PrismaProductRepository(prismaAdmin);
   const productService = new ProductService(productRepo);
-  const reviewRepo = new PrismaReviewRepository(prisma);
+  const reviewRepo = new PrismaReviewRepository(prismaAdmin);
   const reviewService = new ReviewService(reviewRepo);
 
   let product;

@@ -45,12 +45,12 @@ export function StickyMobileCartBar({
   if (!isVisible) return null;
 
   return (
-    <div className="fixed bottom-0 inset-x-0 z-40 lg:hidden bg-white/95 backdrop-blur-md border-t border-[#EAE7E1] pt-3 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-2xl animate-in slide-in-from-bottom duration-300">
+    <div className="fixed bottom-0 inset-x-0 z-40 lg:hidden bg-white/95 backdrop-blur-md border-t border-stone-brand pt-3 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-2xl animate-in slide-in-from-bottom duration-300">
       <div className="flex items-center justify-between gap-3">
 
         {/* Product Snapshot */}
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-10 h-12 rounded-xl bg-[#F7F5F0] overflow-hidden flex-shrink-0 relative border border-[#EAE7E1]">
+          <div className="w-10 h-12 rounded-xl bg-sand overflow-hidden flex-shrink-0 relative border border-stone-brand">
             {primaryImage ? (
               <Image
                 src={primaryImage}

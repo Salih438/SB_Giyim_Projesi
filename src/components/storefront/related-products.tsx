@@ -11,7 +11,7 @@ export function RelatedProducts({ products }: RelatedProductsProps) {
   if (!products || products.length === 0) return null;
 
   return (
-    <section className="border-t border-[#EAE7E1] pt-16 mt-16 space-y-8">
+    <section className="border-t border-stone-brand pt-16 mt-16 space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-400 block mb-1">

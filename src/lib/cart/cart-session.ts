@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import { createSupabaseServerClient } from '../supabase/server';
-import { prisma } from '../db';
+import { prismaAdmin } from '../db';
 import { PrismaCartRepository } from '../repositories/prisma/cart.prisma.repository';
 import { PrismaVariantRepository } from '../repositories/prisma/variant.prisma.repository';
 import { PrismaInventoryRepository } from '../repositories/prisma/inventory.prisma.repository';
@@ -30,9 +30,9 @@ export async function getActiveCartContext(options: { createGuestCookie?: boolea
     data: { user },
   } = await supabase.auth.getUser();
 
-  const cartRepo = new PrismaCartRepository(prisma);
-  const variantRepo = new PrismaVariantRepository(prisma);
-  const inventoryRepo = new PrismaInventoryRepository(prisma);
+  const cartRepo = new PrismaCartRepository(prismaAdmin);
+  const variantRepo = new PrismaVariantRepository(prismaAdmin);
+  const inventoryRepo = new PrismaInventoryRepository(prismaAdmin);
   const cartService = new CartService(cartRepo, variantRepo);
 
   const guestSessionId = cookieStore.get(GUEST_CART_COOKIE)?.value;

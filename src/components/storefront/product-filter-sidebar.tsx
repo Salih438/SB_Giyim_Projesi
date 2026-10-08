@@ -112,7 +112,7 @@ export function ProductFilterSidebar({
   const filterContent = (
     <div className="space-y-8 text-neutral-900">
       {/* Header & Clear */}
-      <div className="flex items-center justify-between border-b border-[#EAE7E1] pb-4">
+      <div className="flex items-center justify-between border-b border-stone-brand pb-4">
         <h3 className="text-xs font-bold uppercase tracking-widest text-neutral-950">
           Filtreler {isPending && <span className="text-[10px] text-neutral-400">...</span>}
         </h3>
@@ -127,7 +127,7 @@ export function ProductFilterSidebar({
       </div>
 
       {/* In-Stock Filter Toggle */}
-      <div className="flex items-center justify-between p-3 bg-[#FBF9F6] border border-[#EAE7E1] rounded-xl">
+      <div className="flex items-center justify-between p-3 bg-cream border border-stone-brand rounded-xl">
         <label htmlFor="inStockFilter" className="text-xs font-bold text-neutral-900 cursor-pointer select-none">
           Sadece Stoktakiler
         </label>
@@ -149,7 +149,7 @@ export function ProductFilterSidebar({
         <select
           value={currentSort}
           onChange={(e) => updateFilters({ sortBy: e.target.value })}
-          className="w-full px-3 py-2 bg-white border border-[#EAE7E1] rounded-xl text-base sm:text-xs text-neutral-900 focus:outline-none focus:border-neutral-900 transition-colors"
+          className="w-full px-3 py-2 bg-white border border-stone-brand rounded-xl text-base sm:text-xs text-neutral-900 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900 transition-colors"
         >
           <option value="newest">En Yeniler (Varsayılan)</option>
           <option value="price-asc">Fiyat: Düşükten Yükseğe</option>
@@ -160,7 +160,7 @@ export function ProductFilterSidebar({
 
       {/* Categories (only on main products page) */}
       {!selectedCategorySlug && categories.length > 0 && (
-        <div className="space-y-3 border-t border-[#EAE7E1] pt-6">
+        <div className="space-y-3 border-t border-stone-brand pt-6">
           <label className="block text-[11px] font-bold uppercase tracking-wider text-neutral-600">
             Kategori
           </label>
@@ -190,7 +190,7 @@ export function ProductFilterSidebar({
       )}
 
       {/* Size Filter */}
-      <div className="space-y-3 border-t border-[#EAE7E1] pt-6">
+      <div className="space-y-3 border-t border-stone-brand pt-6">
         <div className="flex justify-between items-center">
           <label className="block text-[11px] font-bold uppercase tracking-wider text-neutral-600">
             Beden
@@ -215,7 +215,7 @@ export function ProductFilterSidebar({
                 className={`py-1.5 rounded-lg text-xs font-semibold border transition-all ${
                   isSelected
                     ? 'bg-neutral-950 text-white border-neutral-950 shadow-xs'
-                    : 'bg-white text-neutral-700 border-[#EAE7E1] hover:border-neutral-400'
+                    : 'bg-white text-neutral-700 border-stone-brand hover:border-neutral-400'
                 }`}
               >
                 {size}
@@ -226,7 +226,7 @@ export function ProductFilterSidebar({
       </div>
 
       {/* Color Filter */}
-      <div className="space-y-3 border-t border-[#EAE7E1] pt-6">
+      <div className="space-y-3 border-t border-stone-brand pt-6">
         <div className="flex justify-between items-center">
           <label className="block text-[11px] font-bold uppercase tracking-wider text-neutral-600">
             Renk
@@ -251,7 +251,7 @@ export function ProductFilterSidebar({
                 className={`px-2.5 py-1 rounded-lg text-xs border transition-all ${
                   isSelected
                     ? 'bg-neutral-950 text-white border-neutral-950 font-bold'
-                    : 'bg-white text-neutral-700 border-[#EAE7E1] hover:border-neutral-400'
+                    : 'bg-white text-neutral-700 border-stone-brand hover:border-neutral-400'
                 }`}
               >
                 {color}
@@ -262,7 +262,7 @@ export function ProductFilterSidebar({
       </div>
 
       {/* Price Range Filter */}
-      <div className="space-y-3 border-t border-[#EAE7E1] pt-6">
+      <div className="space-y-3 border-t border-stone-brand pt-6">
         <div className="flex justify-between items-center">
           <label className="block text-[11px] font-bold uppercase tracking-wider text-neutral-600">
             Fiyat Aralığı (₺)
@@ -288,7 +288,7 @@ export function ProductFilterSidebar({
               placeholder="Min"
               value={minPrice}
               onChange={(e) => setMinPrice(e.target.value)}
-              className="w-full px-2.5 py-1.5 bg-white border border-[#EAE7E1] rounded-lg text-base sm:text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900"
+              className="w-full px-2.5 py-1.5 bg-white border border-stone-brand rounded-lg text-base sm:text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900"
             />
             <span className="text-neutral-400 text-xs">-</span>
             <input
@@ -297,7 +297,7 @@ export function ProductFilterSidebar({
               placeholder="Max"
               value={maxPrice}
               onChange={(e) => setMaxPrice(e.target.value)}
-              className="w-full px-2.5 py-1.5 bg-white border border-[#EAE7E1] rounded-lg text-base sm:text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900"
+              className="w-full px-2.5 py-1.5 bg-white border border-stone-brand rounded-lg text-base sm:text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900"
             />
           </div>
           <button
@@ -314,11 +314,11 @@ export function ProductFilterSidebar({
   return (
     <>
       {/* Mobile Trigger Bar (< lg) */}
-      <div className="lg:hidden w-full flex items-center justify-between gap-3 bg-[#FBF9F6] border border-[#EAE7E1] p-3 rounded-2xl mb-4">
+      <div className="lg:hidden w-full flex items-center justify-between gap-3 bg-cream border border-stone-brand p-3 rounded-2xl mb-4">
         <button
           type="button"
           onClick={() => setMobileDrawerOpen(true)}
-          className="flex-1 py-2.5 px-4 bg-white border border-[#EAE7E1] hover:border-neutral-400 rounded-xl text-xs font-bold text-neutral-900 flex items-center justify-center gap-2 transition-colors shadow-xs"
+          className="flex-1 py-2.5 px-4 bg-white border border-stone-brand hover:border-neutral-400 rounded-xl text-xs font-bold text-neutral-900 flex items-center justify-center gap-2 transition-colors shadow-xs"
         >
           <span>⚙️ Filtrele</span>
           {activeFilterCount > 0 && (
@@ -331,7 +331,7 @@ export function ProductFilterSidebar({
         <select
           value={currentSort}
           onChange={(e) => updateFilters({ sortBy: e.target.value })}
-          className="flex-1 py-2.5 px-3 bg-white border border-[#EAE7E1] rounded-xl text-xs font-semibold text-neutral-900 focus:outline-none focus:border-neutral-900 transition-colors shadow-xs"
+          className="flex-1 py-2.5 px-3 bg-white border border-stone-brand rounded-xl text-xs font-semibold text-neutral-900 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900 transition-colors shadow-xs"
         >
           <option value="newest">En Yeniler</option>
           <option value="price-asc">Fiyat: Artan</option>
@@ -342,7 +342,7 @@ export function ProductFilterSidebar({
       </div>
 
       {/* Desktop Sidebar (>= lg) */}
-      <aside className="hidden lg:block w-64 shrink-0 bg-[#FBF9F6] border border-[#EAE7E1] p-6 rounded-2xl shadow-xs">
+      <aside className="hidden lg:block w-64 shrink-0 bg-cream border border-stone-brand p-6 rounded-2xl shadow-xs">
         {filterContent}
       </aside>
 
@@ -355,9 +355,9 @@ export function ProductFilterSidebar({
           />
 
           <div className="fixed inset-y-0 right-0 max-w-full flex pl-6 sm:pl-10">
-            <div className="w-screen max-w-sm bg-white border-l border-[#EAE7E1] shadow-2xl animate-in slide-in-from-right duration-300 flex flex-col h-full">
+            <div className="w-screen max-w-sm bg-white border-l border-stone-brand shadow-2xl animate-in slide-in-from-right duration-300 flex flex-col h-full">
               {/* Sticky Drawer Header */}
-              <div className="p-5 border-b border-[#EAE7E1] flex items-center justify-between sticky top-0 bg-white/95 backdrop-blur-md z-10">
+              <div className="p-5 border-b border-stone-brand flex items-center justify-between sticky top-0 bg-white/95 backdrop-blur-md z-10">
                 <div className="flex items-center gap-2">
                   <h3 className="font-serif text-lg font-bold text-neutral-950">
                     Filtrele & Sırala
@@ -371,7 +371,7 @@ export function ProductFilterSidebar({
                 <button
                   type="button"
                   onClick={() => setMobileDrawerOpen(false)}
-                  className="w-9 h-9 rounded-full bg-[#F7F5F0] hover:bg-[#EAE7E1] text-neutral-700 hover:text-neutral-950 flex items-center justify-center text-sm font-bold transition-colors touch-manipulation"
+                  className="w-9 h-9 rounded-full bg-sand hover:bg-[#EAE7E1] text-neutral-700 hover:text-neutral-950 flex items-center justify-center text-sm font-bold transition-colors touch-manipulation"
                   aria-label="Filtre Kapat"
                 >
                   ✕
@@ -384,7 +384,7 @@ export function ProductFilterSidebar({
               </div>
 
               {/* Sticky Mobile Footer Action Bar with iPhone Safe-Area Inset */}
-              <div className="sticky bottom-0 bg-white/95 backdrop-blur-md border-t border-[#EAE7E1] p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] flex gap-3 shadow-lg z-10">
+              <div className="sticky bottom-0 bg-white/95 backdrop-blur-md border-t border-stone-brand p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] flex gap-3 shadow-lg z-10">
                 {activeFilterCount > 0 && (
                   <button
                     type="button"
@@ -392,7 +392,7 @@ export function ProductFilterSidebar({
                       clearAllFilters();
                       setMobileDrawerOpen(false);
                     }}
-                    className="flex-1 py-3 px-4 bg-white border border-[#EAE7E1] hover:bg-neutral-100 text-neutral-800 font-bold text-xs uppercase tracking-wider rounded-xl transition-all active:scale-95 text-center"
+                    className="flex-1 py-3 px-4 bg-white border border-stone-brand hover:bg-neutral-100 text-neutral-800 font-bold text-xs uppercase tracking-wider rounded-xl transition-all active:scale-95 text-center"
                   >
                     Temizle
                   </button>

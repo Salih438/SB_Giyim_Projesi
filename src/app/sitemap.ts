@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next';
-import { prisma } from '@/lib/db';
+import { prismaAdmin } from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
 
@@ -7,9 +7,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env['NEXT_PUBLIC_SITE_URL'] || 'https://sbgiyim.com';
 
   const [categories, products, pages] = await Promise.all([
-    prisma.category.findMany({ select: { slug: true } }),
-    prisma.product.findMany({ where: { deletedAt: null }, select: { id: true, updatedAt: true } }),
-    prisma.customPage.findMany({ where: { isPublished: true }, select: { slug: true, updatedAt: true } }),
+    prismaAdmin.category.findMany({ select: { slug: true } }),
+    prismaAdmin.product.findMany({ where: { deletedAt: null }, select: { id: true, updatedAt: true } }),
+    prismaAdmin.customPage.findMany({ where: { isPublished: true }, select: { slug: true, updatedAt: true } }),
   ]);
 
   const staticUrls: MetadataRoute.Sitemap = [

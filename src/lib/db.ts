@@ -12,51 +12,38 @@ const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
 };
 
-export const prisma =
+export const prismaAdmin =
   globalForPrisma.prisma ??
   new PrismaClient({
     log: process.env.NODE_ENV === 'development' ? ['error', 'warn'] : ['error'],
   });
 
 if (process.env.NODE_ENV !== 'production') {
-  globalForPrisma.prisma = prisma;
+  globalForPrisma.prisma = prismaAdmin;
 }
 
 export type DbClient = PrismaClient;
 export type TransactionClient = Prisma.TransactionClient;
 
 /**
- * Authentication context for Row Level Security (RLS) scoping.
+ * Returns a Prisma client that sets the PostgreSQL RLS context before executing the query.
+ * Use this for all user-authenticated operations.
  */
-export interface RlsAuthContext {
-  userId?: string | null;
-  role?: 'authenticated' | 'anon' | 'service_role';
-}
-
-/**
- * Creates an RLS-scoped transaction runner that sets Postgres session variables
- * (`request.jwt.claim.sub` and `role`) before executing database queries.
- *
- * This ensures that PostgreSQL Row Level Security (RLS) policies using `auth.uid()`
- * evaluate accurately for the specific authenticated user on each request.
- */
-export async function withRlsContext<T>(
-  client: DbClient,
-  auth: RlsAuthContext,
-  operation: (tx: TransactionClient) => Promise<T>,
-): Promise<T> {
-  return client.$transaction(async (tx: Prisma.TransactionClient) => {
-    if (auth.userId) {
-      // Set the auth.uid() claim for Supabase RLS
-      await tx.$executeRawUnsafe(
-        `SELECT set_config('request.jwt.claim.sub', $1, true), set_config('role', 'authenticated', true);`,
-        auth.userId,
-      );
-    } else {
-      // Unauthenticated / guest session
-      await tx.$executeRawUnsafe(`SELECT set_config('role', 'anon', true);`);
-    }
-
-    return operation(tx);
+export function getPrismaUser(userId: string) {
+  return prismaAdmin.$extends({
+    query: {
+      $allModels: {
+        async $allOperations({ args, query }) {
+          const [, result] = await prismaAdmin.$transaction([
+            prismaAdmin.$executeRawUnsafe(
+              `SELECT set_config('request.jwt.claim.sub', $1, true), set_config('role', 'authenticated', true);`,
+              userId,
+            ),
+            query(args),
+          ]);
+          return result;
+        },
+      },
+    },
   });
 }

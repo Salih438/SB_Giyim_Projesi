@@ -93,7 +93,7 @@ export function MobileSearchModal({ isOpen, onClose }: MobileSearchModalProps) {
   return (
     <div className="fixed inset-0 z-50 bg-white flex flex-col animate-in fade-in duration-200">
       {/* Top Search Bar */}
-      <div className="p-4 border-b border-[#EAE7E1] flex items-center gap-3">
+      <div className="p-4 border-b border-stone-brand flex items-center gap-3">
         <form onSubmit={handleSubmit} className="flex-1 relative flex items-center">
           <input
             ref={inputRef}
@@ -101,7 +101,7 @@ export function MobileSearchModal({ isOpen, onClose }: MobileSearchModalProps) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Ürün veya kategori ara..."
-            className="w-full pl-10 pr-9 py-3 bg-[#FBF9F6] border border-neutral-300 focus:border-neutral-950 rounded-2xl text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none"
+            className="w-full pl-10 pr-9 py-3 bg-cream border border-neutral-300 outline-none focus:border-transparent focus:ring-1 focus:ring-neutral-950 rounded-2xl text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none"
           />
           <span className="absolute left-3.5 text-neutral-400 text-sm pointer-events-none">
             🔍
@@ -147,7 +147,7 @@ export function MobileSearchModal({ isOpen, onClose }: MobileSearchModalProps) {
           <div className="space-y-5">
             {/* Matching Categories */}
             {results.categories.length > 0 && (
-              <div className="space-y-2 border-b border-[#EAE7E1] pb-3">
+              <div className="space-y-2 border-b border-stone-brand pb-3">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block">
                   İlgili Kategoriler
                 </span>
@@ -157,7 +157,7 @@ export function MobileSearchModal({ isOpen, onClose }: MobileSearchModalProps) {
                       key={cat.id}
                       href={`/category/${cat.slug}`}
                       onClick={handleClose}
-                      className="px-3 py-1.5 bg-[#FBF9F6] hover:bg-neutral-950 hover:text-white border border-[#EAE7E1] rounded-full text-xs text-neutral-800 transition-colors"
+                      className="px-3 py-1.5 bg-cream hover:bg-neutral-950 hover:text-white border border-stone-brand rounded-full text-xs text-neutral-800 transition-colors"
                     >
                       📁 {cat.name}
                     </Link>
@@ -196,7 +196,7 @@ export function MobileSearchModal({ isOpen, onClose }: MobileSearchModalProps) {
                       >
 
                         <div className="flex items-center gap-3">
-                          <div className="w-12 h-16 bg-[#F7F5F0] rounded-xl overflow-hidden relative shrink-0 border border-[#EAE7E1]">
+                          <div className="w-12 h-16 bg-sand rounded-xl overflow-hidden relative shrink-0 border border-stone-brand">
                             {item.imageUrl ? (
                               <Image
                                 src={item.imageUrl}

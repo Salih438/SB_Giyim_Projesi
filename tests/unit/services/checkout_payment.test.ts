@@ -228,5 +228,53 @@ describe('Phase 5 — Checkout & Payment Integration', () => {
         fakePaymentProvider.verifyWebhookSignature(payload, 'invalid_signature'),
       ).rejects.toThrow('Invalid webhook signature');
     });
+
+    it('StripePaymentProvider extracts authoritative amount and currency for checkout.session.completed', async () => {
+      const stripeProvider = new StripePaymentProvider();
+      const payload = JSON.stringify({
+        id: 'evt_session_123',
+        type: 'checkout.session.completed',
+        data: {
+          object: {
+            id: 'cs_test_123',
+            client_reference_id: 'order_session_test',
+            amount_total: 89900,
+            currency: 'TRY',
+            payment_intent: 'pi_session_456',
+          },
+        },
+      });
+
+      const event = await stripeProvider.verifyWebhookSignature(payload, '');
+      expect(event.type).toBe('checkout.session.completed');
+      expect(event.orderId).toBe('order_session_test');
+      expect(event.amount).toBe(89900);
+      expect(event.currency).toBe('try');
+      expect(event.paymentIntentId).toBe('pi_session_456');
+    });
+
+    it('StripePaymentProvider extracts authoritative amount and currency for payment_intent.succeeded', async () => {
+      const stripeProvider = new StripePaymentProvider();
+      const payload = JSON.stringify({
+        id: 'evt_pi_123',
+        type: 'payment_intent.succeeded',
+        data: {
+          object: {
+            id: 'pi_test_789',
+            metadata: { orderId: 'order_pi_test' },
+            amount: 125000,
+            amount_received: 125000,
+            currency: 'TRY',
+          },
+        },
+      });
+
+      const event = await stripeProvider.verifyWebhookSignature(payload, '');
+      expect(event.type).toBe('payment_intent.succeeded');
+      expect(event.orderId).toBe('order_pi_test');
+      expect(event.amount).toBe(125000);
+      expect(event.currency).toBe('try');
+      expect(event.paymentIntentId).toBe('pi_test_789');
+    });
   });
 });

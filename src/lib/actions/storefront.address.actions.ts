@@ -1,7 +1,7 @@
 'use server';
 
 import { createSupabaseServerClient } from '../supabase/server';
-import { prisma } from '../db';
+import { prismaAdmin } from '../db';
 import { PrismaAddressRepository } from '../repositories/prisma/address.prisma.repository';
 import { AddressService } from '../services/address.service';
 import { revalidatePath } from 'next/cache';
@@ -20,7 +20,7 @@ export async function createAddressAction(
       return { success: false, error: 'Oturum açmanız gerekmektedir.' };
     }
 
-    const addressRepo = new PrismaAddressRepository(prisma);
+    const addressRepo = new PrismaAddressRepository(prismaAdmin);
     const addressService = new AddressService(addressRepo);
 
     const created = await addressService.createAddress(user.id, data);
@@ -48,7 +48,7 @@ export async function updateAddressAction(
       return { success: false, error: 'Oturum açmanız gerekmektedir.' };
     }
 
-    const addressRepo = new PrismaAddressRepository(prisma);
+    const addressRepo = new PrismaAddressRepository(prismaAdmin);
     const addressService = new AddressService(addressRepo);
 
     const updated = await addressService.updateAddress(user.id, data);
@@ -76,7 +76,7 @@ export async function deleteAddressAction(
       return { success: false, error: 'Oturum açmanız gerekmektedir.' };
     }
 
-    const addressRepo = new PrismaAddressRepository(prisma);
+    const addressRepo = new PrismaAddressRepository(prismaAdmin);
     const addressService = new AddressService(addressRepo);
 
     await addressService.deleteAddress(user.id, addressId);
@@ -104,7 +104,7 @@ export async function setDefaultAddressAction(
       return { success: false, error: 'Oturum açmanız gerekmektedir.' };
     }
 
-    const addressRepo = new PrismaAddressRepository(prisma);
+    const addressRepo = new PrismaAddressRepository(prismaAdmin);
     const addressService = new AddressService(addressRepo);
 
     await addressService.setDefaultAddress(user.id, addressId);

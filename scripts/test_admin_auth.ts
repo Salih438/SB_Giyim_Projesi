@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { prisma } from '../src/lib/db';
+import { prismaAdmin } from '../src/lib/db';
 import { PrismaCategoryRepository } from '../src/lib/repositories/prisma/category.prisma.repository';
 import { CategoryService } from '../src/lib/services/category.service';
 import { PrismaOrderRepository } from '../src/lib/repositories/prisma/order.prisma.repository';
@@ -51,7 +51,7 @@ async function runProof() {
   }
 
   // Ensure role is CUSTOMER
-  await prisma.profile.upsert({
+  await prismaAdmin.profile.upsert({
     where: { id: customerUser.user.id },
     create: { id: customerUser.user.id, role: 'CUSTOMER' },
     update: { role: 'CUSTOMER' },
@@ -98,7 +98,7 @@ async function runProof() {
   }
 
   // Set role to ADMIN
-  await prisma.profile.upsert({
+  await prismaAdmin.profile.upsert({
     where: { id: adminUserData.user.id },
     create: { id: adminUserData.user.id, role: 'ADMIN' },
     update: { role: 'ADMIN' },
@@ -131,7 +131,7 @@ async function runProof() {
 
   // ─── 4. Category Deletion Protection Check ─────────────────────────────────
   console.log('--- 4. CATEGORY DELETION PROTECTION CHECK ---');
-  const catRepo = new PrismaCategoryRepository(prisma);
+  const catRepo = new PrismaCategoryRepository(prismaAdmin);
   const catService = new CategoryService(catRepo);
 
   // Create parent and child category
@@ -166,9 +166,9 @@ async function runProof() {
 
   // ─── 5. Order Status State Machine Transition Check ─────────────────────────
   console.log('--- 5. ORDER STATUS TRANSITION GUARD CHECK ---');
-  const orderRepo = new PrismaOrderRepository(prisma);
-  const cartRepo = new PrismaCartRepository(prisma);
-  const txManager = new PrismaTransactionManager(prisma);
+  const orderRepo = new PrismaOrderRepository(prismaAdmin);
+  const cartRepo = new PrismaCartRepository(prismaAdmin);
+  const txManager = new PrismaTransactionManager(prismaAdmin);
   const orderService = new OrderService(orderRepo, cartRepo, txManager);
 
   // Create an order in PENDING status
@@ -207,7 +207,7 @@ async function runProof() {
   console.log(`Result: ${invalidBlocked ? '✅ PASS (Invalid state transition rejected)' : '❌ FAIL'}\n`);
 
   // Clean up test order
-  await prisma.order.delete({ where: { id: testOrder.id } });
+  await prismaAdmin.order.delete({ where: { id: testOrder.id } });
   await adminClient.auth.admin.deleteUser(customerUser.user.id);
   await adminClient.auth.admin.deleteUser(adminUserData.user.id);
 
@@ -222,5 +222,5 @@ runProof()
     process.exit(1);
   })
   .finally(async () => {
-    await prisma.$disconnect();
+    await prismaAdmin.$disconnect();
   });

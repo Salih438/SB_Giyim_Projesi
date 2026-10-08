@@ -1,7 +1,7 @@
 'use server';
 
 import { requireAdminUser } from '../auth/admin-guard';
-import { prisma } from '../db';
+import { prismaAdmin } from '../db';
 import { PrismaCouponRepository } from '../repositories/prisma/coupon.prisma.repository';
 import { CouponService } from '../services/coupon.service';
 import { createCouponSchema, type CreateCouponInput } from '../validations/coupon.validation';
@@ -25,7 +25,7 @@ export async function adminCreateCouponAction(data: CreateCouponInput): Promise<
       };
     }
 
-    const couponRepo = new PrismaCouponRepository(prisma);
+    const couponRepo = new PrismaCouponRepository(prismaAdmin);
     const couponService = new CouponService(couponRepo);
 
     // Check if code already exists
@@ -57,7 +57,7 @@ export async function adminToggleCouponActiveAction(
   try {
     await requireAdminUser();
 
-    const couponRepo = new PrismaCouponRepository(prisma);
+    const couponRepo = new PrismaCouponRepository(prismaAdmin);
     const couponService = new CouponService(couponRepo);
 
     await couponService.toggleCouponActive(id, isActive);
@@ -77,7 +77,7 @@ export async function adminDeleteCouponAction(id: string): Promise<CouponActionR
   try {
     await requireAdminUser();
 
-    const couponRepo = new PrismaCouponRepository(prisma);
+    const couponRepo = new PrismaCouponRepository(prismaAdmin);
     const couponService = new CouponService(couponRepo);
 
     await couponService.deleteCoupon(id);

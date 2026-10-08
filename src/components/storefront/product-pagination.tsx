@@ -57,11 +57,11 @@ export function ProductPagination({
   }
 
   return (
-    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-8 border-t border-[#EAE7E1]">
+    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-8 border-t border-stone-brand">
       {/* Items per page selector */}
       <div className="flex items-center gap-2 text-xs text-neutral-500 font-medium">
         <span>Sayfa Başına:</span>
-        <div className="flex items-center bg-[#FBF9F6] border border-[#EAE7E1] rounded-xl p-0.5">
+        <div className="flex items-center bg-cream border border-stone-brand rounded-xl p-0.5">
           {[12, 24, 48].map((l) => (
             <button
               key={l}
@@ -84,7 +84,7 @@ export function ProductPagination({
         <button
           onClick={() => handlePageChange(currentPage - 1)}
           disabled={currentPage <= 1}
-          className="px-3 py-1.5 bg-white hover:bg-[#F7F5F0] disabled:opacity-30 text-neutral-800 text-xs font-bold rounded-xl transition-colors border border-[#EAE7E1] disabled:cursor-not-allowed"
+          className="px-3 py-1.5 bg-white hover:bg-sand disabled:opacity-30 text-neutral-800 text-xs font-bold rounded-xl transition-colors border border-stone-brand disabled:cursor-not-allowed"
         >
           ‹ Önceki
         </button>
@@ -108,7 +108,7 @@ export function ProductPagination({
               className={`min-w-8 h-8 flex items-center justify-center rounded-xl text-xs font-mono font-bold transition-all ${
                 isActive
                   ? 'bg-neutral-950 text-white shadow-xs'
-                  : 'bg-white hover:bg-[#F7F5F0] text-neutral-700 border border-[#EAE7E1]'
+                  : 'bg-white hover:bg-sand text-neutral-700 border border-stone-brand'
               }`}
             >
               {pageNum}
@@ -120,7 +120,7 @@ export function ProductPagination({
         <button
           onClick={() => handlePageChange(currentPage + 1)}
           disabled={currentPage >= totalPages}
-          className="px-3 py-1.5 bg-white hover:bg-[#F7F5F0] disabled:opacity-30 text-neutral-800 text-xs font-bold rounded-xl transition-colors border border-[#EAE7E1] disabled:cursor-not-allowed"
+          className="px-3 py-1.5 bg-white hover:bg-sand disabled:opacity-30 text-neutral-800 text-xs font-bold rounded-xl transition-colors border border-stone-brand disabled:cursor-not-allowed"
         >
           Sonraki ›
         </button>

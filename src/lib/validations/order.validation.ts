@@ -29,6 +29,7 @@ export const createOrderFromCartSchema = z.object({
   userId: z.string().uuid('Valid user UUID is required'),
   couponCode: z.string().min(1).max(50).optional(),
   shippingAmount: z.number().int().min(0).default(0).optional(),
+  shippingAddress: shippingAddressSchema.optional(),
 });
 
 export type CreateOrderFromCartInput = z.infer<typeof createOrderFromCartSchema>;

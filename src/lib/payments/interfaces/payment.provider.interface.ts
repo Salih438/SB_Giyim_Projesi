@@ -43,6 +43,7 @@ export interface WebhookEvent<T = unknown> {
   orderId?: string;
   paymentIntentId?: string;
   amount?: number;
+  currency?: string;
   data: T;
 }
 

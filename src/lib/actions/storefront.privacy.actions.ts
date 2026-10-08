@@ -1,7 +1,7 @@
 'use server';
 
 import { createSupabaseServerClient } from '../supabase/server';
-import { prisma } from '../db';
+import { prismaAdmin } from '../db';
 import { PrismaOrderRepository } from '../repositories/prisma/order.prisma.repository';
 import { PrismaAddressRepository } from '../repositories/prisma/address.prisma.repository';
 import { PrismaReviewRepository } from '../repositories/prisma/review.prisma.repository';
@@ -38,9 +38,9 @@ export async function exportUserDataAction(): Promise<{
       return { success: false, error: 'Oturum açmanız gerekmektedir.' };
     }
 
-    const orderRepo = new PrismaOrderRepository(prisma);
-    const addressRepo = new PrismaAddressRepository(prisma);
-    const reviewRepo = new PrismaReviewRepository(prisma);
+    const orderRepo = new PrismaOrderRepository(prismaAdmin);
+    const addressRepo = new PrismaAddressRepository(prismaAdmin);
+    const reviewRepo = new PrismaReviewRepository(prismaAdmin);
 
     const addressService = new AddressService(addressRepo);
     const reviewService = new ReviewService(reviewRepo);
@@ -117,10 +117,10 @@ export async function requestAccountDeletionAction(): Promise<{
       return { success: false, error: 'Oturum açmanız gerekmektedir.' };
     }
 
-    const addressRepo = new PrismaAddressRepository(prisma);
-    const reviewRepo = new PrismaReviewRepository(prisma);
-    const cartRepo = new PrismaCartRepository(prisma);
-    const variantRepo = new PrismaVariantRepository(prisma);
+    const addressRepo = new PrismaAddressRepository(prismaAdmin);
+    const reviewRepo = new PrismaReviewRepository(prismaAdmin);
+    const cartRepo = new PrismaCartRepository(prismaAdmin);
+    const variantRepo = new PrismaVariantRepository(prismaAdmin);
 
     const addressService = new AddressService(addressRepo);
     const reviewService = new ReviewService(reviewRepo);

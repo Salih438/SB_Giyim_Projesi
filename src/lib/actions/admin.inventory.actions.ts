@@ -1,7 +1,7 @@
 'use server';
 
 import { requireAdminUser } from '../auth/admin-guard';
-import { prisma } from '../db';
+import { prismaAdmin } from '../db';
 import { PrismaInventoryRepository } from '../repositories/prisma/inventory.prisma.repository';
 import { PrismaVariantRepository } from '../repositories/prisma/variant.prisma.repository';
 import { InventoryService } from '../services/inventory.service';
@@ -14,8 +14,8 @@ export async function updateStockAction(
   try {
     await requireAdminUser();
 
-    const inventoryRepo = new PrismaInventoryRepository(prisma);
-    const variantRepo = new PrismaVariantRepository(prisma);
+    const inventoryRepo = new PrismaInventoryRepository(prismaAdmin);
+    const variantRepo = new PrismaVariantRepository(prismaAdmin);
     const inventoryService = new InventoryService(inventoryRepo, variantRepo);
 
     const updated = await inventoryService.updateStock(data);

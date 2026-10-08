@@ -7,6 +7,7 @@ import { createCheckoutSessionAction } from '@/lib/actions/storefront.checkout.a
 import { validateCouponAction } from '@/lib/actions/storefront.coupon.actions';
 import { shippingAddressSchema } from '@/lib/validations/order.validation';
 import Link from 'next/link';
+import { TruckIcon, BoltIcon } from '@/components/ui/icons';
 
 interface CheckoutFormProps {
   cartSummary: CartSummary;
@@ -195,7 +196,7 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
         )}
 
         {/* Contact Email Pill */}
-        <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-2xl p-6">
+        <div className="bg-cream border border-stone-brand rounded-2xl p-6">
           <label className="block text-xs font-bold text-neutral-600 uppercase tracking-wider mb-2">
             İletişim & Fatura E-Postası
           </label>
@@ -203,13 +204,13 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
             type="email"
             value={userEmail}
             disabled
-            className="w-full px-4 py-2.5 bg-white border border-[#EAE7E1] rounded-xl text-xs text-neutral-500 cursor-not-allowed"
+            className="w-full px-4 py-2.5 bg-white border border-stone-brand rounded-xl text-xs text-neutral-500 cursor-not-allowed"
           />
         </div>
 
         {/* Saved Addresses Quick Selection */}
         {savedAddresses.length > 0 && (
-          <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-6 sm:p-8 space-y-4">
+          <div className="bg-cream border border-stone-brand rounded-3xl p-6 sm:p-8 space-y-4">
             <div className="flex justify-between items-center">
               <h2 className="text-base font-bold text-neutral-950 tracking-tight">
                 Kayıtlı Adreslerinizden Seçin
@@ -230,7 +231,7 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
                   className={`p-4 rounded-2xl border cursor-pointer transition-all flex flex-col justify-between ${
                     selectedAddressId === addr.id
                       ? 'border-neutral-950 bg-white ring-1 ring-neutral-950 shadow-xs'
-                      : 'border-[#EAE7E1] bg-white/60 hover:border-neutral-400'
+                      : 'border-stone-brand bg-white/60 hover:border-neutral-400'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -263,7 +264,7 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
                 className={`p-4 rounded-2xl border cursor-pointer transition-all flex items-center gap-3 ${
                   selectedAddressId === 'custom'
                     ? 'border-neutral-950 bg-white ring-1 ring-neutral-950'
-                    : 'border-[#EAE7E1] bg-white/60 hover:border-neutral-400'
+                    : 'border-stone-brand bg-white/60 hover:border-neutral-400'
                 }`}
               >
                 <input
@@ -281,7 +282,7 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
         )}
 
         {/* Delivery Address Form */}
-        <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-6 sm:p-8 space-y-6">
+        <div className="bg-cream border border-stone-brand rounded-3xl p-6 sm:p-8 space-y-6">
           <h2 className="text-base font-bold text-neutral-950 tracking-tight">
             1. Teslimat Adresi Bilgileri
           </h2>
@@ -301,8 +302,8 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
                 placeholder="Adınız ve Soyadınız"
                 className={`w-full px-4 py-2.5 bg-white border rounded-xl text-base sm:text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none transition-colors ${
                   fieldErrors['fullName']
-                    ? 'border-red-400 focus:border-red-500 bg-red-50/20'
-                    : 'border-[#EAE7E1] focus:border-neutral-900'
+                    ? 'border-red-400 outline-none focus:ring-1 focus:ring-red-500 bg-red-50/20'
+                    : 'border-stone-brand outline-none focus:ring-1 focus:ring-neutral-900'
                 }`}
               />
               {fieldErrors['fullName'] && (
@@ -323,11 +324,11 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
                 required
                 value={formData.phone}
                 onChange={handleInputChange}
-                placeholder="05XX XXX XX XX"
+                placeholder="05XXXXXXXXX"
                 className={`w-full px-4 py-2.5 bg-white border rounded-xl text-base sm:text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none transition-colors ${
                   fieldErrors['phone']
-                    ? 'border-red-400 focus:border-red-500 bg-red-50/20'
-                    : 'border-[#EAE7E1] focus:border-neutral-900'
+                    ? 'border-red-400 outline-none focus:ring-1 focus:ring-red-500 bg-red-50/20'
+                    : 'border-stone-brand outline-none focus:ring-1 focus:ring-neutral-900'
                 }`}
               />
               {fieldErrors['phone'] && (
@@ -348,11 +349,11 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
                 required
                 value={formData.city}
                 onChange={handleInputChange}
-                placeholder="İstanbul, Ankara vb."
+                placeholder="Örn: İstanbul"
                 className={`w-full px-4 py-2.5 bg-white border rounded-xl text-base sm:text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none transition-colors ${
                   fieldErrors['city']
-                    ? 'border-red-400 focus:border-red-500 bg-red-50/20'
-                    : 'border-[#EAE7E1] focus:border-neutral-900'
+                    ? 'border-red-400 outline-none focus:ring-1 focus:ring-red-500 bg-red-50/20'
+                    : 'border-stone-brand outline-none focus:ring-1 focus:ring-neutral-900'
                 }`}
               />
               {fieldErrors['city'] && (
@@ -373,11 +374,11 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
                 required
                 value={formData.district}
                 onChange={handleInputChange}
-                placeholder="Kadıköy, Beşiktaş vb."
+                placeholder="Örn: Kadıköy"
                 className={`w-full px-4 py-2.5 bg-white border rounded-xl text-base sm:text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none transition-colors ${
                   fieldErrors['district']
-                    ? 'border-red-400 focus:border-red-500 bg-red-50/20'
-                    : 'border-[#EAE7E1] focus:border-neutral-900'
+                    ? 'border-red-400 outline-none focus:ring-1 focus:ring-red-500 bg-red-50/20'
+                    : 'border-stone-brand outline-none focus:ring-1 focus:ring-neutral-900'
                 }`}
               />
               {fieldErrors['district'] && (
@@ -401,8 +402,8 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
                 placeholder="34710"
                 className={`w-full px-4 py-2.5 bg-white border rounded-xl text-base sm:text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none transition-colors ${
                   fieldErrors['postalCode']
-                    ? 'border-red-400 focus:border-red-500 bg-red-50/20'
-                    : 'border-[#EAE7E1] focus:border-neutral-900'
+                    ? 'border-red-400 outline-none focus:ring-1 focus:ring-red-500 bg-red-50/20'
+                    : 'border-stone-brand outline-none focus:ring-1 focus:ring-neutral-900'
                 }`}
               />
               {fieldErrors['postalCode'] && (
@@ -426,8 +427,8 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
                 placeholder="Örn: Bağdat Cad. No:123 Daire:4"
                 className={`w-full px-4 py-2.5 bg-white border rounded-xl text-base sm:text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none transition-colors ${
                   fieldErrors['addressLine']
-                    ? 'border-red-400 focus:border-red-500 bg-red-50/20'
-                    : 'border-[#EAE7E1] focus:border-neutral-900'
+                    ? 'border-red-400 outline-none focus:ring-1 focus:ring-red-500 bg-red-50/20'
+                    : 'border-stone-brand outline-none focus:ring-1 focus:ring-neutral-900'
                 }`}
               />
               {fieldErrors['addressLine'] && (
@@ -441,60 +442,91 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
         </div>
 
         {/* Delivery Method */}
-        <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-6 sm:p-8 space-y-4">
+        <div className="bg-cream border border-stone-brand rounded-3xl p-6 sm:p-8 space-y-4">
           <h2 className="text-base font-bold text-neutral-950 tracking-tight">
             2. Teslimat Yöntemi
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label
-              className={`p-4 rounded-2xl border cursor-pointer transition-all flex items-start justify-between ${
+              className={`p-4 rounded-2xl border cursor-pointer transition-all flex flex-col justify-between gap-3 ${
                 deliveryMethod === 'standard'
-                  ? 'border-neutral-950 bg-white shadow-xs'
-                  : 'border-[#EAE7E1] bg-white/60 hover:border-neutral-400'
+                  ? 'border-neutral-950 bg-white ring-2 ring-neutral-950 shadow-sm'
+                  : 'border-stone-brand bg-white/60 hover:border-neutral-300'
               }`}
             >
-              <div className="flex gap-3">
-                <input
-                  type="radio"
-                  name="deliveryMethod"
-                  value="standard"
-                  checked={deliveryMethod === 'standard'}
-                  onChange={() => setDeliveryMethod('standard')}
-                  className="mt-0.5 accent-neutral-950"
-                />
-                <div>
-                  <span className="text-xs font-bold text-neutral-900 block">Standart Kargo</span>
-                  <span className="text-[11px] text-neutral-500 block mt-0.5">2-4 İş Günü</span>
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <input
+                    type="radio"
+                    name="deliveryMethod"
+                    value="standard"
+                    checked={deliveryMethod === 'standard'}
+                    onChange={() => setDeliveryMethod('standard')}
+                    className="accent-neutral-950"
+                  />
+                  <div className="w-8 h-8 rounded-lg bg-neutral-100 flex items-center justify-center text-neutral-700 shrink-0">
+                    <TruckIcon className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <span className="text-xs font-bold text-neutral-900 block">Standart Kargo</span>
+                    <span className="text-[11px] text-neutral-500 block">2-4 İş Günü</span>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <span className={`text-xs font-bold block ${isFreeShipping ? 'text-emerald-700' : 'text-neutral-900'}`}>
+                    {isFreeShipping ? 'ÜCRETSİZ' : '39,90 TL'}
+                  </span>
+                  {isFreeShipping && (
+                    <span className="text-[10px] font-semibold text-emerald-600 uppercase tracking-wider block">
+                      500 TL Üzeri
+                    </span>
+                  )}
                 </div>
               </div>
-              <span className="text-xs font-bold text-neutral-900">
-                {isFreeShipping ? 'ÜCRETSİZ' : '39,90 TL'}
-              </span>
+              <p className="text-[11px] text-neutral-500 pl-7">
+                Tüm Türkiye&apos;ye anlaşmalı kargo firmalarıyla kapıya teslimat.
+              </p>
             </label>
 
             <label
-              className={`p-4 rounded-2xl border cursor-pointer transition-all flex items-start justify-between ${
+              className={`p-4 rounded-2xl border cursor-pointer transition-all flex flex-col justify-between gap-3 ${
                 deliveryMethod === 'express'
-                  ? 'border-neutral-950 bg-white shadow-xs'
-                  : 'border-[#EAE7E1] bg-white/60 hover:border-neutral-400'
+                  ? 'border-neutral-950 bg-white ring-2 ring-neutral-950 shadow-sm'
+                  : 'border-stone-brand bg-white/60 hover:border-neutral-300'
               }`}
             >
-              <div className="flex gap-3">
-                <input
-                  type="radio"
-                  name="deliveryMethod"
-                  value="express"
-                  checked={deliveryMethod === 'express'}
-                  onChange={() => setDeliveryMethod('express')}
-                  className="mt-0.5 accent-neutral-950"
-                />
-                <div>
-                  <span className="text-xs font-bold text-neutral-900 block">Express / Hızlı Kargo</span>
-                  <span className="text-[11px] text-neutral-500 block mt-0.5">24 Saatte Kargoda</span>
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <input
+                    type="radio"
+                    name="deliveryMethod"
+                    value="express"
+                    checked={deliveryMethod === 'express'}
+                    onChange={() => setDeliveryMethod('express')}
+                    className="accent-neutral-950"
+                  />
+                  <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center text-amber-700 shrink-0">
+                    <BoltIcon className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-xs font-bold text-neutral-900">Express Kargo</span>
+                      <span className="px-1.5 py-0.5 bg-amber-100 text-amber-900 rounded text-[9px] font-bold tracking-wider uppercase">
+                        Hızlı
+                      </span>
+                    </div>
+                    <span className="text-[11px] text-neutral-500 block">24 Saatte Kargoda</span>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <span className="text-xs font-bold text-neutral-900 block">59,90 TL</span>
+                  <span className="text-[10px] text-neutral-400 block">Öncelikli Hazırlık</span>
                 </div>
               </div>
-              <span className="text-xs font-bold text-neutral-900">59,90 TL</span>
+              <p className="text-[11px] text-neutral-500 pl-7">
+                Saat 14:00&apos;e kadar verilen siparişlerde aynı gün kargoya teslim.
+              </p>
             </label>
           </div>
         </div>
@@ -502,14 +534,14 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
 
       {/* Right: Order Summary, Coupon & Legal Agreement Checkbox */}
       <div className="space-y-6">
-        <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-6 sm:p-8 space-y-6 shadow-xs">
-          <h2 className="text-xs font-bold uppercase tracking-widest text-neutral-950 border-b border-[#EAE7E1] pb-4">
+        <div className="bg-cream border border-stone-brand rounded-3xl p-6 sm:p-8 space-y-6 shadow-xs">
+          <h2 className="text-xs font-bold uppercase tracking-widest text-neutral-950 border-b border-stone-brand pb-4">
             Sipariş Özeti ({items.length} Ürün)
           </h2>
 
           <div className="max-h-60 overflow-y-auto divide-y divide-[#F0EBE1] pr-1 space-y-3">
             {items.map((item) => (
-              <div key={item.id} className="pt-3 first:pt-0 flex items-center justify-between text-xs">
+              <div key={item.id} className="[&:not(:first-child)]:pt-3 flex items-center justify-between text-xs">
                 <div>
                   <h4 className="font-bold text-neutral-900 line-clamp-1">{item.variant?.product?.name}</h4>
                   <span className="text-[11px] text-neutral-500">
@@ -527,7 +559,7 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
           </div>
 
           {/* Coupon Code Section */}
-          <div className="border-t border-[#EAE7E1] pt-4 space-y-2">
+          <div className="border-t border-stone-brand pt-4 space-y-2">
             {!appliedCoupon ? (
               <div className="flex gap-2">
                 <input
@@ -535,7 +567,7 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
                   value={couponCode}
                   onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
                   placeholder="İndirim Kodu / Kupon"
-                  className="flex-1 px-3 py-2 bg-white border border-[#EAE7E1] rounded-xl text-base sm:text-xs uppercase font-mono text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900"
+                  className="flex-1 px-3 py-2 bg-white border border-stone-brand rounded-xl text-base sm:text-xs uppercase font-mono text-neutral-900 placeholder-neutral-400 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900"
                 />
 
                 <button
@@ -569,7 +601,7 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
             )}
           </div>
 
-          <div className="space-y-2 border-t border-[#EAE7E1] pt-4 text-xs">
+          <div className="space-y-2 border-t border-stone-brand pt-4 text-xs">
             <div className="flex justify-between text-neutral-600">
               <span>Ara Toplam</span>
               <span className="font-mono text-neutral-900">{formattedSubtotal}</span>
@@ -586,21 +618,21 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
               <span>Kargo</span>
               <span className="font-mono text-neutral-900">{formattedShipping}</span>
             </div>
-            <div className="flex justify-between text-base font-bold text-neutral-950 pt-3 border-t border-[#EAE7E1]">
+            <div className="flex justify-between text-base font-bold text-neutral-950 pt-3 border-t border-stone-brand">
               <span>Toplam Tutar</span>
               <span className="font-mono">{formattedTotal}</span>
             </div>
           </div>
 
           {/* Legal Compliance Checkbox */}
-          <div className="border-t border-[#EAE7E1] pt-4 space-y-2">
+          <div className="border-t border-stone-brand pt-4 space-y-2">
             <div className="flex items-start gap-2.5">
               <input
                 type="checkbox"
                 id="acceptAgreements"
                 checked={acceptAgreements}
                 onChange={(e) => setAcceptAgreements(e.target.checked)}
-                className="mt-1 w-4 h-4 rounded border-[#EAE7E1] text-neutral-900 focus:ring-0 cursor-pointer"
+                className="mt-1 w-4 h-4 rounded border-stone-brand text-neutral-900 focus:ring-0 cursor-pointer"
               />
               <label htmlFor="acceptAgreements" className="text-[11px] text-neutral-600 leading-tight cursor-pointer">
                 <Link

@@ -1,7 +1,7 @@
 'use server';
 
 import { requireAdminUser } from '../auth/admin-guard';
-import { prisma } from '../db';
+import { prismaAdmin } from '../db';
 import { PrismaCategoryRepository } from '../repositories/prisma/category.prisma.repository';
 import { CategoryService } from '../services/category.service';
 import { revalidatePath } from 'next/cache';
@@ -13,7 +13,7 @@ export async function createCategoryAction(
   try {
     await requireAdminUser();
 
-    const categoryRepo = new PrismaCategoryRepository(prisma);
+    const categoryRepo = new PrismaCategoryRepository(prismaAdmin);
     const categoryService = new CategoryService(categoryRepo);
 
     const created = await categoryService.create(data);
@@ -36,7 +36,7 @@ export async function updateCategoryAction(
   try {
     await requireAdminUser();
 
-    const categoryRepo = new PrismaCategoryRepository(prisma);
+    const categoryRepo = new PrismaCategoryRepository(prismaAdmin);
     const categoryService = new CategoryService(categoryRepo);
 
     const updated = await categoryService.update(id, data);
@@ -58,7 +58,7 @@ export async function deleteCategoryAction(
   try {
     await requireAdminUser();
 
-    const categoryRepo = new PrismaCategoryRepository(prisma);
+    const categoryRepo = new PrismaCategoryRepository(prismaAdmin);
     const categoryService = new CategoryService(categoryRepo);
 
     await categoryService.delete(id);

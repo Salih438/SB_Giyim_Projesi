@@ -1,7 +1,7 @@
 'use server';
 
 import { createSupabaseServerClient } from '../supabase/server';
-import { prisma } from '../db';
+import { prismaAdmin } from '../db';
 import { PrismaProfileRepository } from '../repositories/prisma/profile.prisma.repository';
 import { PrismaOrderRepository } from '../repositories/prisma/order.prisma.repository';
 import { PrismaInventoryRepository } from '../repositories/prisma/inventory.prisma.repository';
@@ -17,7 +17,7 @@ async function requireAdmin() {
     throw new Error('Oturum açmanız gerekmektedir.');
   }
 
-  const profileRepo = new PrismaProfileRepository(prisma);
+  const profileRepo = new PrismaProfileRepository(prismaAdmin);
   const profile = await profileRepo.getById(user.id);
 
   if (!profile || profile.role !== 'ADMIN') {
@@ -36,7 +36,7 @@ export async function adminExportOrdersCSVAction(): Promise<{
   try {
     await requireAdmin();
 
-    const orderRepo = new PrismaOrderRepository(prisma);
+    const orderRepo = new PrismaOrderRepository(prismaAdmin);
     const orders = await orderRepo.listAll();
 
     const csvContent = generateCSV(
@@ -89,7 +89,7 @@ export async function adminExportInventoryCSVAction(): Promise<{
   try {
     await requireAdmin();
 
-    const inventoryRepo = new PrismaInventoryRepository(prisma);
+    const inventoryRepo = new PrismaInventoryRepository(prismaAdmin);
     const items = await inventoryRepo.listAll();
 
     const csvContent = generateCSV(

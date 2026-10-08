@@ -1,6 +1,6 @@
 'use server';
 
-import { prisma } from '@/lib/db';
+import { prismaAdmin } from '@/lib/db';
 import { PrismaProductRepository } from '@/lib/repositories/prisma/product.prisma.repository';
 import { ProductService } from '@/lib/services/product.service';
 import type { ProductEntity } from '@/lib/repositories/interfaces/types';
@@ -19,7 +19,7 @@ export async function getWishlistProductsAction(productIds: string[]): Promise<{
       return { success: true, products: [] };
     }
 
-    const productRepo = new PrismaProductRepository(prisma);
+    const productRepo = new PrismaProductRepository(prismaAdmin);
     const productService = new ProductService(productRepo);
 
     const products = await productService.getProductsByIds(productIds);

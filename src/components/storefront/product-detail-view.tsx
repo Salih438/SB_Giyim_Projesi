@@ -15,6 +15,7 @@ import { RelatedProducts } from './related-products';
 import type { ProductReviewSummary } from '@/lib/services/review.service';
 import Link from 'next/link';
 import { toast } from 'sonner';
+import { BellIcon, ShoppingBagIcon } from '@/components/ui/icons';
 
 interface ProductDetailViewProps {
   product: ProductEntity;
@@ -105,27 +106,37 @@ export function ProductDetailView({
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12">
       {/* Breadcrumbs */}
-      <nav className="text-xs text-neutral-500 flex items-center gap-2 uppercase tracking-widest font-semibold">
-        <Link href="/" className="hover:text-neutral-950 transition-colors">
-          Ana Sayfa
-        </Link>
-        <span>/</span>
-        <Link href="/products" className="hover:text-neutral-950 transition-colors">
-          Koleksiyon
-        </Link>
-        {product.category && (
-          <>
-            <span>/</span>
-            <Link
-              href={`/category/${product.category.slug}`}
-              className="hover:text-neutral-950 transition-colors"
-            >
-              {product.category.name}
+      <nav aria-label="breadcrumb" className="text-xs text-neutral-500 uppercase tracking-widest font-semibold">
+        <ol className="flex items-center gap-2 flex-wrap">
+          <li className="inline-flex items-center">
+            <Link href="/" className="hover:text-neutral-950 transition-colors">
+              Ana Sayfa
             </Link>
-          </>
-        )}
-        <span>/</span>
-        <span className="text-neutral-950 truncate max-w-xs">{product.name}</span>
+          </li>
+          <li aria-hidden="true" className="select-none text-neutral-300">/</li>
+          <li className="inline-flex items-center">
+            <Link href="/products" className="hover:text-neutral-950 transition-colors">
+              Koleksiyon
+            </Link>
+          </li>
+          {product.category && (
+            <>
+              <li aria-hidden="true" className="select-none text-neutral-300">/</li>
+              <li className="inline-flex items-center">
+                <Link
+                  href={`/category/${product.category.slug}`}
+                  className="hover:text-neutral-950 transition-colors"
+                >
+                  {product.category.name}
+                </Link>
+              </li>
+            </>
+          )}
+          <li aria-hidden="true" className="select-none text-neutral-300">/</li>
+          <li className="inline-flex items-center" aria-current="page">
+            <span className="text-neutral-950 truncate max-w-xs">{product.name}</span>
+          </li>
+        </ol>
       </nav>
 
       {/* Main PDP Grid */}
@@ -140,7 +151,7 @@ export function ProductDetailView({
 
         {/* Right: Product Purchase & Attributes Pane */}
         <div className="space-y-6 lg:sticky lg:top-24">
-          <div className="space-y-2 border-b border-[#EAE7E1] pb-6">
+          <div className="space-y-2 border-b border-stone-brand pb-6">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold tracking-widest text-neutral-400 uppercase">
                 {product.category?.name ?? 'SB Collection'}
@@ -162,7 +173,7 @@ export function ProductDetailView({
                     toast.success('Ürün bağlantısı panoya kopyalandı!');
                   }
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#FBF9F6] hover:bg-neutral-100 border border-[#EAE7E1] rounded-full text-xs font-semibold text-neutral-700 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1 bg-cream hover:bg-neutral-100 border border-stone-brand rounded-full text-xs font-semibold text-neutral-700 transition-colors"
                 title="Ürünü Paylaş"
               >
                 <span>🔗</span>
@@ -195,7 +206,7 @@ export function ProductDetailView({
               </div>
 
               {reviewSummary && reviewSummary.totalReviews > 0 && (
-                <div className="flex items-center gap-2 bg-[#FBF9F6] border border-[#EAE7E1] px-3 py-1.5 rounded-full text-xs">
+                <div className="flex items-center gap-2 bg-cream border border-stone-brand px-3 py-1.5 rounded-full text-xs">
                   <span className="text-amber-500">★</span>
                   <span className="font-bold text-neutral-900">{reviewSummary.averageRating}</span>
                   <span className="text-neutral-400">({reviewSummary.totalReviews})</span>
@@ -228,7 +239,7 @@ export function ProductDetailView({
                       className={`px-4 py-2 rounded-xl text-xs font-medium transition-all ${
                         isSelected
                           ? 'bg-neutral-950 text-white font-bold shadow-xs'
-                          : 'bg-white text-neutral-700 hover:text-neutral-950 border border-[#EAE7E1] hover:border-neutral-400'
+                          : 'bg-white text-neutral-700 hover:text-neutral-950 border border-stone-brand hover:border-neutral-400'
                       }`}
                     >
                       {color}
@@ -276,8 +287,8 @@ export function ProductDetailView({
                         isSelected
                           ? 'bg-neutral-950 text-white shadow-xs'
                           : isSizeEmpty
-                          ? 'bg-[#FBF9F6] text-neutral-400 border border-dashed border-[#EAE7E1] hover:border-neutral-300'
-                          : 'bg-white text-neutral-700 hover:text-neutral-950 border border-[#EAE7E1] hover:border-neutral-400'
+                          ? 'bg-cream text-neutral-400 border border-dashed border-stone-brand hover:border-neutral-300'
+                          : 'bg-white text-neutral-700 hover:text-neutral-950 border border-stone-brand hover:border-neutral-400'
                       }`}
                     >
                       <span>{size}</span>
@@ -292,7 +303,7 @@ export function ProductDetailView({
           )}
 
           {/* Real-time Inventory Stock Badge & SKU */}
-          <div className="flex items-center justify-between p-4 bg-white border border-[#EAE7E1] rounded-2xl">
+          <div className="flex items-center justify-between p-4 bg-white border border-stone-brand rounded-2xl">
             <div>
               <div className="text-[11px] text-neutral-500 font-mono">
                 SKU: {activeVariant?.sku ?? 'N/A'}
@@ -320,7 +331,7 @@ export function ProductDetailView({
             <div className="flex gap-4 items-center">
               {/* Quantity Counter (only when in stock) */}
               {!isOutOfStock && (
-                <div className="flex items-center border border-[#EAE7E1] rounded-xl bg-white p-1">
+                <div className="flex items-center border border-stone-brand rounded-xl bg-white p-1">
                   <button
                     type="button"
                     onClick={() => setQuantity((q) => Math.max(1, q - 1))}
@@ -356,7 +367,7 @@ export function ProductDetailView({
                   onClick={() => setIsBackInStockOpen(true)}
                   className="flex-1 py-4 px-6 bg-amber-900/90 hover:bg-amber-900 text-white font-bold text-xs uppercase tracking-widest rounded-xl transition-all shadow-md flex items-center justify-center gap-2 hover:scale-[1.01]"
                 >
-                  <span>🔔</span>
+                  <BellIcon className="w-4 h-4" />
                   <span>Gelince Haber Ver</span>
                 </button>
               ) : (
@@ -370,7 +381,7 @@ export function ProductDetailView({
                     'Ekleniyor...'
                   ) : (
                     <>
-                      <span>🛍️</span>
+                      <ShoppingBagIcon className="w-4 h-4" />
                       <span>Sepete Ekle</span>
                     </>
                   )}
@@ -385,7 +396,7 @@ export function ProductDetailView({
                 className={`w-14 h-14 rounded-xl border flex items-center justify-center transition-all shadow-xs shrink-0 ${
                   isItemWishlisted
                     ? 'bg-red-50 border-red-200 text-red-600 hover:bg-red-100'
-                    : 'bg-white border-[#EAE7E1] text-neutral-700 hover:text-neutral-950 hover:border-neutral-400 hover:bg-[#FBF9F6]'
+                    : 'bg-white border-stone-brand text-neutral-700 hover:text-neutral-950 hover:border-neutral-400 hover:bg-cream'
                 }`}
               >
                 <svg
@@ -409,7 +420,7 @@ export function ProductDetailView({
           <ProductSpecAccordions categoryName={product.category?.name} />
 
           {/* Perks Guarantee Strip */}
-          <div className="border-t border-[#EAE7E1] pt-6 grid grid-cols-2 gap-4 text-xs text-neutral-500">
+          <div className="border-t border-stone-brand pt-6 grid grid-cols-2 gap-4 text-xs text-neutral-500">
             <div className="flex items-center gap-2.5">
               <span className="text-base">🚚</span>
               <span>1-3 İş Gününde Hızlı Kargo</span>

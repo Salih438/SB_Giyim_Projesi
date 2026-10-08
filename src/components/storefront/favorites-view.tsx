@@ -7,6 +7,7 @@ import { useCart } from './cart-provider';
 import { getWishlistProductsAction } from '@/lib/actions/storefront.wishlist.actions';
 import type { ProductEntity } from '@/lib/repositories/interfaces/types';
 import { QuickViewModal } from './quick-view-modal';
+import { ProductPlaceholder } from './product-placeholder';
 
 export function FavoritesView() {
   const { wishlistIds, toggleWishlist, isLoaded } = useWishlist();
@@ -14,6 +15,7 @@ export function FavoritesView() {
   const [products, setProducts] = useState<ProductEntity[]>([]);
   const [selectedQuickViewProduct, setSelectedQuickViewProduct] = useState<ProductEntity | null>(null);
   const [isPending, startTransition] = useTransition();
+  const [isConfirmingClear, setIsConfirmingClear] = useState(false);
 
 
   useEffect(() => {
@@ -55,23 +57,28 @@ export function FavoritesView() {
   };
 
 
-  const handleClearAll = () => {
-    if (window.confirm('Tüm favorilerinizi kaldırmak istediğinize emin misiniz?')) {
-      wishlistIds.forEach((id) => toggleWishlist(id));
-    }
+  const handleConfirmClear = () => {
+    wishlistIds.forEach((id) => toggleWishlist(id));
+    setIsConfirmingClear(false);
   };
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
       {/* Breadcrumb & Header */}
-      <div className="space-y-4 border-b border-[#EAE7E1] pb-6">
-        <div className="flex items-center gap-2 text-[11px] font-bold text-neutral-500 uppercase tracking-widest">
-          <Link href="/" className="hover:text-neutral-950 transition-colors">
-            Ana Sayfa
-          </Link>
-          <span>/</span>
-          <span className="text-neutral-950">Favorilerim</span>
-        </div>
+      <div className="space-y-4 border-b border-stone-brand pb-6">
+        <nav aria-label="breadcrumb" className="text-[11px] font-bold text-neutral-500 uppercase tracking-widest">
+          <ol className="flex items-center gap-2">
+            <li className="inline-flex items-center">
+              <Link href="/" className="hover:text-neutral-950 transition-colors">
+                Ana Sayfa
+              </Link>
+            </li>
+            <li aria-hidden="true" className="select-none text-neutral-300">/</li>
+            <li className="inline-flex items-center" aria-current="page">
+              <span className="text-neutral-950">Favorilerim</span>
+            </li>
+          </ol>
+        </nav>
 
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
           <div>
@@ -88,13 +95,33 @@ export function FavoritesView() {
               <span className="text-xs font-mono font-bold text-neutral-600">
                 {activeProducts.length} ürün
               </span>
-              <button
-                type="button"
-                onClick={handleClearAll}
-                className="text-xs font-medium text-red-600 hover:text-red-800 underline underline-offset-4 transition-colors"
-              >
-                Tümünü Temizle
-              </button>
+              {isConfirmingClear ? (
+                <div className="flex items-center gap-2 bg-red-50 border border-red-200/60 rounded-lg px-2.5 py-1 text-xs text-red-700">
+                  <span>Tümünü sil?</span>
+                  <button
+                    type="button"
+                    onClick={handleConfirmClear}
+                    className="font-bold text-red-800 hover:text-red-950 underline px-1"
+                  >
+                    Evet, Sil
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsConfirmingClear(false)}
+                    className="text-neutral-500 hover:text-neutral-700 px-1"
+                  >
+                    Vazgeç
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setIsConfirmingClear(true)}
+                  className="text-xs font-medium text-neutral-500 hover:text-red-600 transition-colors"
+                >
+                  Tümünü Temizle
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -105,15 +132,15 @@ export function FavoritesView() {
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 py-8">
           {[1, 2, 3, 4].map((n) => (
             <div key={n} className="space-y-3 animate-pulse">
-              <div className="aspect-[3/4] bg-[#F7F5F0] rounded-2xl" />
-              <div className="h-4 bg-[#F7F5F0] rounded-md w-3/4" />
-              <div className="h-4 bg-[#F7F5F0] rounded-md w-1/2" />
+              <div className="aspect-[3/4] bg-sand rounded-2xl" />
+              <div className="h-4 bg-sand rounded-md w-3/4" />
+              <div className="h-4 bg-sand rounded-md w-1/2" />
             </div>
           ))}
         </div>
       ) : activeProducts.length === 0 ? (
         /* Empty State */
-        <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-16 text-center space-y-5 max-w-2xl mx-auto my-12 shadow-xs">
+        <div className="bg-cream border border-stone-brand rounded-3xl p-16 text-center space-y-5 max-w-2xl mx-auto my-12 shadow-xs">
           <span className="text-5xl opacity-40 block select-none">♡</span>
           <h3 className="font-serif text-2xl font-bold text-neutral-950">
             Favori Listeniz Henüz Boş
@@ -147,10 +174,10 @@ export function FavoritesView() {
             return (
               <div
                 key={product.id}
-                className="group relative flex flex-col bg-white border border-[#EAE7E1] rounded-2xl p-3 hover:shadow-lg transition-all duration-300"
+                className="group relative flex flex-col bg-white border border-stone-brand rounded-2xl p-3 hover:shadow-lg transition-all duration-300"
               >
                 {/* Image Stage */}
-                <div className="relative aspect-[3/4] bg-[#F7F5F0] rounded-xl overflow-hidden mb-3">
+                <div className="relative aspect-[3/4] bg-sand rounded-xl overflow-hidden mb-3">
                   <Link href={`/products/${product.id}`} className="w-full h-full block">
                     {primaryImg ? (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -160,9 +187,7 @@ export function FavoritesView() {
                         className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-4xl text-neutral-300">
-                        👔
-                      </div>
+                      <ProductPlaceholder iconClassName="w-10 h-10 opacity-40" />
                     )}
                   </Link>
 

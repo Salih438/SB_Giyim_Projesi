@@ -146,9 +146,9 @@ export function AddressManager({ addresses }: AddressManagerProps) {
       {(isCreating || editingAddress) && (
         <form
           onSubmit={handleSubmit}
-          className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-6 sm:p-8 space-y-6 shadow-xs animate-in fade-in duration-200"
+          className="bg-cream border border-stone-brand rounded-3xl p-6 sm:p-8 space-y-6 shadow-xs animate-in fade-in duration-200"
         >
-          <div className="flex justify-between items-center border-b border-[#EAE7E1] pb-4">
+          <div className="flex justify-between items-center border-b border-stone-brand pb-4">
             <h3 className="font-serif text-lg font-bold text-neutral-900">
               {editingAddress ? 'Adresi Düzenle' : 'Yeni Adres Ekle'}
             </h3>
@@ -178,7 +178,7 @@ export function AddressManager({ addresses }: AddressManagerProps) {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Örn: Evim, Ofis"
-                className="w-full px-3.5 py-2.5 bg-white border border-[#EAE7E1] rounded-xl text-xs text-neutral-900 focus:outline-none focus:border-neutral-900"
+                className="w-full px-3.5 py-2.5 bg-white border border-stone-brand rounded-xl text-xs text-neutral-900 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900"
               />
             </div>
 
@@ -192,7 +192,7 @@ export function AddressManager({ addresses }: AddressManagerProps) {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Teslim alacak kişi"
-                className="w-full px-3.5 py-2.5 bg-white border border-[#EAE7E1] rounded-xl text-xs text-neutral-900 focus:outline-none focus:border-neutral-900"
+                className="w-full px-3.5 py-2.5 bg-white border border-stone-brand rounded-xl text-xs text-neutral-900 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900"
               />
             </div>
 
@@ -206,7 +206,7 @@ export function AddressManager({ addresses }: AddressManagerProps) {
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="05XX XXX XX XX"
-                className="w-full px-3.5 py-2.5 bg-white border border-[#EAE7E1] rounded-xl text-xs text-neutral-900 focus:outline-none focus:border-neutral-900"
+                className="w-full px-3.5 py-2.5 bg-white border border-stone-brand rounded-xl text-xs text-neutral-900 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900"
               />
             </div>
 
@@ -220,7 +220,7 @@ export function AddressManager({ addresses }: AddressManagerProps) {
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
                 placeholder="İstanbul, Ankara..."
-                className="w-full px-3.5 py-2.5 bg-white border border-[#EAE7E1] rounded-xl text-xs text-neutral-900 focus:outline-none focus:border-neutral-900"
+                className="w-full px-3.5 py-2.5 bg-white border border-stone-brand rounded-xl text-xs text-neutral-900 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900"
               />
             </div>
 
@@ -234,7 +234,7 @@ export function AddressManager({ addresses }: AddressManagerProps) {
                 value={district}
                 onChange={(e) => setDistrict(e.target.value)}
                 placeholder="Kadıköy, Beşiktaş..."
-                className="w-full px-3.5 py-2.5 bg-white border border-[#EAE7E1] rounded-xl text-xs text-neutral-900 focus:outline-none focus:border-neutral-900"
+                className="w-full px-3.5 py-2.5 bg-white border border-stone-brand rounded-xl text-xs text-neutral-900 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900"
               />
             </div>
 
@@ -247,7 +247,7 @@ export function AddressManager({ addresses }: AddressManagerProps) {
                 value={postalCode}
                 onChange={(e) => setPostalCode(e.target.value)}
                 placeholder="34710"
-                className="w-full px-3.5 py-2.5 bg-white border border-[#EAE7E1] rounded-xl text-xs text-neutral-900 focus:outline-none focus:border-neutral-900"
+                className="w-full px-3.5 py-2.5 bg-white border border-stone-brand rounded-xl text-xs text-neutral-900 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900"
               />
             </div>
 
@@ -261,7 +261,7 @@ export function AddressManager({ addresses }: AddressManagerProps) {
                 value={fullAddress}
                 onChange={(e) => setFullAddress(e.target.value)}
                 placeholder="Açık adresinizi detaylı olarak yazınız..."
-                className="w-full px-3.5 py-2.5 bg-white border border-[#EAE7E1] rounded-xl text-xs text-neutral-900 focus:outline-none focus:border-neutral-900"
+                className="w-full px-3.5 py-2.5 bg-white border border-stone-brand rounded-xl text-xs text-neutral-900 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900"
               />
             </div>
 
@@ -271,7 +271,7 @@ export function AddressManager({ addresses }: AddressManagerProps) {
                 id="isDefaultCheck"
                 checked={isDefault}
                 onChange={(e) => setIsDefault(e.target.checked)}
-                className="w-4 h-4 rounded text-neutral-900 border-[#EAE7E1] focus:ring-0"
+                className="w-4 h-4 rounded text-neutral-900 border-stone-brand focus:ring-0"
               />
               <label htmlFor="isDefaultCheck" className="text-xs text-neutral-700 font-medium cursor-pointer">
                 Bu adresi varsayılan teslimat adresi olarak ayarla
@@ -279,11 +279,11 @@ export function AddressManager({ addresses }: AddressManagerProps) {
             </div>
           </div>
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-[#EAE7E1]">
+          <div className="flex justify-end gap-3 pt-4 border-t border-stone-brand">
             <button
               type="button"
               onClick={resetForm}
-              className="px-5 py-2.5 bg-white hover:bg-[#F7F5F0] text-neutral-800 text-xs font-bold uppercase tracking-wider rounded-xl transition-colors border border-[#EAE7E1]"
+              className="px-5 py-2.5 bg-white hover:bg-sand text-neutral-800 text-xs font-bold uppercase tracking-wider rounded-xl transition-colors border border-stone-brand"
             >
               İptal
             </button>
@@ -300,7 +300,7 @@ export function AddressManager({ addresses }: AddressManagerProps) {
 
       {/* Address Cards Grid */}
       {addresses.length === 0 ? (
-        <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-12 text-center space-y-3">
+        <div className="bg-cream border border-stone-brand rounded-3xl p-12 text-center space-y-3">
           <span className="text-4xl opacity-40">📍</span>
           <h4 className="font-serif text-lg font-bold text-neutral-900">Henüz Kayıtlı Adresiniz Yok</h4>
           <p className="text-xs text-neutral-500 max-w-sm mx-auto">
@@ -313,7 +313,7 @@ export function AddressManager({ addresses }: AddressManagerProps) {
             <div
               key={addr.id}
               className={`bg-white border rounded-2xl p-6 space-y-4 transition-all relative ${
-                addr.isDefault ? 'border-neutral-900 ring-1 ring-neutral-900 shadow-sm' : 'border-[#EAE7E1] hover:border-neutral-400'
+                addr.isDefault ? 'border-neutral-900 ring-1 ring-neutral-900 shadow-sm' : 'border-stone-brand hover:border-neutral-400'
               }`}
             >
               <div className="flex items-center justify-between">
@@ -355,7 +355,7 @@ export function AddressManager({ addresses }: AddressManagerProps) {
               </div>
 
               {!addr.isDefault && (
-                <div className="pt-3 border-t border-[#F0EBE1]">
+                <div className="pt-3 border-t border-stone-brand">
                   <button
                     onClick={() => handleSetDefault(addr.id)}
                     disabled={isPending}

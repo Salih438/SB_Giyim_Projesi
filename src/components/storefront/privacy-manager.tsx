@@ -72,7 +72,7 @@ export function PrivacyManager() {
       )}
 
       {/* KVKK / GDPR Data Export Card */}
-      <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-6 sm:p-8 space-y-4 shadow-xs">
+      <div className="bg-cream border border-stone-brand rounded-3xl p-6 sm:p-8 space-y-4 shadow-xs">
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1">
             <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-400 block">
@@ -123,7 +123,7 @@ export function PrivacyManager() {
       {/* Deletion Confirmation Modal */}
       {showDeleteModal && (
         <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-          <div className="bg-white border border-[#EAE7E1] rounded-3xl max-w-md w-full p-6 sm:p-8 space-y-5 shadow-2xl text-neutral-900">
+          <div className="bg-white border border-stone-brand rounded-3xl max-w-md w-full p-6 sm:p-8 space-y-5 shadow-2xl text-neutral-900">
             <div className="space-y-1">
               <h3 className="font-serif text-lg font-bold text-red-600">
                 Hesabınızı Silmek İstediğinizden Emin Misiniz?
@@ -138,7 +138,7 @@ export function PrivacyManager() {
               value={deleteConfirmText}
               onChange={(e) => setDeleteConfirmText(e.target.value)}
               placeholder="HESABIMI SİL"
-              className="w-full px-4 py-2.5 bg-[#FBF9F6] border border-[#EAE7E1] rounded-xl text-xs font-mono text-neutral-900 uppercase focus:outline-none focus:border-red-600"
+              className="w-full px-4 py-2.5 bg-cream border border-stone-brand rounded-xl text-xs font-mono text-neutral-900 uppercase focus:outline-none outline-none focus:border-transparent focus:ring-1 focus:ring-red-600"
             />
 
             <div className="flex justify-end gap-3 pt-2">
@@ -148,7 +148,7 @@ export function PrivacyManager() {
                   setShowDeleteModal(false);
                   setDeleteConfirmText('');
                 }}
-                className="px-4 py-2 bg-[#FBF9F6] hover:bg-[#F0EBE1] text-neutral-800 text-xs font-bold uppercase rounded-xl transition-colors"
+                className="px-4 py-2 bg-cream hover:bg-[#F0EBE1] text-neutral-800 text-xs font-bold uppercase rounded-xl transition-colors"
               >
                 Vazgeç
               </button>

@@ -1,5 +1,5 @@
 import type { IOrderRepository } from '@/lib/repositories/interfaces/order.repository.interface';
-import type { OrderEntity, OrderItemEntity, OrderStatus } from '@/lib/repositories/interfaces/types';
+import type { OrderEntity, OrderItemEntity, OrderStatus, ShippingAddressSnapshot } from '@/lib/repositories/interfaces/types';
 
 export class FakeOrderRepository implements IOrderRepository {
   public orders: OrderEntity[] = [];
@@ -10,6 +10,7 @@ export class FakeOrderRepository implements IOrderRepository {
     totalAmount: number;
     discountAmount?: number;
     couponId?: string | null;
+    shippingAddressSnapshot?: ShippingAddressSnapshot | null;
     status?: OrderStatus;
     shippingCarrier?: string | null;
     trackingNumber?: string | null;
@@ -37,6 +38,7 @@ export class FakeOrderRepository implements IOrderRepository {
       totalAmount: data.totalAmount,
       discountAmount: data.discountAmount ?? 0,
       couponId: data.couponId ?? null,
+      shippingAddressSnapshot: data.shippingAddressSnapshot ?? null,
       shippingCarrier: data.shippingCarrier ?? null,
       trackingNumber: data.trackingNumber ?? null,
       createdAt: new Date(),
@@ -96,5 +98,42 @@ export class FakeOrderRepository implements IOrderRepository {
       ...this.orders[idx]!,
       items: this.orderItems.filter((i) => i.orderId === id),
     };
+  }
+
+  async transitionStatus(
+    id: string,
+    fromStatus: OrderStatus | OrderStatus[],
+    toStatus: OrderStatus,
+    trackingInfo?: { shippingCarrier?: string | null; trackingNumber?: string | null },
+  ): Promise<OrderEntity | null> {
+    const idx = this.orders.findIndex((o) => o.id === id);
+    if (idx === -1) return null;
+
+    const fromStatuses = Array.isArray(fromStatus) ? fromStatus : [fromStatus];
+    if (!fromStatuses.includes(this.orders[idx]!.status)) {
+      return null;
+    }
+
+    this.orders[idx]!.status = toStatus;
+    if (trackingInfo?.shippingCarrier !== undefined) {
+      this.orders[idx]!.shippingCarrier = trackingInfo.shippingCarrier;
+    }
+    if (trackingInfo?.trackingNumber !== undefined) {
+      this.orders[idx]!.trackingNumber = trackingInfo.trackingNumber;
+    }
+    this.orders[idx]!.updatedAt = new Date();
+    return {
+      ...this.orders[idx]!,
+      items: this.orderItems.filter((i) => i.orderId === id),
+    };
+  }
+
+  async getPendingExpired(olderThan: Date): Promise<OrderEntity[]> {
+    return this.orders
+      .filter((o) => o.status === 'PENDING' && o.createdAt <= olderThan)
+      .map((o) => ({
+        ...o,
+        items: this.orderItems.filter((i) => i.orderId === o.id),
+      }));
   }
 }

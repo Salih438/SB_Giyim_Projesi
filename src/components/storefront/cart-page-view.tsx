@@ -3,6 +3,7 @@
 import { useCart } from './cart-provider';
 import Link from 'next/link';
 import { useState } from 'react';
+import { ProductPlaceholder } from './product-placeholder';
 
 const FREE_SHIPPING_THRESHOLD_KURUS = 50000; // 500 TL
 
@@ -52,7 +53,7 @@ export function CartPageView() {
   if (items.length === 0) {
     return (
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-24 text-center space-y-6">
-        <div className="w-20 h-20 mx-auto rounded-full bg-[#F7F5F0] border border-[#EAE7E1] flex items-center justify-center text-3xl shadow-xs">
+        <div className="w-20 h-20 mx-auto rounded-full bg-sand border border-stone-brand flex items-center justify-center text-3xl shadow-xs">
           🛍️
         </div>
         <div className="space-y-2">
@@ -74,7 +75,7 @@ export function CartPageView() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8 text-neutral-900">
       {/* Header */}
-      <div className="border-b border-[#EAE7E1] pb-6 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
+      <div className="border-b border-stone-brand pb-6 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
         <div>
           <h1 className="font-serif text-3xl font-bold text-neutral-950">Alışveriş Sepeti</h1>
           <p className="text-xs text-neutral-500 mt-1">
@@ -83,7 +84,7 @@ export function CartPageView() {
         </div>
 
         {remainingForFreeShipping > 0 ? (
-          <div className="text-xs text-neutral-600 bg-[#FBF9F6] border border-[#EAE7E1] px-4 py-2 rounded-xl">
+          <div className="text-xs text-neutral-600 bg-cream border border-stone-brand px-4 py-2 rounded-xl">
             Ücretsiz kargo için{' '}
             <strong className="text-neutral-950">
               {(remainingForFreeShipping / 100).toLocaleString('tr-TR', {
@@ -111,7 +112,7 @@ export function CartPageView() {
       {/* Cart Grid: Items + Summary */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-10 items-start">
         {/* Items List */}
-        <div className="lg:col-span-2 space-y-4 divide-y divide-[#EAE7E1]">
+        <div className="lg:col-span-2 space-y-4 divide-y divide-stone-brand">
           {items.map((item) => {
             const variant = item.variant;
             const product = variant?.product;
@@ -134,9 +135,9 @@ export function CartPageView() {
 
 
             return (
-              <div key={item.id} className="pt-6 first:pt-0 flex gap-6">
+              <div key={item.id} className="[&:not(:first-child)]:pt-6 flex gap-6">
                 {/* Product Image */}
-                <div className="w-24 h-32 bg-[#F7F5F0] border border-[#EAE7E1] rounded-2xl overflow-hidden shrink-0 flex items-center justify-center">
+                <div className="w-24 h-32 bg-sand border border-stone-brand rounded-2xl overflow-hidden shrink-0 flex items-center justify-center">
                   {itemImg ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -145,7 +146,7 @@ export function CartPageView() {
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <span className="text-3xl text-neutral-300">👔</span>
+                    <ProductPlaceholder iconClassName="w-8 h-8 opacity-40" />
                   )}
                 </div>
 
@@ -183,7 +184,7 @@ export function CartPageView() {
 
                   <div className="flex items-center justify-between mt-4">
                     {/* Quantity Selector */}
-                    <div className="flex items-center border border-[#EAE7E1] rounded-xl bg-[#FBF9F6]">
+                    <div className="flex items-center border border-stone-brand rounded-xl bg-cream">
                       <button
                         type="button"
                         onClick={() => handleQtyChange(item.id, item.quantity - 1)}
@@ -219,8 +220,8 @@ export function CartPageView() {
         </div>
 
         {/* Order Summary Sidebar */}
-        <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-8 space-y-6 shadow-xs">
-          <h2 className="text-sm font-bold uppercase tracking-widest text-neutral-950 border-b border-[#EAE7E1] pb-4">
+        <div className="bg-cream border border-stone-brand rounded-3xl p-8 space-y-6 shadow-xs">
+          <h2 className="text-sm font-bold uppercase tracking-widest text-neutral-950 border-b border-stone-brand pb-4">
             Sipariş Özeti
           </h2>
 
@@ -239,7 +240,7 @@ export function CartPageView() {
                 )}
               </span>
             </div>
-            <div className="flex justify-between text-base font-bold text-neutral-950 pt-4 border-t border-[#EAE7E1]">
+            <div className="flex justify-between text-base font-bold text-neutral-950 pt-4 border-t border-stone-brand">
               <span>Toplam</span>
               <span className="font-mono">{totalTL}</span>
             </div>
@@ -255,7 +256,7 @@ export function CartPageView() {
 
             <Link
               href="/products"
-              className="block w-full py-3 bg-white hover:bg-[#F7F5F0] border border-[#EAE7E1] text-neutral-800 font-semibold text-xs uppercase tracking-wider text-center rounded-xl transition-colors"
+              className="block w-full py-3 bg-white hover:bg-sand border border-stone-brand text-neutral-800 font-semibold text-xs uppercase tracking-wider text-center rounded-xl transition-colors"
             >
               Alışverişe Devam Et
             </Link>

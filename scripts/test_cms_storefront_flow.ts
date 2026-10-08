@@ -1,4 +1,4 @@
-import { prisma } from '../src/lib/db';
+import { prismaAdmin } from '../src/lib/db';
 import {
   PrismaSiteSettingRepository,
   PrismaCustomPageRepository,
@@ -17,10 +17,10 @@ const ARTIFACTS_DIR = path.resolve('C:\\Users\\Salih\\.gemini\\antigravity-ide\\
 async function main() {
   console.log('🚀 [PHASE 6 FORENSICS] Starting Dynamic CMS, Media Gallery & UI/UX Verification...');
 
-  const settingRepo = new PrismaSiteSettingRepository(prisma);
-  const pageRepo = new PrismaCustomPageRepository(prisma);
-  const imageRepo = new PrismaProductImageRepository(prisma);
-  const productRepo = new PrismaProductRepository(prisma);
+  const settingRepo = new PrismaSiteSettingRepository(prismaAdmin);
+  const pageRepo = new PrismaCustomPageRepository(prismaAdmin);
+  const imageRepo = new PrismaProductImageRepository(prismaAdmin);
+  const productRepo = new PrismaProductRepository(prismaAdmin);
 
   const settingService = new SiteSettingService(settingRepo);
   const pageService = new CustomPageService(pageRepo);
@@ -118,5 +118,5 @@ main()
     process.exit(1);
   })
   .finally(async () => {
-    await prisma.$disconnect();
+    await prismaAdmin.$disconnect();
   });

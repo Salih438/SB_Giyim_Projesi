@@ -9,6 +9,8 @@ import { FakeProfileRepository } from './fake.profile.repository';
 import { FakeCouponRepository } from './fake.coupon.repository';
 
 export class FakeTransactionManager implements ITransactionManager {
+  private queue: Promise<unknown> = Promise.resolve();
+
   constructor(
     public readonly orders: FakeOrderRepository,
     public readonly inventory: FakeInventoryRepository,
@@ -21,36 +23,48 @@ export class FakeTransactionManager implements ITransactionManager {
   ) {}
 
   async run<T>(work: (ctx: ITransactionContext) => Promise<T>): Promise<T> {
-    // Snapshot state for rollback simulation
-    const ordersSnapshot = [...this.orders.orders];
-    const orderItemsSnapshot = [...this.orders.orderItems];
-    const inventorySnapshot = new Map(this.inventory.inventory);
-    const cartsSnapshot = [...this.carts.carts];
-    const cartItemsSnapshot = [...this.carts.cartItems];
-    const couponsSnapshot = this.coupons.coupons.map((c) => ({ ...c }));
+    const execute = async (): Promise<T> => {
+      // Snapshot state for rollback simulation
+      const ordersSnapshot = [...this.orders.orders];
+      const orderItemsSnapshot = [...this.orders.orderItems];
+      const inventorySnapshot = new Map(this.inventory.inventory);
+      const cartsSnapshot = [...this.carts.carts];
+      const cartItemsSnapshot = [...this.carts.cartItems];
+      const couponsSnapshot = this.coupons.coupons.map((c) => ({ ...c }));
+      const usagesSnapshot = [...this.coupons.usages];
 
-    const ctx: ITransactionContext = {
-      orders: this.orders,
-      inventory: this.inventory,
-      carts: this.carts,
-      products: this.products,
-      variants: this.variants,
-      categories: this.categories,
-      profiles: this.profiles,
-      coupons: this.coupons,
+      const ctx: ITransactionContext = {
+        orders: this.orders,
+        inventory: this.inventory,
+        carts: this.carts,
+        products: this.products,
+        variants: this.variants,
+        categories: this.categories,
+        profiles: this.profiles,
+        coupons: this.coupons,
+      };
+
+      try {
+        return await work(ctx);
+      } catch (error) {
+        // Rollback state on error
+        this.orders.orders = ordersSnapshot;
+        this.orders.orderItems = orderItemsSnapshot;
+        this.inventory.inventory = inventorySnapshot;
+        this.carts.carts = cartsSnapshot;
+        this.carts.cartItems = cartItemsSnapshot;
+        this.coupons.coupons = couponsSnapshot;
+        this.coupons.usages = usagesSnapshot;
+        throw error;
+      }
     };
 
-    try {
-      return await work(ctx);
-    } catch (error) {
-      // Rollback state on error
-      this.orders.orders = ordersSnapshot;
-      this.orders.orderItems = orderItemsSnapshot;
-      this.inventory.inventory = inventorySnapshot;
-      this.carts.carts = cartsSnapshot;
-      this.carts.cartItems = cartItemsSnapshot;
-      this.coupons.coupons = couponsSnapshot;
-      throw error;
-    }
+    // Serialize transactions through a queue (mimics database row locks)
+    const currentRun = this.queue.then(execute, execute);
+    this.queue = currentRun.then(
+      () => {},
+      () => {},
+    );
+    return currentRun;
   }
 }

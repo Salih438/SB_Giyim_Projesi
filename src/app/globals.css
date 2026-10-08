@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+@theme {
+  --font-serif: var(--font-playfair), Georgia, Cambria, "Times New Roman", Times, serif;
+  --color-cream: #fbf9f6;
+  --color-sand: #f7f5f0;
+  --color-stone-brand: #eae7e1;
+  --color-muted-brand: #737373;
+}
+
 :root {
   --background: #ffffff;
   --foreground: #111111;

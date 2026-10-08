@@ -1,4 +1,4 @@
-import { prisma } from '../src/lib/db';
+import { prismaAdmin } from '../src/lib/db';
 import { PrismaOrderRepository } from '../src/lib/repositories/prisma/order.prisma.repository';
 import { PrismaCartRepository } from '../src/lib/repositories/prisma/cart.prisma.repository';
 import { PrismaVariantRepository } from '../src/lib/repositories/prisma/variant.prisma.repository';
@@ -12,11 +12,11 @@ import { StripePaymentProvider } from '../src/lib/payments/stripe/stripe.payment
 async function main() {
   console.log('🚀 [PHASE 5 FORENSICS] Starting End-to-End Checkout & Payment Verification...');
 
-  const orderRepo = new PrismaOrderRepository(prisma);
-  const cartRepo = new PrismaCartRepository(prisma);
-  const variantRepo = new PrismaVariantRepository(prisma);
-  const inventoryRepo = new PrismaInventoryRepository(prisma);
-  const txManager = new PrismaTransactionManager(prisma);
+  const orderRepo = new PrismaOrderRepository(prismaAdmin);
+  const cartRepo = new PrismaCartRepository(prismaAdmin);
+  const variantRepo = new PrismaVariantRepository(prismaAdmin);
+  const inventoryRepo = new PrismaInventoryRepository(prismaAdmin);
+  const txManager = new PrismaTransactionManager(prismaAdmin);
 
   const orderService = new OrderService(orderRepo, cartRepo, txManager);
   const cartService = new CartService(cartRepo, variantRepo);
@@ -24,10 +24,10 @@ async function main() {
 
   // 1. Get an existing customer profile & sample variant
   console.log('\n--- 1. Setting up Test Checkout Cart ---');
-  const profile = await prisma.profile.findFirst();
+  const profile = await prismaAdmin.profile.findFirst();
   if (!profile) throw new Error('No profile in database');
 
-  const variant = await prisma.variant.findFirst({
+  const variant = await prismaAdmin.variant.findFirst({
     include: { product: true, inventory: true },
   });
   if (!variant || !variant.inventory) throw new Error('No variant with inventory in database');
@@ -122,5 +122,5 @@ main()
     process.exit(1);
   })
   .finally(async () => {
-    await prisma.$disconnect();
+    await prismaAdmin.$disconnect();
   });

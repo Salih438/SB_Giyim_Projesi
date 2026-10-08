@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/db';
+import { prismaAdmin } from '@/lib/db';
 import { PrismaCustomPageRepository } from '@/lib/repositories/prisma/cms.prisma.repository';
 import { CustomPageService } from '@/lib/services/custom_page.service';
 import { notFound } from 'next/navigation';
@@ -13,7 +13,7 @@ interface StorefrontCustomPageProps {
 export default async function StorefrontCustomPage({ params }: StorefrontCustomPageProps) {
   const { slug } = await params;
 
-  const repo = new PrismaCustomPageRepository(prisma);
+  const repo = new PrismaCustomPageRepository(prismaAdmin);
   const service = new CustomPageService(repo);
 
   const page = await service.getBySlug(slug);
@@ -33,7 +33,7 @@ export default async function StorefrontCustomPage({ params }: StorefrontCustomP
       </nav>
 
       {/* Page Header */}
-      <div className="border-b border-[#EAE7E1] pb-6 space-y-2">
+      <div className="border-b border-stone-brand pb-6 space-y-2">
         <h1 className="font-serif text-3xl sm:text-4xl font-bold text-neutral-950 tracking-tight">
           {page.title}
         </h1>
@@ -43,7 +43,7 @@ export default async function StorefrontCustomPage({ params }: StorefrontCustomP
       </div>
 
       {/* Content Body */}
-      <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-8 sm:p-12 text-neutral-700 text-sm sm:text-base leading-relaxed whitespace-pre-wrap shadow-xs">
+      <div className="bg-cream border border-stone-brand rounded-3xl p-8 sm:p-12 text-neutral-700 text-sm sm:text-base leading-relaxed whitespace-pre-wrap shadow-xs">
         {page.content}
       </div>
     </div>

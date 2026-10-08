@@ -184,6 +184,12 @@ export class CouponLimitReachedError extends AppError {
   }
 }
 
+export class CouponAlreadyUsedError extends AppError {
+  constructor(code: string) {
+    super(`Bu indirim kuponunu ('${code}') daha önce kullandınız.`, 400, 'COUPON_ALREADY_USED');
+  }
+}
+
 export class CouponMinAmountNotMetError extends AppError {
   public readonly minAmount: number;
   public readonly currentAmount: number;

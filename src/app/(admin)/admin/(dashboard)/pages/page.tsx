@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/db';
+import { prismaAdmin } from '@/lib/db';
 import { PrismaCustomPageRepository } from '@/lib/repositories/prisma/cms.prisma.repository';
 import { CustomPageService } from '@/lib/services/custom_page.service';
 import Link from 'next/link';
@@ -7,7 +7,7 @@ import { PagesListTable } from './pages-list-table';
 export const dynamic = 'force-dynamic';
 
 export default async function AdminPagesPage() {
-  const repo = new PrismaCustomPageRepository(prisma);
+  const repo = new PrismaCustomPageRepository(prismaAdmin);
   const service = new CustomPageService(repo);
   const pages = await service.listAll(true);
 

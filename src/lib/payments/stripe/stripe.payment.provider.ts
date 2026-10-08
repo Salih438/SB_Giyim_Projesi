@@ -94,13 +94,30 @@ export class StripePaymentProvider implements IPaymentProvider {
       // Parse payload directly in offline mock mode (non-production only)
       const rawString = typeof payload === 'string' ? payload : payload.toString('utf-8');
       const parsed = JSON.parse(rawString);
+      const obj = parsed.data?.object;
+
+      let mockAmount: number | undefined;
+      let mockCurrency: string | undefined;
+
+      if (parsed.type?.startsWith('checkout.session')) {
+        mockAmount = obj?.amount_total;
+        mockCurrency = obj?.currency?.toLowerCase();
+      } else if (parsed.type?.startsWith('payment_intent')) {
+        mockAmount = obj?.amount_received ?? obj?.amount;
+        mockCurrency = obj?.currency?.toLowerCase();
+      } else {
+        mockAmount = obj?.amount_total ?? obj?.amount;
+        mockCurrency = obj?.currency?.toLowerCase();
+      }
+
       return {
         id: parsed.id || `evt_mock_${Date.now()}`,
         type: parsed.type || 'checkout.session.completed',
-        orderId: parsed.data?.object?.metadata?.orderId || parsed.data?.object?.client_reference_id,
-        paymentIntentId: parsed.data?.object?.payment_intent,
-        amount: parsed.data?.object?.amount_total,
-        data: parsed.data?.object,
+        orderId: obj?.metadata?.orderId || obj?.client_reference_id,
+        paymentIntentId: typeof obj?.payment_intent === 'string' ? obj?.payment_intent : obj?.id,
+        amount: mockAmount ?? undefined,
+        currency: mockCurrency ?? undefined,
+        data: obj,
       };
     }
 
@@ -110,11 +127,33 @@ export class StripePaymentProvider implements IPaymentProvider {
 
     const event = this.stripe.webhooks.constructEvent(payload, signature, this.webhookSecret);
     const eventObject = (event.data.object as unknown) as {
+      id?: string;
       metadata?: { orderId?: string };
       client_reference_id?: string;
       payment_intent?: string;
       amount_total?: number;
+      amount?: number;
+      amount_received?: number;
+      currency?: string;
     };
+
+    let amount: number | undefined;
+    let currency: string | undefined;
+
+    if (event.type.startsWith('checkout.session')) {
+      amount = typeof eventObject.amount_total === 'number' ? eventObject.amount_total : undefined;
+      currency = typeof eventObject.currency === 'string' ? eventObject.currency.toLowerCase() : undefined;
+    } else if (event.type.startsWith('payment_intent')) {
+      amount = typeof eventObject.amount_received === 'number'
+        ? eventObject.amount_received
+        : typeof eventObject.amount === 'number'
+        ? eventObject.amount
+        : undefined;
+      currency = typeof eventObject.currency === 'string' ? eventObject.currency.toLowerCase() : undefined;
+    } else {
+      amount = eventObject.amount_total ?? eventObject.amount;
+      currency = typeof eventObject.currency === 'string' ? eventObject.currency.toLowerCase() : undefined;
+    }
 
     const orderId = eventObject.metadata?.orderId || eventObject.client_reference_id;
 
@@ -122,8 +161,13 @@ export class StripePaymentProvider implements IPaymentProvider {
       id: event.id,
       type: event.type,
       orderId: orderId ?? undefined,
-      paymentIntentId: typeof eventObject.payment_intent === 'string' ? eventObject.payment_intent : undefined,
-      amount: eventObject.amount_total ?? undefined,
+      paymentIntentId: typeof eventObject.payment_intent === 'string'
+        ? eventObject.payment_intent
+        : typeof eventObject.id === 'string' && eventObject.id.startsWith('pi_')
+        ? eventObject.id
+        : undefined,
+      amount,
+      currency,
       data: event.data.object,
     };
   }

@@ -3,6 +3,8 @@ import type {
   SendOrderConfirmationParams,
   SendShippingUpdateParams,
   SendPasswordResetParams,
+  SendOrderCancellationParams,
+  SendOrderRefundParams,
   EmailSendResult,
 } from '../interfaces/email.provider.interface';
 
@@ -13,7 +15,7 @@ export class ResendEmailProvider implements IEmailProvider {
 
   constructor(apiKey?: string, fromEmail?: string) {
     this.apiKey = apiKey || process.env['RESEND_API_KEY'] || '';
-    this.fromEmail = fromEmail || process.env['EMAIL_FROM'] || 'SB Giyim <siparis@sbgiyim.com>';
+    this.fromEmail = fromEmail || process.env['RESEND_FROM_EMAIL'] || process.env['EMAIL_FROM'] || 'SB Giyim <siparis@sbgiyim.com>';
   }
 
   private getCarrierTrackingUrl(carrier: string, trackingNumber: string): string {
@@ -207,6 +209,107 @@ export class ResendEmailProvider implements IEmailProvider {
     `;
 
     return this.sendMail(params.to, `Şifre Sıfırlama Talebi — SB Giyim`, html);
+  }
+
+  async sendOrderCancellation(params: SendOrderCancellationParams): Promise<EmailSendResult> {
+    const formattedTotal = (params.order.totalAmount / 100).toLocaleString('tr-TR', {
+      style: 'currency',
+      currency: 'TRY',
+    });
+
+    const html = `
+      <!DOCTYPE html>
+      <html>
+      <head><meta charset="utf-8"/></head>
+      <body style="margin: 0; padding: 0; background-color: #F8F6F0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+        <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #F8F6F0; padding: 40px 20px;">
+          <tr>
+            <td align="center">
+              <table width="600" cellpadding="0" cellspacing="0" style="background-color: #FFFFFF; border: 1px solid #EAE7E1; border-radius: 16px; overflow: hidden; padding: 40px; text-align: left;">
+                <tr>
+                  <td align="center" style="padding-bottom: 30px; border-bottom: 1px solid #EAE7E1;">
+                    <h1 style="font-family: Georgia, serif; font-size: 26px; letter-spacing: 4px; margin: 0; color: #111111; text-transform: uppercase;">SB GİYİM</h1>
+                    <p style="font-size: 11px; letter-spacing: 2px; color: #888888; margin: 5px 0 0 0; text-transform: uppercase;">Haute Couture & Ready-to-Wear</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding: 30px 0;">
+                    <h2 style="font-size: 18px; color: #111111; margin: 0 0 10px 0;">Siparişiniz İptal Edildi</h2>
+                    <p style="font-size: 14px; color: #666666; line-height: 1.6; margin: 0 0 20px 0;">
+                      Sayın ${params.customerName ?? 'Değerli Müşterimiz'},<br/>
+                      <strong>#${params.order.id.slice(0, 8)}</strong> numaralı siparişiniz iptal edilmiştir.
+                      ${params.reason ? `<br/>İptal Nedeni: ${params.reason}` : ''}
+                    </p>
+                    <div style="background-color: #F9F9F8; border-radius: 8px; padding: 15px; margin-bottom: 25px;">
+                      <p style="margin: 0; font-size: 13px; color: #666666;">Sipariş Tutarı: <strong style="color: #111111;">${formattedTotal}</strong></p>
+                      <p style="margin: 5px 0 0 0; font-size: 12px; color: #888888;">Eğer herhangi bir ödeme tahsil edildiyse, tutar bankanıza bağlı olarak 3-7 iş günü içinde hesabınıza iade edilecektir.</p>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding-top: 20px; border-top: 1px solid #EAE7E1; text-align: center; font-size: 11px; color: #999999;">
+                    © ${new Date().getFullYear()} SB Giyim. Tüm hakları saklıdır.
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      </body>
+      </html>
+    `;
+
+    return this.sendMail(params.to, `Sipariş İptal Bildirimi #${params.order.id.slice(0, 8)} — SB Giyim`, html);
+  }
+
+  async sendOrderRefund(params: SendOrderRefundParams): Promise<EmailSendResult> {
+    const formattedRefund = (params.refundAmount / 100).toLocaleString('tr-TR', {
+      style: 'currency',
+      currency: 'TRY',
+    });
+
+    const html = `
+      <!DOCTYPE html>
+      <html>
+      <head><meta charset="utf-8"/></head>
+      <body style="margin: 0; padding: 0; background-color: #F8F6F0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+        <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #F8F6F0; padding: 40px 20px;">
+          <tr>
+            <td align="center">
+              <table width="600" cellpadding="0" cellspacing="0" style="background-color: #FFFFFF; border: 1px solid #EAE7E1; border-radius: 16px; overflow: hidden; padding: 40px; text-align: left;">
+                <tr>
+                  <td align="center" style="padding-bottom: 30px; border-bottom: 1px solid #EAE7E1;">
+                    <h1 style="font-family: Georgia, serif; font-size: 26px; letter-spacing: 4px; margin: 0; color: #111111; text-transform: uppercase;">SB GİYİM</h1>
+                    <p style="font-size: 11px; letter-spacing: 2px; color: #888888; margin: 5px 0 0 0; text-transform: uppercase;">Haute Couture & Ready-to-Wear</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding: 30px 0;">
+                    <h2 style="font-size: 18px; color: #111111; margin: 0 0 10px 0;">İade İşleminiz Gerçekleştirildi</h2>
+                    <p style="font-size: 14px; color: #666666; line-height: 1.6; margin: 0 0 20px 0;">
+                      Sayın ${params.customerName ?? 'Değerli Müşterimiz'},<br/>
+                      <strong>#${params.order.id.slice(0, 8)}</strong> numaralı siparişinize ait iade işlemi tamamlanmıştır.
+                    </p>
+                    <div style="background-color: #F9F9F8; border-radius: 8px; padding: 15px; margin-bottom: 25px;">
+                      <p style="margin: 0; font-size: 14px; color: #111111;">İade Tutarı: <strong>${formattedRefund}</strong></p>
+                      <p style="margin: 5px 0 0 0; font-size: 12px; color: #888888;">İade edilen tutar, ödeme yaptığınız kart veya hesaba bankanızın işlem sürelerine bağlı olarak 3-7 iş günü içinde yansıyacaktır.</p>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding-top: 20px; border-top: 1px solid #EAE7E1; text-align: center; font-size: 11px; color: #999999;">
+                    © ${new Date().getFullYear()} SB Giyim. Tüm hakları saklıdır.
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      </body>
+      </html>
+    `;
+
+    return this.sendMail(params.to, `Ödeme İade Bildirimi #${params.order.id.slice(0, 8)} — SB Giyim`, html);
   }
 
   private async sendMail(to: string, subject: string, html: string): Promise<EmailSendResult> {

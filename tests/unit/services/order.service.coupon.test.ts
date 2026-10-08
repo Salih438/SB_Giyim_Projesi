@@ -8,6 +8,7 @@ import { FakeVariantRepository } from '../fakes/fake.variant.repository';
 import { FakeCouponRepository } from '../fakes/fake.coupon.repository';
 import { FakeTransactionManager } from '../fakes/fake.transaction.manager';
 import {
+  CouponAlreadyUsedError,
   CouponExpiredError,
   CouponInactiveError,
   CouponLimitReachedError,
@@ -298,5 +299,207 @@ describe('OrderService — Coupon & Discount Verification Suite', () => {
     // Total = 3990 kuruş
     expect(order.discountAmount).toBe(60000);
     expect(order.totalAmount).toBe(3990);
+  });
+
+  it('prevents duplicate coupon redemption by the same user (CouponAlreadyUsedError)', async () => {
+    const variant = varRepo.variants[0]!;
+    await couponRepo.create({
+      code: 'MULTI10',
+      discountType: 'PERCENTAGE',
+      discountValue: 10,
+      minOrderAmount: 0,
+      expiresAt: null,
+      usageLimit: 10, // Global limit is 10
+      isActive: true,
+    });
+
+    // First use by testUserId succeeds
+    const cart1 = await cartRepo.getOrCreateForUser(testUserId);
+    await cartRepo.addItem(cart1.id, variant.id, 1);
+
+    const order1 = await orderService.createFromCart({
+      cartId: cart1.id,
+      userId: testUserId,
+      couponCode: 'MULTI10',
+    });
+    expect(order1.status).toBe('PENDING');
+
+    // Second use by SAME user must throw CouponAlreadyUsedError
+    const cart2 = await cartRepo.getOrCreateForUser(testUserId);
+    await cartRepo.addItem(cart2.id, variant.id, 1);
+
+    await expect(
+      orderService.createFromCart({
+        cartId: cart2.id,
+        userId: testUserId,
+        couponCode: 'MULTI10',
+      }),
+    ).rejects.toThrow(CouponAlreadyUsedError);
+  });
+
+  it('allows different users to redeem the same coupon up to usageLimit', async () => {
+    const variant = varRepo.variants[0]!;
+    const coupon = await couponRepo.create({
+      code: 'WELCOME10',
+      discountType: 'PERCENTAGE',
+      discountValue: 10,
+      minOrderAmount: 0,
+      expiresAt: null,
+      usageLimit: 5,
+      isActive: true,
+    });
+
+    // User 1 checkout
+    const cart1 = await cartRepo.getOrCreateForUser(testUserId);
+    await cartRepo.addItem(cart1.id, variant.id, 1);
+    await orderService.createFromCart({
+      cartId: cart1.id,
+      userId: testUserId,
+      couponCode: 'WELCOME10',
+    });
+
+    // User 2 checkout
+    const user2Id = 'b0000000-0000-0000-0000-000000000002';
+    const cart2 = await cartRepo.getOrCreateForUser(user2Id);
+    await cartRepo.addItem(cart2.id, variant.id, 1);
+    await orderService.createFromCart({
+      cartId: cart2.id,
+      userId: user2Id,
+      couponCode: 'WELCOME10',
+    });
+
+    const updatedCoupon = await couponRepo.getById(coupon.id);
+    expect(updatedCoupon?.usedCount).toBe(2);
+  });
+
+  it('rolls back coupon usage and decrements usedCount on handlePaymentFailure (unpaid order cancellation)', async () => {
+    const variant = varRepo.variants[0]!;
+    const coupon = await couponRepo.create({
+      code: 'ROLLBACK10',
+      discountType: 'PERCENTAGE',
+      discountValue: 10,
+      minOrderAmount: 0,
+      expiresAt: null,
+      usageLimit: 1,
+      isActive: true,
+    });
+
+    const cart = await cartRepo.getOrCreateForUser(testUserId);
+    await cartRepo.addItem(cart.id, variant.id, 1);
+
+    const order = await orderService.createFromCart({
+      cartId: cart.id,
+      userId: testUserId,
+      couponCode: 'ROLLBACK10',
+    });
+
+    expect(await couponRepo.hasUserUsed(coupon.id, testUserId)).toBe(true);
+    expect((await couponRepo.getById(coupon.id))?.usedCount).toBe(1);
+
+    // Cancel the pending order
+    const cancelled = await orderService.handlePaymentFailure(order.id);
+    expect(cancelled.status).toBe('CANCELLED');
+
+    // Verify coupon rollback: usedCount decremented and usage record removed
+    expect((await couponRepo.getById(coupon.id))?.usedCount).toBe(0);
+    expect(await couponRepo.hasUserUsed(coupon.id, testUserId)).toBe(false);
+
+    // The user can now re-use the coupon on a new order!
+    const newCart = await cartRepo.getOrCreateForUser(testUserId);
+    await cartRepo.addItem(newCart.id, variant.id, 1);
+
+    const newOrder = await orderService.createFromCart({
+      cartId: newCart.id,
+      userId: testUserId,
+      couponCode: 'ROLLBACK10',
+    });
+    expect(newOrder.status).toBe('PENDING');
+    expect((await couponRepo.getById(coupon.id))?.usedCount).toBe(1);
+  });
+
+  it('does NOT roll back coupon usage on admin refund of a paid order (retained promo rule)', async () => {
+    const variant = varRepo.variants[0]!;
+    const coupon = await couponRepo.create({
+      code: 'PAIDREFUND',
+      discountType: 'PERCENTAGE',
+      discountValue: 15,
+      minOrderAmount: 0,
+      expiresAt: null,
+      usageLimit: 1,
+      isActive: true,
+    });
+
+    const cart = await cartRepo.getOrCreateForUser(testUserId);
+    await cartRepo.addItem(cart.id, variant.id, 1);
+
+    const order = await orderService.createFromCart({
+      cartId: cart.id,
+      userId: testUserId,
+      couponCode: 'PAIDREFUND',
+    });
+
+    // Transition to paid/processing
+    await orderService.handlePaymentSuccess(order.id);
+
+    // Admin refunds order
+    const refunded = await orderService.refundAndCancelOrder(
+      order.id,
+      { role: 'ADMIN' },
+    );
+    expect(refunded.status).toBe('REFUNDED');
+
+    // Rule: coupon usage is NOT rolled back on paid refunds
+    expect((await couponRepo.getById(coupon.id))?.usedCount).toBe(1);
+    expect(await couponRepo.hasUserUsed(coupon.id, testUserId)).toBe(true);
+  });
+
+  it('persists shippingAddressSnapshot on created order', async () => {
+    const variant = varRepo.variants[0]!;
+    const cart = await cartRepo.getOrCreateForUser(testUserId);
+    await cartRepo.addItem(cart.id, variant.id, 1);
+
+    const shippingAddress = {
+      fullName: 'Ahmet Yılmaz',
+      addressLine: 'Bağdat Cad. No: 42 D: 5',
+      city: 'İstanbul',
+      district: 'Kadıköy',
+      postalCode: '34710',
+      phone: '05551234567',
+    };
+
+    const order = await orderService.createFromCart({
+      cartId: cart.id,
+      userId: testUserId,
+      shippingAddress,
+    });
+
+    expect(order.shippingAddressSnapshot).toEqual(shippingAddress);
+  });
+
+  it('restores inventory exactly once even when handlePaymentFailure is called multiple times', async () => {
+    const variant = varRepo.variants[0]!;
+    const initialStock = (await invRepo.getByVariantId(variant.id))!.quantity; // 10
+
+    const cart = await cartRepo.getOrCreateForUser(testUserId);
+    await cartRepo.addItem(cart.id, variant.id, 2);
+
+    const order = await orderService.createFromCart({
+      cartId: cart.id,
+      userId: testUserId,
+    });
+
+    // Stock was decremented from 10 to 8
+    expect((await invRepo.getByVariantId(variant.id))!.quantity).toBe(initialStock - 2);
+
+    // First cancel call
+    const cancel1 = await orderService.handlePaymentFailure(order.id);
+    expect(cancel1.status).toBe('CANCELLED');
+    expect((await invRepo.getByVariantId(variant.id))!.quantity).toBe(initialStock); // 10
+
+    // Duplicate concurrent/retry cancel call
+    const cancel2 = await orderService.handlePaymentFailure(order.id);
+    expect(cancel2.status).toBe('CANCELLED');
+    // Stock MUST still be 10 (not 12!)
+    expect((await invRepo.getByVariantId(variant.id))!.quantity).toBe(initialStock);
   });
 });

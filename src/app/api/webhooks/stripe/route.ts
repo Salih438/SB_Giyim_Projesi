@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/db';
+import { prismaAdmin } from '@/lib/db';
 import { PrismaOrderRepository } from '@/lib/repositories/prisma/order.prisma.repository';
 import { PrismaCartRepository } from '@/lib/repositories/prisma/cart.prisma.repository';
 import { PrismaTransactionManager } from '@/lib/repositories/prisma/transaction.prisma.manager';
@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
     // Webhook Idempotency Check (Persistent Database-Backed Record)
     // Ensures that duplicate Stripe webhook deliveries NEVER repeat state mutations or inventory rollbacks.
     try {
-      const alreadyProcessed = await prisma.processedWebhookEvent.findUnique({
+      const alreadyProcessed = await prismaAdmin.processedWebhookEvent.findUnique({
         where: { id: event.id },
       });
 
@@ -46,7 +46,7 @@ export async function POST(req: NextRequest) {
         });
       }
 
-      await prisma.processedWebhookEvent.create({
+      await prismaAdmin.processedWebhookEvent.create({
         data: {
           id: event.id,
           provider: 'stripe',
@@ -67,9 +67,9 @@ export async function POST(req: NextRequest) {
       console.warn('[Webhook] Idempotency record error (non-fatal):', dbErr);
     }
 
-    const orderRepo = new PrismaOrderRepository(prisma);
-    const cartRepo = new PrismaCartRepository(prisma);
-    const txManager = new PrismaTransactionManager(prisma);
+    const orderRepo = new PrismaOrderRepository(prismaAdmin);
+    const cartRepo = new PrismaCartRepository(prismaAdmin);
+    const txManager = new PrismaTransactionManager(prismaAdmin);
     const orderService = new OrderService(orderRepo, cartRepo, txManager);
 
     // Guard: Check order state before processing
@@ -87,6 +87,24 @@ export async function POST(req: NextRequest) {
           return NextResponse.json({
             received: true,
             warning: `Order ${orderId} is ${existingOrder.status}; payment success logged but state preserved`,
+          });
+        }
+
+        // Authoritative Stripe Amount Verification: Must be present AND match order total
+        if (event.amount === undefined || event.amount === null || event.amount !== existingOrder.totalAmount) {
+          console.error(`[Webhook] Amount verification failed for order ${orderId}: expected ${existingOrder.totalAmount}, got ${event.amount}`);
+          return NextResponse.json({
+            received: true,
+            warning: `Amount verification failed for order ${orderId}: expected ${existingOrder.totalAmount}, got ${event.amount}. Order not marked PAID.`,
+          });
+        }
+
+        // Authoritative Stripe Currency Verification: Must be present AND match TRY
+        if (!event.currency || event.currency.toLowerCase() !== 'try') {
+          console.error(`[Webhook] Currency verification failed for order ${orderId}: expected try, got ${event.currency}`);
+          return NextResponse.json({
+            received: true,
+            warning: `Currency verification failed for order ${orderId}: expected try, got ${event.currency}. Order not marked PAID.`,
           });
         }
 
@@ -115,7 +133,28 @@ export async function POST(req: NextRequest) {
       case 'checkout.session.expired':
       case 'payment_intent.payment_failed': {
         // Idempotent order cancellation and inventory rollback
-        await orderService.handlePaymentFailure(orderId);
+        const cancelledOrder = await orderService.handlePaymentFailure(orderId);
+
+        // Asynchronously dispatch cancellation email only after successful transition
+        if (cancelledOrder.status === 'CANCELLED') {
+          try {
+            const customerEmail =
+              (event.data as { customer_details?: { email?: string }; customer_email?: string })?.customer_details?.email ||
+              (event.data as { customer_email?: string })?.customer_email;
+
+            if (customerEmail) {
+              const emailProvider = new ResendEmailProvider();
+              await emailProvider.sendOrderCancellation({
+                to: customerEmail,
+                order: cancelledOrder,
+                customerName: (event.data as { customer_details?: { name?: string } })?.customer_details?.name ?? cancelledOrder.shippingAddressSnapshot?.fullName,
+                reason: event.type === 'checkout.session.expired' ? 'Ödeme oturum süresi doldu' : 'Ödeme işlemi başarısız oldu',
+              });
+            }
+          } catch (emailErr) {
+            console.error('[Webhook] Cancellation email dispatch failed (non-blocking):', emailErr);
+          }
+        }
         break;
       }
 

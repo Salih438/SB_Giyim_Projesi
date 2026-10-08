@@ -1,6 +1,6 @@
 import { chromium } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
-import { prisma } from '../src/lib/db';
+import { prismaAdmin } from '../src/lib/db';
 import * as path from 'path';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
@@ -44,7 +44,7 @@ async function capture() {
     throw new Error(`Admin creation failed: ${createErr?.message}`);
   }
 
-  await prisma.profile.upsert({
+  await prismaAdmin.profile.upsert({
     where: { id: adminUser.user.id },
     create: { id: adminUser.user.id, role: 'ADMIN' },
     update: { role: 'ADMIN' },
@@ -101,7 +101,7 @@ async function capture() {
 
   // 4. Update Order Status and Verify Persistence
   console.log('4. Creating order and updating status...');
-  const order = await prisma.order.create({
+  const order = await prismaAdmin.order.create({
     data: {
       userId: adminUser.user.id,
       totalAmount: 129990,
@@ -124,7 +124,7 @@ async function capture() {
   console.log(`Saved screenshot 4: ${screenshot4}`);
 
   // Cleanup test records
-  await prisma.order.deleteMany({ where: { userId: adminUser.user.id } });
+  await prismaAdmin.order.deleteMany({ where: { userId: adminUser.user.id } });
   await adminClient.auth.admin.deleteUser(adminUser.user.id);
   await browser.close();
 

@@ -1,11 +1,11 @@
 import { chromium } from 'playwright';
 import path from 'path';
-import { prisma } from '../src/lib/db';
+import { prismaAdmin } from '../src/lib/db';
 
 const ARTIFACTS_DIR = path.resolve('C:\\Users\\Salih\\.gemini\\antigravity-ide\\brain\\21013e36-ebfc-4f37-b3e8-64e39a6e4e15');
 
 async function main() {
-  const latestOrder = await prisma.order.findFirst({
+  const latestOrder = await prismaAdmin.order.findFirst({
     orderBy: { createdAt: 'desc' },
   });
 
@@ -48,5 +48,5 @@ main().catch((err) => {
   console.error('Screenshot capture failed:', err);
   process.exit(1);
 }).finally(async () => {
-  await prisma.$disconnect();
+  await prismaAdmin.$disconnect();
 });

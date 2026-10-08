@@ -1,11 +1,12 @@
 'use server';
 
 import { createSupabaseServerClient } from '../supabase/server';
-import { prisma } from '../db';
+import { prismaAdmin } from '../db';
 import { PrismaReviewRepository } from '../repositories/prisma/review.prisma.repository';
 import { ReviewService } from '../services/review.service';
 import { revalidatePath } from 'next/cache';
 import type { CreateReviewInput } from '../validations/review.validation';
+import { checkRateLimitAsync } from '../security/rate-limiter';
 
 export async function submitProductReviewAction(
   data: CreateReviewInput,
@@ -20,7 +21,16 @@ export async function submitProductReviewAction(
       return { success: false, error: 'Yorum yapabilmek için lütfen giriş yapınız.' };
     }
 
-    const reviewRepo = new PrismaReviewRepository(prisma);
+    // Rate Limiting: max 5 review submissions per minute per user
+    const rateCheck = await checkRateLimitAsync(`review_sub:${user.id}`, 5, 60000);
+    if (!rateCheck.success) {
+      return {
+        success: false,
+        error: `Çok fazla değerlendirme gönderildi. Lütfen ${rateCheck.reset} saniye sonra tekrar deneyin.`,
+      };
+    }
+
+    const reviewRepo = new PrismaReviewRepository(prismaAdmin);
     const reviewService = new ReviewService(reviewRepo);
 
     const review = await reviewService.createReview(user.id, data);

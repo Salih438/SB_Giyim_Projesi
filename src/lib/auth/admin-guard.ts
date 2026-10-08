@@ -1,5 +1,5 @@
 import { createSupabaseServerClient } from '../supabase/server';
-import { prisma } from '../db';
+import { prismaAdmin } from '../db';
 import { PrismaProfileRepository } from '../repositories/prisma/profile.prisma.repository';
 import { ForbiddenError } from '../errors';
 import { redirect } from 'next/navigation';
@@ -31,7 +31,7 @@ export async function requireAdminUser(): Promise<AdminAuthResult> {
     redirect('/admin/login');
   }
 
-  const profileRepo = new PrismaProfileRepository(prisma);
+  const profileRepo = new PrismaProfileRepository(prismaAdmin);
   const profile = await profileRepo.getById(user.id);
 
   if (!profile) {

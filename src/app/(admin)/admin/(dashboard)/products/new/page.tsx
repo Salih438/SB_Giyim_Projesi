@@ -1,5 +1,5 @@
 import { requireAdminUser } from '@/lib/auth/admin-guard';
-import { prisma } from '@/lib/db';
+import { prismaAdmin } from '@/lib/db';
 import { PrismaCategoryRepository } from '@/lib/repositories/prisma/category.prisma.repository';
 import { CategoryService } from '@/lib/services/category.service';
 import { ProductForm } from '@/components/admin/product-form';
@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 export default async function NewProductPage() {
   await requireAdminUser();
 
-  const categoryRepo = new PrismaCategoryRepository(prisma);
+  const categoryRepo = new PrismaCategoryRepository(prismaAdmin);
   const categoryService = new CategoryService(categoryRepo);
 
   const categories = await categoryService.getTree();

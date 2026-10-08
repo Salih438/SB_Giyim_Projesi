@@ -2,9 +2,11 @@
 
 import { useCart } from './cart-provider';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useState, useEffect, useRef, useTransition } from 'react';
 import { validateCouponAction } from '@/lib/actions/storefront.coupon.actions';
 import type { CouponEntity } from '@/lib/repositories/interfaces/types';
+import { ProductPlaceholder } from './product-placeholder';
 
 const FREE_SHIPPING_THRESHOLD_KURUS = 50000; // 500.00 TL
 
@@ -134,10 +136,10 @@ export function CartDrawer() {
         <div
           ref={drawerRef}
           tabIndex={-1}
-          className="w-screen max-w-md bg-white border-l border-[#EAE7E1] shadow-2xl flex flex-col h-full animate-in slide-in-from-right duration-300 outline-none"
+          className="w-screen max-w-md bg-white border-l border-stone-brand shadow-2xl flex flex-col h-full animate-in slide-in-from-right duration-300 outline-none"
         >
           {/* Header */}
-          <div className="p-5 sm:p-6 border-b border-[#EAE7E1] flex items-center justify-between bg-[#FBF9F6] sticky top-0 z-10">
+          <div className="p-5 sm:p-6 border-b border-stone-brand flex items-center justify-between bg-cream sticky top-0 z-10">
             <div className="flex items-center gap-3">
               <span className="text-xl">🛍️</span>
               <div>
@@ -147,7 +149,7 @@ export function CartDrawer() {
             </div>
             <button
               onClick={closeCart}
-              className="w-9 h-9 rounded-full bg-white border border-[#EAE7E1] text-neutral-600 hover:text-neutral-950 flex items-center justify-center transition-colors text-sm shadow-2xs touch-manipulation"
+              className="w-9 h-9 rounded-full bg-white border border-stone-brand text-neutral-600 hover:text-neutral-950 flex items-center justify-center transition-colors text-sm shadow-2xs touch-manipulation"
               aria-label="Sepeti Kapat"
             >
               ✕
@@ -155,7 +157,7 @@ export function CartDrawer() {
           </div>
 
           {/* Free Shipping Progress Bar */}
-          <div className="px-5 sm:px-6 py-3 bg-[#FBF9F6] border-b border-[#EAE7E1] space-y-1.5 shrink-0">
+          <div className="px-5 sm:px-6 py-3 bg-cream border-b border-stone-brand space-y-1.5 shrink-0">
             <div className="flex justify-between text-[11px] font-medium text-neutral-600">
               {remainingForFreeShipping > 0 ? (
                 <span>
@@ -175,7 +177,7 @@ export function CartDrawer() {
               )}
               <span className="font-mono font-bold text-neutral-800">%{freeShippingProgress}</span>
             </div>
-            <div className="w-full h-1.5 bg-[#EAE7E1] rounded-full overflow-hidden">
+            <div className="w-full h-1.5 bg-stone-brand rounded-full overflow-hidden">
               <div
                 className="h-full bg-neutral-900 transition-all duration-500 rounded-full"
                 style={{ width: `${freeShippingProgress}%` }}
@@ -231,18 +233,19 @@ export function CartDrawer() {
                   product?.images?.[0]?.url;
 
                 return (
-                  <div key={item.id} className="pt-4 first:pt-0 flex gap-4">
+                  <div key={item.id} className="not-first:pt-4 flex gap-4">
                     {/* Item Image */}
-                    <div className="w-20 h-24 bg-[#F7F5F0] border border-[#EAE7E1] rounded-xl overflow-hidden shrink-0 flex items-center justify-center">
+                    <div className="w-20 h-24 bg-sand border border-stone-brand rounded-xl overflow-hidden shrink-0 flex items-center justify-center">
                       {itemImg ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
+                        <Image
                           src={itemImg}
                           alt={product?.name || 'Ürün'}
+                          width={80}
+                          height={96}
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                        <span className="text-2xl text-neutral-300">👔</span>
+                        <ProductPlaceholder iconClassName="w-6 h-6 opacity-40" />
                       )}
                     </div>
 
@@ -255,7 +258,7 @@ export function CartDrawer() {
                           </h4>
                           <button
                             onClick={() => removeItem(item.variantId)}
-                            className="text-neutral-400 hover:text-red-600 text-xs transition-colors p-2 -mr-1 -mt-1 flex items-center justify-center min-w-[32px] min-h-[32px]"
+                            className="text-neutral-400 hover:text-red-600 text-xs transition-colors p-2 -mr-1 -mt-1 flex items-center justify-center min-w-8 min-h-8"
                             title="Ürünü Sil"
                             aria-label="Ürünü Sepetten Çıkar"
                           >
@@ -270,11 +273,11 @@ export function CartDrawer() {
 
                       <div className="flex items-center justify-between pt-2">
                         {/* Quantity Counter with Enhanced Mobile Touch Hitboxes */}
-                        <div className="flex items-center border border-[#EAE7E1] rounded-lg bg-white overflow-hidden shadow-2xs">
+                        <div className="flex items-center border border-stone-brand rounded-lg bg-white overflow-hidden shadow-2xs">
                           <button
                             type="button"
                             onClick={() => updateQuantity(item.variantId, item.quantity - 1)}
-                            className="w-8 h-8 sm:w-7 sm:h-7 flex items-center justify-center text-neutral-600 hover:text-neutral-950 hover:bg-[#FBF9F6] font-bold text-sm sm:text-xs transition-colors"
+                            className="w-8 h-8 sm:w-7 sm:h-7 flex items-center justify-center text-neutral-600 hover:text-neutral-950 hover:bg-cream font-bold text-sm sm:text-xs transition-colors"
                             aria-label="Miktarı Azalt"
                           >
                             -
@@ -285,7 +288,7 @@ export function CartDrawer() {
                           <button
                             type="button"
                             onClick={() => updateQuantity(item.variantId, item.quantity + 1)}
-                            className="w-8 h-8 sm:w-7 sm:h-7 flex items-center justify-center text-neutral-600 hover:text-neutral-950 hover:bg-[#FBF9F6] font-bold text-sm sm:text-xs transition-colors"
+                            className="w-8 h-8 sm:w-7 sm:h-7 flex items-center justify-center text-neutral-600 hover:text-neutral-950 hover:bg-cream font-bold text-sm sm:text-xs transition-colors"
                             aria-label="Miktarı Artır"
                           >
                             +
@@ -306,7 +309,7 @@ export function CartDrawer() {
 
           {/* Footer / Summary with Coupon Input & Safe-Area Padding */}
           {items.length > 0 && (
-            <div className="p-4 sm:p-6 bg-[#FBF9F6] border-t border-[#EAE7E1] space-y-3 sm:space-y-4 shrink-0 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-lg">
+            <div className="p-4 sm:p-6 bg-cream border-t border-stone-brand space-y-3 sm:space-y-4 shrink-0 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-lg">
               {/* Coupon Form */}
               <div className="space-y-2">
                 {!appliedCoupon ? (
@@ -316,7 +319,7 @@ export function CartDrawer() {
                       value={couponCode}
                       onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
                       placeholder="İndirim Kodu / Kupon"
-                      className="flex-1 px-3 py-2 bg-white border border-[#EAE7E1] rounded-xl text-base sm:text-xs uppercase font-mono text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900"
+                      className="flex-1 px-3 py-2 bg-white border border-stone-brand rounded-xl text-base sm:text-xs uppercase font-mono text-neutral-900 placeholder-neutral-400 outline-none focus:ring-1 focus:ring-neutral-900"
                     />
                     <button
                       type="submit"
@@ -347,7 +350,7 @@ export function CartDrawer() {
                 )}
               </div>
 
-              <div className="space-y-1.5 border-t border-[#EAE7E1] pt-3">
+              <div className="space-y-1.5 border-t border-stone-brand pt-3">
                 <div className="flex justify-between text-xs text-neutral-500">
                   <span>Ara Toplam</span>
                   <span className="font-mono text-neutral-800">{subtotalTL}</span>
@@ -370,7 +373,7 @@ export function CartDrawer() {
                     )}
                   </span>
                 </div>
-                <div className="flex justify-between text-sm font-bold text-neutral-950 pt-2 border-t border-[#EAE7E1]">
+                <div className="flex justify-between text-sm font-bold text-neutral-950 pt-2 border-t border-stone-brand">
                   <span>Genel Toplam</span>
                   <span className="font-mono">
                     {(finalTotalKurus / 100).toLocaleString('tr-TR', {
@@ -392,7 +395,7 @@ export function CartDrawer() {
                 <Link
                   href="/cart"
                   onClick={closeCart}
-                  className="block w-full py-2.5 bg-white hover:bg-[#F7F5F0] border border-[#EAE7E1] text-neutral-800 font-semibold text-xs text-center rounded-xl transition-colors active:scale-98"
+                  className="block w-full py-2.5 bg-white hover:bg-sand border border-stone-brand text-neutral-800 font-semibold text-xs text-center rounded-xl transition-colors active:scale-98"
                 >
                   Sepet Detayını Görüntüle
                 </Link>

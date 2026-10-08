@@ -60,7 +60,7 @@ export function CookieBanner() {
 
   return (
     <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-md z-50 animate-in fade-in slide-in-from-bottom-5 duration-300">
-      <div className="bg-white/95 backdrop-blur-md border border-[#EAE7E1] rounded-3xl p-6 shadow-2xl space-y-4 text-neutral-900">
+      <div className="bg-white/95 backdrop-blur-md border border-stone-brand rounded-3xl p-6 shadow-2xl space-y-4 text-neutral-900">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2">
             <span className="text-xl">🍪</span>
@@ -86,8 +86,8 @@ export function CookieBanner() {
         </p>
 
         {showPreferences && (
-          <div className="space-y-3 pt-3 border-t border-[#EAE7E1] text-xs">
-            <div className="flex items-center justify-between p-2 bg-[#FBF9F6] rounded-xl border border-[#EAE7E1]">
+          <div className="space-y-3 pt-3 border-t border-stone-brand text-xs">
+            <div className="flex items-center justify-between p-2 bg-cream rounded-xl border border-stone-brand">
               <div>
                 <span className="font-bold block text-neutral-900">Zorunlu Çerezler</span>
                 <span className="text-[10px] text-neutral-500">Site güvenliği ve sepet işlemleri için gereklidir.</span>
@@ -95,7 +95,7 @@ export function CookieBanner() {
               <input type="checkbox" checked disabled className="accent-neutral-950 cursor-not-allowed" />
             </div>
 
-            <div className="flex items-center justify-between p-2 bg-[#FBF9F6] rounded-xl border border-[#EAE7E1]">
+            <div className="flex items-center justify-between p-2 bg-cream rounded-xl border border-stone-brand">
               <div>
                 <span className="font-bold block text-neutral-900">Analitik Çerezler</span>
                 <span className="text-[10px] text-neutral-500">Site performansını ve kullanıcı akışını ölçer.</span>
@@ -108,7 +108,7 @@ export function CookieBanner() {
               />
             </div>
 
-            <div className="flex items-center justify-between p-2 bg-[#FBF9F6] rounded-xl border border-[#EAE7E1]">
+            <div className="flex items-center justify-between p-2 bg-cream rounded-xl border border-stone-brand">
               <div>
                 <span className="font-bold block text-neutral-900">Pazarlama & Reklam</span>
                 <span className="text-[10px] text-neutral-500">İlgi alanlarınıza uygun teklifler sunar.</span>
@@ -141,7 +141,7 @@ export function CookieBanner() {
               </button>
               <button
                 onClick={() => setShowPreferences(true)}
-                className="w-full sm:w-auto px-4 py-2.5 bg-[#FBF9F6] hover:bg-[#F0EBE1] border border-[#EAE7E1] text-neutral-800 font-bold text-xs uppercase rounded-xl transition-colors"
+                className="w-full sm:w-auto px-4 py-2.5 bg-cream hover:bg-[#F0EBE1] border border-stone-brand text-neutral-800 font-bold text-xs uppercase rounded-xl transition-colors"
               >
                 Ayarlar
               </button>

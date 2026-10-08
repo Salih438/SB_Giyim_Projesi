@@ -1,17 +1,18 @@
-import type { OrderEntity, OrderStatus } from './types';
+import type { OrderEntity, OrderStatus, ShippingAddressSnapshot } from './types';
 
 /**
  * Interface for Order Data Access
  */
 export interface IOrderRepository {
   /**
-   * Creates a new order with its snapshot line items.
+   * Creates a new order with its snapshot line items and shipping address.
    */
   create(data: {
     userId: string;
     totalAmount: number;
     discountAmount?: number;
     couponId?: string | null;
+    shippingAddressSnapshot?: ShippingAddressSnapshot | null;
     status?: OrderStatus;
     shippingCarrier?: string | null;
     trackingNumber?: string | null;
@@ -45,4 +46,21 @@ export interface IOrderRepository {
     status: OrderStatus,
     trackingInfo?: { shippingCarrier?: string | null; trackingNumber?: string | null },
   ): Promise<OrderEntity>;
+
+  /**
+   * Concurrency-safe atomic conditional status transition.
+   * Updates status from `fromStatus` (single or array of valid predecessors) to `toStatus`.
+   * Returns the updated OrderEntity if condition matched, or null if the order was not in fromStatus.
+   */
+  transitionStatus(
+    id: string,
+    fromStatus: OrderStatus | OrderStatus[],
+    toStatus: OrderStatus,
+    trackingInfo?: { shippingCarrier?: string | null; trackingNumber?: string | null },
+  ): Promise<OrderEntity | null>;
+
+  /**
+   * Lists all PENDING orders created before the given cutoff date.
+   */
+  getPendingExpired(olderThan: Date): Promise<OrderEntity[]>;
 }

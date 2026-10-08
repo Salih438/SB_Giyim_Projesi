@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/db';
+import { prismaAdmin } from '@/lib/db';
 import { PrismaAddressRepository } from '@/lib/repositories/prisma/address.prisma.repository';
 import { AddressService } from '@/lib/services/address.service';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
@@ -17,7 +17,7 @@ export default async function CustomerAddressesPage() {
     redirect('/login?redirect=/account/addresses');
   }
 
-  const addressRepo = new PrismaAddressRepository(prisma);
+  const addressRepo = new PrismaAddressRepository(prismaAdmin);
   const addressService = new AddressService(addressRepo);
 
   const addresses = await addressService.listUserAddresses(user.id);

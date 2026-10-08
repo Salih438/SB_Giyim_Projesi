@@ -106,7 +106,7 @@ export function ProductImageManager({
             value={imageUrl}
             onChange={(e) => setImageUrl(e.target.value)}
             placeholder="https://images.unsplash.com/photo-..."
-            className="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-xl text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-orange-500"
+            className="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-xl text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none outline-none focus:border-transparent focus:ring-1 focus:ring-orange-500"
           />
         </div>
 
@@ -117,7 +117,7 @@ export function ProductImageManager({
           <select
             value={variantId}
             onChange={(e) => setVariantId(e.target.value)}
-            className="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-xl text-xs text-zinc-100 focus:outline-none focus:border-orange-500"
+            className="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-xl text-xs text-zinc-100 focus:outline-none outline-none focus:border-transparent focus:ring-1 focus:ring-orange-500"
           >
             <option value="">Tüm Varyantlar (Genel)</option>
             {variants.map((v) => (

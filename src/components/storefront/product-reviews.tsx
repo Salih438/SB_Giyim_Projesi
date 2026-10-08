@@ -71,11 +71,11 @@ export function ProductReviews({
   };
 
   return (
-    <div className="space-y-10 border-t border-[#EAE7E1] pt-12 text-neutral-900">
+    <div className="space-y-10 border-t border-stone-brand pt-12 text-neutral-900">
       {/* Header & Rating Breakdown */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-start">
         {/* Average Rating Card */}
-        <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-8 text-center space-y-3 shadow-xs">
+        <div className="bg-cream border border-stone-brand rounded-3xl p-8 text-center space-y-3 shadow-xs">
           <div className="font-serif text-5xl font-bold text-neutral-950">
             {averageRating > 0 ? averageRating.toFixed(1) : '—'}
           </div>
@@ -97,7 +97,7 @@ export function ProductReviews({
         </div>
 
         {/* Interactive Distribution Bars */}
-        <div className="md:col-span-2 space-y-2.5 bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-6 sm:p-8">
+        <div className="md:col-span-2 space-y-2.5 bg-cream border border-stone-brand rounded-3xl p-6 sm:p-8">
           <div className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider mb-2">
             Puan Dağılımı (Filtrelemek için tıklayın)
           </div>
@@ -120,7 +120,7 @@ export function ProductReviews({
                 }`}
               >
                 <span className="w-8 font-bold text-neutral-700">{star} ★</span>
-                <div className="flex-1 bg-white border border-[#EAE7E1] h-3 rounded-full overflow-hidden">
+                <div className="flex-1 bg-white border border-stone-brand h-3 rounded-full overflow-hidden">
                   <div
                     className="bg-amber-500 h-full rounded-full transition-all duration-500"
                     style={{ width: `${pct}%` }}
@@ -139,9 +139,9 @@ export function ProductReviews({
       {showForm && (
         <form
           onSubmit={handleSubmit}
-          className="bg-white border border-[#EAE7E1] rounded-3xl p-6 sm:p-8 space-y-6 shadow-sm animate-in fade-in duration-200"
+          className="bg-white border border-stone-brand rounded-3xl p-6 sm:p-8 space-y-6 shadow-sm animate-in fade-in duration-200"
         >
-          <div className="flex justify-between items-center border-b border-[#EAE7E1] pb-4">
+          <div className="flex justify-between items-center border-b border-stone-brand pb-4">
             <h3 className="font-serif text-xl font-bold text-neutral-950">
               Ürünü Değerlendir
             </h3>
@@ -190,7 +190,7 @@ export function ProductReviews({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Örn: Harika bir kumaş kalitesi!"
-              className="w-full px-4 py-2.5 bg-[#FBF9F6] border border-[#EAE7E1] rounded-xl text-xs text-neutral-900 focus:outline-none focus:border-neutral-900"
+              className="w-full px-4 py-2.5 bg-cream border border-stone-brand rounded-xl text-xs text-neutral-900 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900"
             />
           </div>
 
@@ -204,7 +204,7 @@ export function ProductReviews({
               value={comment}
               onChange={(e) => setComment(e.target.value)}
               placeholder="Ürünün kumaşı, kalıbı, rengi ve duruşu hakkında deneyimlerinizi paylaşın..."
-              className="w-full px-4 py-2.5 bg-[#FBF9F6] border border-[#EAE7E1] rounded-xl text-xs text-neutral-900 focus:outline-none focus:border-neutral-900"
+              className="w-full px-4 py-2.5 bg-cream border border-stone-brand rounded-xl text-xs text-neutral-900 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900"
             />
           </div>
 
@@ -212,7 +212,7 @@ export function ProductReviews({
             <button
               type="button"
               onClick={() => setShowForm(false)}
-              className="px-5 py-2.5 bg-white hover:bg-[#F7F5F0] text-neutral-800 text-xs font-bold uppercase tracking-wider rounded-xl transition-colors border border-[#EAE7E1]"
+              className="px-5 py-2.5 bg-white hover:bg-sand text-neutral-800 text-xs font-bold uppercase tracking-wider rounded-xl transition-colors border border-stone-brand"
             >
               İptal
             </button>
@@ -257,7 +257,7 @@ export function ProductReviews({
         </div>
 
         {filteredReviews.length === 0 ? (
-          <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-12 text-center text-xs text-neutral-500">
+          <div className="bg-cream border border-stone-brand rounded-3xl p-12 text-center text-xs text-neutral-500">
             {selectedRatingFilter !== null
               ? `${selectedRatingFilter} yıldızlı bir değerlendirme bulunamadı.`
               : 'Bu ürün için henüz bir değerlendirme yapılmamış. İlk yorumu siz yapın!'}
@@ -267,7 +267,7 @@ export function ProductReviews({
             {filteredReviews.map((r) => (
               <div
                 key={r.id}
-                className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-2xl p-6 space-y-3 shadow-2xs"
+                className="bg-cream border border-stone-brand rounded-2xl p-6 space-y-3 shadow-2xs"
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">

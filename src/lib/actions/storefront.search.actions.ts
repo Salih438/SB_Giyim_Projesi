@@ -1,6 +1,6 @@
 'use server';
 
-import { prisma } from '../db';
+import { prismaAdmin } from '../db';
 import { PrismaProductRepository } from '../repositories/prisma/product.prisma.repository';
 import { ProductService, type SearchSuggestionsResult } from '../services/product.service';
 
@@ -8,7 +8,7 @@ export async function getSearchSuggestionsAction(
   query: string,
 ): Promise<{ success: boolean; data?: SearchSuggestionsResult; error?: string }> {
   try {
-    const productRepo = new PrismaProductRepository(prisma);
+    const productRepo = new PrismaProductRepository(prismaAdmin);
     const productService = new ProductService(productRepo);
 
     const data = await productService.getSearchSuggestions(query, 6);

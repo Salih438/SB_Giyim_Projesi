@@ -1,4 +1,4 @@
-import { prisma } from '../src/lib/db';
+import { prismaAdmin } from '../src/lib/db';
 import { PrismaCategoryRepository } from '../src/lib/repositories/prisma/category.prisma.repository';
 import { PrismaProductRepository } from '../src/lib/repositories/prisma/product.prisma.repository';
 import { PrismaCartRepository } from '../src/lib/repositories/prisma/cart.prisma.repository';
@@ -17,13 +17,13 @@ async function main() {
   console.log('🚀 [PHASE 4 FORENSICS] Starting End-to-End Storefront Verification...');
 
   // Layer Repositories & Services
-  const categoryRepo = new PrismaCategoryRepository(prisma);
-  const productRepo = new PrismaProductRepository(prisma);
-  const cartRepo = new PrismaCartRepository(prisma);
-  const variantRepo = new PrismaVariantRepository(prisma);
-  const inventoryRepo = new PrismaInventoryRepository(prisma);
-  const orderRepo = new PrismaOrderRepository(prisma);
-  const txManager = new PrismaTransactionManager(prisma);
+  const categoryRepo = new PrismaCategoryRepository(prismaAdmin);
+  const productRepo = new PrismaProductRepository(prismaAdmin);
+  const cartRepo = new PrismaCartRepository(prismaAdmin);
+  const variantRepo = new PrismaVariantRepository(prismaAdmin);
+  const inventoryRepo = new PrismaInventoryRepository(prismaAdmin);
+  const orderRepo = new PrismaOrderRepository(prismaAdmin);
+  const txManager = new PrismaTransactionManager(prismaAdmin);
 
   const categoryService = new CategoryService(categoryRepo);
   const productService = new ProductService(productRepo);
@@ -83,7 +83,7 @@ async function main() {
   // 5. Cart Merge & Stock Collision Clamping Verification
   console.log('\n--- 5. Cart Merge & Stock Collision Clamping ---');
   // Find an existing test customer user ID or use session
-  const existingProfile = await prisma.profile.findFirst();
+  const existingProfile = await prismaAdmin.profile.findFirst();
   if (!existingProfile) throw new Error('No profile found');
   const testUserId = existingProfile.id;
   const customerCart = await cartService.getOrCreateCart({ userId: testUserId });
@@ -119,5 +119,5 @@ main()
     process.exit(1);
   })
   .finally(async () => {
-    await prisma.$disconnect();
+    await prismaAdmin.$disconnect();
   });

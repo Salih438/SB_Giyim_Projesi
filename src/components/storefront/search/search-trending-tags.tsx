@@ -76,7 +76,7 @@ export function SearchTrendingTags({ onSelectTag }: SearchTrendingTagsProps) {
                 key={tag}
                 type="button"
                 onClick={() => onSelectTag(tag)}
-                className="group flex items-center gap-1.5 px-3 py-1.5 bg-[#FBF9F6] hover:bg-neutral-100 border border-[#EAE7E1] rounded-full text-xs text-neutral-700 hover:text-neutral-950 transition-colors"
+                className="group flex items-center gap-1.5 px-3 py-1.5 bg-cream hover:bg-neutral-100 border border-stone-brand rounded-full text-xs text-neutral-700 hover:text-neutral-950 transition-colors"
               >
                 <span>🕒</span>
                 <span>{tag}</span>
@@ -104,7 +104,7 @@ export function SearchTrendingTags({ onSelectTag }: SearchTrendingTagsProps) {
               key={tag}
               type="button"
               onClick={() => onSelectTag(tag)}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-[#FBF9F6] hover:bg-neutral-950 hover:text-white border border-[#EAE7E1] rounded-full text-xs text-neutral-800 transition-all font-medium"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-cream hover:bg-neutral-950 hover:text-white border border-stone-brand rounded-full text-xs text-neutral-800 transition-all font-medium"
             >
               <span>🔥</span>
               <span>{tag}</span>

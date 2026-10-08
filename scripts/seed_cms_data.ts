@@ -1,4 +1,4 @@
-import { prisma } from '../src/lib/db';
+import { prismaAdmin } from '../src/lib/db';
 
 async function main() {
   console.log('🌱 Seeding CMS Site Settings, Custom Pages, and Product Images...');
@@ -20,7 +20,7 @@ async function main() {
   };
 
   for (const [key, value] of Object.entries(settings)) {
-    await prisma.siteSetting.upsert({
+    await prismaAdmin.siteSetting.upsert({
       where: { key },
       create: { key, value },
       update: { value },
@@ -71,7 +71,7 @@ Sitemizde alışveriş sepetinizin hatırlanması ve kullanıcı deneyiminin iyi
   ];
 
   for (const p of pages) {
-    await prisma.customPage.upsert({
+    await prismaAdmin.customPage.upsert({
       where: { slug: p.slug },
       create: {
         slug: p.slug,
@@ -112,17 +112,17 @@ Sitemizde alışveriş sepetinizin hatırlanması ve kullanıcı deneyiminin iyi
     ],
   };
 
-  const products = await prisma.product.findMany();
+  const products = await prismaAdmin.product.findMany();
   for (const prod of products) {
     const urls = sampleImages[prod.name] || [
       'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?w=800&auto=format&fit=crop&q=80',
     ];
 
     // Clear existing images
-    await prisma.productImage.deleteMany({ where: { productId: prod.id } });
+    await prismaAdmin.productImage.deleteMany({ where: { productId: prod.id } });
 
     for (let i = 0; i < urls.length; i++) {
-      await prisma.productImage.create({
+      await prismaAdmin.productImage.create({
         data: {
           productId: prod.id,
           url: urls[i]!,
@@ -144,5 +144,5 @@ main()
     process.exit(1);
   })
   .finally(async () => {
-    await prisma.$disconnect();
+    await prismaAdmin.$disconnect();
   });

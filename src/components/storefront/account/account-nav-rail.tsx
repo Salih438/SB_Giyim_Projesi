@@ -59,7 +59,7 @@ export function AccountNavRail({ userRole, orderCount }: AccountNavRailProps) {
   return (
     <>
       {/* Mobile Sticky Horizontal Segmented Tab Rail (< lg) */}
-      <div className="lg:hidden w-full overflow-x-auto overscroll-x-contain scrollbar-none pb-2 -mx-4 px-4 border-b border-[#EAE7E1] mb-6 flex items-center gap-2 touch-pan-x">
+      <div className="lg:hidden w-full overflow-x-auto overscroll-x-contain scrollbar-none pb-2 -mx-4 px-4 border-b border-stone-brand mb-6 flex items-center gap-2 touch-pan-x">
         {navItems.map((item) => {
           const isActive = item.exact
             ? pathname === item.href
@@ -72,7 +72,7 @@ export function AccountNavRail({ userRole, orderCount }: AccountNavRailProps) {
               className={`flex-shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 active:scale-95 ${
                 isActive
                   ? 'bg-neutral-950 text-white shadow-xs'
-                  : 'bg-[#FBF9F6] text-neutral-700 hover:text-neutral-950 border border-[#EAE7E1]'
+                  : 'bg-cream text-neutral-700 hover:text-neutral-950 border border-stone-brand'
               }`}
             >
 
@@ -94,7 +94,7 @@ export function AccountNavRail({ userRole, orderCount }: AccountNavRailProps) {
 
       {/* Desktop Persistent Left Sidebar (>= lg) */}
       <aside className="hidden lg:block w-64 flex-shrink-0 space-y-6">
-        <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-4 space-y-1 shadow-xs">
+        <div className="bg-cream border border-stone-brand rounded-3xl p-4 space-y-1 shadow-xs">
           <div className="px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-neutral-400">
             Hesap Yönetimi
           </div>
@@ -132,7 +132,7 @@ export function AccountNavRail({ userRole, orderCount }: AccountNavRailProps) {
           })}
 
           {userRole === 'ADMIN' && (
-            <div className="pt-3 mt-3 border-t border-[#EAE7E1]">
+            <div className="pt-3 mt-3 border-t border-stone-brand">
               <Link
                 href="/admin"
                 className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl text-xs font-bold text-neutral-900 bg-amber-50/80 hover:bg-amber-100/80 transition-colors border border-amber-200"
@@ -143,7 +143,7 @@ export function AccountNavRail({ userRole, orderCount }: AccountNavRailProps) {
             </div>
           )}
 
-          <div className="pt-3 mt-3 border-t border-[#EAE7E1]">
+          <div className="pt-3 mt-3 border-t border-stone-brand">
             <button
               type="button"
               onClick={handleSignOut}

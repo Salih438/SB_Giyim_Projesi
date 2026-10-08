@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/db';
+import { prismaAdmin } from '@/lib/db';
 import { PrismaCategoryRepository } from '@/lib/repositories/prisma/category.prisma.repository';
 import { PrismaProfileRepository } from '@/lib/repositories/prisma/profile.prisma.repository';
 import {
@@ -25,10 +25,10 @@ export default async function StorefrontLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const categoryRepo = new PrismaCategoryRepository(prisma);
-  const profileRepo = new PrismaProfileRepository(prisma);
-  const settingRepo = new PrismaSiteSettingRepository(prisma);
-  const pageRepo = new PrismaCustomPageRepository(prisma);
+  const categoryRepo = new PrismaCategoryRepository(prismaAdmin);
+  const profileRepo = new PrismaProfileRepository(prismaAdmin);
+  const settingRepo = new PrismaSiteSettingRepository(prismaAdmin);
+  const pageRepo = new PrismaCustomPageRepository(prismaAdmin);
 
   const categoryService = new CategoryService(categoryRepo);
   const settingService = new SiteSettingService(settingRepo);

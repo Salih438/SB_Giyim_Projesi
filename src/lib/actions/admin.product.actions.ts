@@ -1,7 +1,7 @@
 'use server';
 
 import { requireAdminUser } from '../auth/admin-guard';
-import { prisma } from '../db';
+import { prismaAdmin } from '../db';
 import { PrismaProductRepository } from '../repositories/prisma/product.prisma.repository';
 import { PrismaVariantRepository } from '../repositories/prisma/variant.prisma.repository';
 import { PrismaInventoryRepository } from '../repositories/prisma/inventory.prisma.repository';
@@ -53,10 +53,10 @@ export async function createProductWithVariantsAction(
       return { success: false, error: parsed.error.issues[0]?.message ?? 'Invalid input' };
     }
 
-    const productRepo = new PrismaProductRepository(prisma);
-    const variantRepo = new PrismaVariantRepository(prisma);
-    const inventoryRepo = new PrismaInventoryRepository(prisma);
-    const productImageRepo = new PrismaProductImageRepository(prisma);
+    const productRepo = new PrismaProductRepository(prismaAdmin);
+    const variantRepo = new PrismaVariantRepository(prismaAdmin);
+    const inventoryRepo = new PrismaInventoryRepository(prismaAdmin);
+    const productImageRepo = new PrismaProductImageRepository(prismaAdmin);
 
     const productService = new ProductService(productRepo);
     const inventoryService = new InventoryService(inventoryRepo, variantRepo);
@@ -124,8 +124,8 @@ export async function updateProductAction(
   try {
     await requireAdminUser();
 
-    const productRepo = new PrismaProductRepository(prisma);
-    const productImageRepo = new PrismaProductImageRepository(prisma);
+    const productRepo = new PrismaProductRepository(prismaAdmin);
+    const productImageRepo = new PrismaProductImageRepository(prismaAdmin);
 
     const productService = new ProductService(productRepo);
     const productImageService = new ProductImageService(productImageRepo);
@@ -171,7 +171,7 @@ export async function softDeleteProductAction(
   try {
     await requireAdminUser();
 
-    const productRepo = new PrismaProductRepository(prisma);
+    const productRepo = new PrismaProductRepository(prismaAdmin);
     const productService = new ProductService(productRepo);
 
     await productService.softDelete(id);

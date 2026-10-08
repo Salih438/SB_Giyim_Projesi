@@ -32,9 +32,9 @@ export function OrderDetailModal({ order, onClose }: OrderDetailModalProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="bg-white border border-[#EAE7E1] rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl p-6 sm:p-8 space-y-6">
+      <div className="bg-white border border-stone-brand rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl p-6 sm:p-8 space-y-6">
         {/* Modal Header */}
-        <div className="flex items-center justify-between border-b border-[#EAE7E1] pb-4">
+        <div className="flex items-center justify-between border-b border-stone-brand pb-4">
           <div>
             <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest block">
               Sipariş Detayı & Fatura Özeti
@@ -48,7 +48,7 @@ export function OrderDetailModal({ order, onClose }: OrderDetailModalProps) {
             <button
               type="button"
               onClick={handlePrint}
-              className="px-3.5 py-1.5 bg-[#FBF9F6] hover:bg-neutral-900 hover:text-white text-neutral-800 border border-[#EAE7E1] rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5"
+              className="px-3.5 py-1.5 bg-cream hover:bg-neutral-900 hover:text-white text-neutral-800 border border-stone-brand rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5"
             >
               <span>🖨️</span>
               <span>Yazdır</span>
@@ -65,7 +65,7 @@ export function OrderDetailModal({ order, onClose }: OrderDetailModalProps) {
         </div>
 
         {/* Order Meta Box */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 p-4 bg-[#FBF9F6] border border-[#EAE7E1] rounded-2xl text-xs">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 p-4 bg-cream border border-stone-brand rounded-2xl text-xs">
           <div>
             <span className="text-[10px] text-neutral-400 font-bold uppercase block">Tarih</span>
             <span className="font-semibold text-neutral-900">{orderDate}</span>
@@ -82,7 +82,7 @@ export function OrderDetailModal({ order, onClose }: OrderDetailModalProps) {
           </div>
 
           {order.shippingCarrier && (
-            <div className="col-span-2 sm:col-span-3 pt-2 border-t border-[#EAE7E1]">
+            <div className="col-span-2 sm:col-span-3 pt-2 border-t border-stone-brand">
               <span className="text-[10px] text-neutral-400 font-bold uppercase block">Kargo Bilgisi</span>
               <span className="font-semibold text-neutral-900">
                 {order.shippingCarrier} — Takip No: <span className="font-mono">{order.trackingNumber || 'Atanmadı'}</span>
@@ -111,7 +111,7 @@ export function OrderDetailModal({ order, onClose }: OrderDetailModalProps) {
               return (
                 <div key={item.id} className="py-3 flex items-center justify-between gap-4">
                   <div className="flex items-center gap-3.5">
-                    <div className="w-14 h-16 rounded-xl bg-[#F7F5F0] overflow-hidden flex-shrink-0 relative border border-[#EAE7E1]">
+                    <div className="w-14 h-16 rounded-xl bg-sand overflow-hidden flex-shrink-0 relative border border-stone-brand">
                       {primaryImg ? (
                         <Image
                           src={primaryImg}
@@ -145,7 +145,7 @@ export function OrderDetailModal({ order, onClose }: OrderDetailModalProps) {
         </div>
 
         {/* Financial Summary Breakdown */}
-        <div className="border-t border-[#EAE7E1] pt-4 space-y-2 text-xs">
+        <div className="border-t border-stone-brand pt-4 space-y-2 text-xs">
           <div className="flex justify-between text-neutral-600">
             <span>Ara Toplam</span>
             <span className="font-mono">{subtotalTL}</span>
@@ -158,7 +158,7 @@ export function OrderDetailModal({ order, onClose }: OrderDetailModalProps) {
             <span>Kargo</span>
             <span className="font-semibold text-emerald-700">Ücretsiz (Luxury Standart)</span>
           </div>
-          <div className="flex justify-between text-sm font-bold text-neutral-950 border-t border-[#EAE7E1] pt-2">
+          <div className="flex justify-between text-sm font-bold text-neutral-950 border-t border-stone-brand pt-2">
             <span>Toplam Tutar</span>
             <span className="font-mono text-base">{formattedTotal}</span>
           </div>

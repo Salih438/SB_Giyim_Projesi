@@ -1,5 +1,5 @@
 import { requireAdminUser } from '@/lib/auth/admin-guard';
-import { prisma } from '@/lib/db';
+import { prismaAdmin } from '@/lib/db';
 import { PrismaProductRepository } from '@/lib/repositories/prisma/product.prisma.repository';
 import { PrismaCategoryRepository } from '@/lib/repositories/prisma/category.prisma.repository';
 import { PrismaInventoryRepository } from '@/lib/repositories/prisma/inventory.prisma.repository';
@@ -22,13 +22,13 @@ export default async function AdminDashboardPage() {
   await requireAdminUser();
 
   // Instantiate services with repositories
-  const productRepo = new PrismaProductRepository(prisma);
-  const categoryRepo = new PrismaCategoryRepository(prisma);
-  const variantRepo = new PrismaVariantRepository(prisma);
-  const inventoryRepo = new PrismaInventoryRepository(prisma);
-  const orderRepo = new PrismaOrderRepository(prisma);
-  const cartRepo = new PrismaCartRepository(prisma);
-  const txManager = new PrismaTransactionManager(prisma);
+  const productRepo = new PrismaProductRepository(prismaAdmin);
+  const categoryRepo = new PrismaCategoryRepository(prismaAdmin);
+  const variantRepo = new PrismaVariantRepository(prismaAdmin);
+  const inventoryRepo = new PrismaInventoryRepository(prismaAdmin);
+  const orderRepo = new PrismaOrderRepository(prismaAdmin);
+  const cartRepo = new PrismaCartRepository(prismaAdmin);
+  const txManager = new PrismaTransactionManager(prismaAdmin);
 
   const productService = new ProductService(productRepo);
   const categoryService = new CategoryService(categoryRepo);

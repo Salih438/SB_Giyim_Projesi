@@ -1,5 +1,5 @@
 import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { prisma } from '@/lib/db';
+import { prismaAdmin } from '@/lib/db';
 import { PrismaOrderRepository } from '@/lib/repositories/prisma/order.prisma.repository';
 import { PrismaAddressRepository } from '@/lib/repositories/prisma/address.prisma.repository';
 import { PrismaProfileRepository } from '@/lib/repositories/prisma/profile.prisma.repository';
@@ -24,9 +24,9 @@ export default async function CustomerAccountLayout({
     redirect('/login?redirect=/account');
   }
 
-  const orderRepo = new PrismaOrderRepository(prisma);
-  const addressRepo = new PrismaAddressRepository(prisma);
-  const profileRepo = new PrismaProfileRepository(prisma);
+  const orderRepo = new PrismaOrderRepository(prismaAdmin);
+  const addressRepo = new PrismaAddressRepository(prismaAdmin);
+  const profileRepo = new PrismaProfileRepository(prismaAdmin);
 
   const [orders, addresses, profile] = await Promise.all([
     orderRepo.listByUser(user.id),

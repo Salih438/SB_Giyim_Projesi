@@ -77,7 +77,7 @@ export function AccountProfileForm({
       )}
 
       {/* Section 1: Kişisel Bilgiler */}
-      <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-6 sm:p-8 space-y-6 shadow-xs">
+      <div className="bg-cream border border-stone-brand rounded-3xl p-6 sm:p-8 space-y-6 shadow-xs">
         <div>
           <h2 className="text-base font-bold text-neutral-950 font-serif">Kişisel Bilgiler</h2>
           <p className="text-xs text-neutral-500 mt-0.5">
@@ -98,7 +98,7 @@ export function AccountProfileForm({
               type="email"
               disabled
               value={email}
-              className="w-full px-4 py-2.5 bg-neutral-100 border border-[#EAE7E1] rounded-xl text-base sm:text-xs text-neutral-500 cursor-not-allowed"
+              className="w-full px-4 py-2.5 bg-neutral-100 border border-stone-brand rounded-xl text-base sm:text-xs text-neutral-500 cursor-not-allowed"
             />
           </div>
 
@@ -115,7 +115,7 @@ export function AccountProfileForm({
               name="fullName"
               defaultValue={initialFullName}
               placeholder="Adınız Soyadınız"
-              className="w-full px-4 py-2.5 bg-white border border-[#EAE7E1] rounded-xl text-base sm:text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900 transition-colors"
+              className="w-full px-4 py-2.5 bg-white border border-stone-brand rounded-xl text-base sm:text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900 transition-colors"
             />
           </div>
 
@@ -132,7 +132,7 @@ export function AccountProfileForm({
               name="phone"
               defaultValue={initialPhone}
               placeholder="05XX XXX XX XX"
-              className="w-full px-4 py-2.5 bg-white border border-[#EAE7E1] rounded-xl text-base sm:text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900 transition-colors"
+              className="w-full px-4 py-2.5 bg-white border border-stone-brand rounded-xl text-base sm:text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900 transition-colors"
             />
           </div>
 
@@ -148,7 +148,7 @@ export function AccountProfileForm({
               type="date"
               name="birthDate"
               defaultValue={initialBirthDate}
-              className="w-full px-4 py-2.5 bg-white border border-[#EAE7E1] rounded-xl text-base sm:text-xs text-neutral-900 focus:outline-none focus:border-neutral-900 transition-colors"
+              className="w-full px-4 py-2.5 bg-white border border-stone-brand rounded-xl text-base sm:text-xs text-neutral-900 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900 transition-colors"
             />
           </div>
 
@@ -156,7 +156,7 @@ export function AccountProfileForm({
       </div>
 
       {/* Section 2: Fashion & Sizing Preferences */}
-      <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-6 sm:p-8 space-y-6 shadow-xs">
+      <div className="bg-cream border border-stone-brand rounded-3xl p-6 sm:p-8 space-y-6 shadow-xs">
         <div>
           <h2 className="text-base font-bold text-neutral-950 font-serif">Beden & Stil Tercihleri</h2>
           <p className="text-xs text-neutral-500 mt-0.5">
@@ -182,7 +182,7 @@ export function AccountProfileForm({
                 className={`px-4 py-2 rounded-xl text-xs font-semibold border transition-all ${
                   gender === opt.id
                     ? 'bg-neutral-950 text-white border-neutral-950 shadow-xs'
-                    : 'bg-white text-neutral-700 border-[#EAE7E1] hover:border-neutral-400'
+                    : 'bg-white text-neutral-700 border-stone-brand hover:border-neutral-400'
                 }`}
               >
                 {opt.label}
@@ -205,7 +205,7 @@ export function AccountProfileForm({
                 className={`w-12 h-10 rounded-xl text-xs font-bold border transition-all flex items-center justify-center ${
                   topSize === sz
                     ? 'bg-neutral-950 text-white border-neutral-950 shadow-xs'
-                    : 'bg-white text-neutral-700 border-[#EAE7E1] hover:border-neutral-400'
+                    : 'bg-white text-neutral-700 border-stone-brand hover:border-neutral-400'
                 }`}
               >
                 {sz}
@@ -228,7 +228,7 @@ export function AccountProfileForm({
                 className={`w-12 h-10 rounded-xl text-xs font-bold border transition-all flex items-center justify-center ${
                   bottomSize === sz
                     ? 'bg-neutral-950 text-white border-neutral-950 shadow-xs'
-                    : 'bg-white text-neutral-700 border-[#EAE7E1] hover:border-neutral-400'
+                    : 'bg-white text-neutral-700 border-stone-brand hover:border-neutral-400'
                 }`}
               >
                 {sz}
@@ -251,7 +251,7 @@ export function AccountProfileForm({
                 className={`w-12 h-10 rounded-xl text-xs font-bold border transition-all flex items-center justify-center ${
                   shoeSize === sz
                     ? 'bg-neutral-950 text-white border-neutral-950 shadow-xs'
-                    : 'bg-white text-neutral-700 border-[#EAE7E1] hover:border-neutral-400'
+                    : 'bg-white text-neutral-700 border-stone-brand hover:border-neutral-400'
                 }`}
               >
                 {sz}
@@ -262,7 +262,7 @@ export function AccountProfileForm({
       </div>
 
       {/* Section 3: Commercial Communication Consents (ETK / İYS) */}
-      <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-6 sm:p-8 space-y-4 shadow-xs">
+      <div className="bg-cream border border-stone-brand rounded-3xl p-6 sm:p-8 space-y-4 shadow-xs">
         <div>
           <h2 className="text-base font-bold text-neutral-950 font-serif">İletişim İzinleri (ETK / İYS)</h2>
           <p className="text-xs text-neutral-500 mt-0.5">

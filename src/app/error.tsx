@@ -15,7 +15,7 @@ export default function GlobalError({
   }, [error]);
 
   return (
-    <div className="min-h-screen bg-[#FBF9F6] text-neutral-900 flex flex-col justify-between p-6 sm:p-12 selection:bg-neutral-900 selection:text-white">
+    <div className="min-h-screen bg-cream text-neutral-900 flex flex-col justify-between p-6 sm:p-12 selection:bg-neutral-900 selection:text-white">
       {/* Top Monogram */}
       <div className="flex justify-between items-center">
         <Link href="/" className="font-serif text-xl font-bold tracking-tight text-neutral-950">
@@ -41,7 +41,7 @@ export default function GlobalError({
         </p>
 
         {error.digest && (
-          <div className="p-3 bg-white border border-[#EAE7E1] rounded-xl text-[11px] font-mono text-neutral-400">
+          <div className="p-3 bg-white border border-stone-brand rounded-xl text-[11px] font-mono text-neutral-400">
             Hata Referans Kodu: {error.digest}
           </div>
         )}
@@ -55,7 +55,7 @@ export default function GlobalError({
           </button>
           <Link
             href="/"
-            className="px-6 py-3 bg-white hover:bg-[#F7F5F0] text-neutral-800 text-xs font-bold uppercase tracking-wider rounded-xl transition-colors border border-[#EAE7E1]"
+            className="px-6 py-3 bg-white hover:bg-sand text-neutral-800 text-xs font-bold uppercase tracking-wider rounded-xl transition-colors border border-stone-brand"
           >
             Ana Sayfaya Dön
           </Link>
@@ -63,7 +63,7 @@ export default function GlobalError({
       </div>
 
       {/* Footer Info */}
-      <div className="text-center text-[11px] text-neutral-400 border-t border-[#EAE7E1] pt-6">
+      <div className="text-center text-[11px] text-neutral-400 border-t border-stone-brand pt-6">
         © {new Date().getFullYear()} SB Giyim Destek Ekibi • destek@sbgiyim.com
       </div>
     </div>

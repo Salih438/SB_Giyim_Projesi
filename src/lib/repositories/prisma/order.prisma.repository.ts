@@ -1,6 +1,6 @@
 import { BasePrismaRepository, type PrismaClientOrTx } from './base.prisma.repository';
 import type { IOrderRepository } from '../interfaces/order.repository.interface';
-import type { OrderEntity, OrderItemEntity, OrderStatus } from '../interfaces/types';
+import type { OrderEntity, OrderItemEntity, OrderStatus, ShippingAddressSnapshot } from '../interfaces/types';
 import type { Prisma } from '@prisma/client';
 
 type OrderWithItems = Prisma.OrderGetPayload<{
@@ -44,6 +44,7 @@ export class PrismaOrderRepository extends BasePrismaRepository implements IOrde
     totalAmount: number;
     discountAmount?: number;
     couponId?: string | null;
+    shippingAddressSnapshot?: ShippingAddressSnapshot | null;
     status?: OrderStatus;
     items: Array<{
       variantId: string;
@@ -57,6 +58,9 @@ export class PrismaOrderRepository extends BasePrismaRepository implements IOrde
         totalAmount: data.totalAmount,
         discountAmount: data.discountAmount ?? 0,
         couponId: data.couponId ?? null,
+        shippingAddressSnapshot: data.shippingAddressSnapshot
+          ? (data.shippingAddressSnapshot as unknown as Prisma.InputJsonValue)
+          : undefined,
         status: data.status ?? 'PENDING',
         items: {
           create: data.items.map((item) => ({
@@ -185,7 +189,59 @@ export class PrismaOrderRepository extends BasePrismaRepository implements IOrde
     return this.mapOrderToEntity(updated);
   }
 
-  private mapOrderToEntity(order: OrderWithItems & { shippingCarrier?: string | null; trackingNumber?: string | null; discountAmount?: number; couponId?: string | null }): OrderEntity {
+  async transitionStatus(
+    id: string,
+    fromStatus: OrderStatus | OrderStatus[],
+    toStatus: OrderStatus,
+    trackingInfo?: { shippingCarrier?: string | null; trackingNumber?: string | null },
+  ): Promise<OrderEntity | null> {
+    const fromStatuses = Array.isArray(fromStatus) ? fromStatus : [fromStatus];
+
+    const result = await this.db.order.updateMany({
+      where: {
+        id,
+        status: { in: fromStatuses as Prisma.EnumOrderStatusFilter['in'] },
+      },
+      data: {
+        status: toStatus,
+        ...(trackingInfo?.shippingCarrier !== undefined && { shippingCarrier: trackingInfo.shippingCarrier }),
+        ...(trackingInfo?.trackingNumber !== undefined && { trackingNumber: trackingInfo.trackingNumber }),
+      },
+    });
+
+    if (result.count === 0) {
+      return null;
+    }
+
+    return this.getById(id);
+  }
+
+  async getPendingExpired(olderThan: Date): Promise<OrderEntity[]> {
+    const orders: OrderWithItems[] = await this.db.order.findMany({
+      where: {
+        status: 'PENDING',
+        createdAt: { lte: olderThan },
+      },
+      include: {
+        items: {
+          include: {
+            variant: {
+              include: {
+                product: {
+                  include: { images: true },
+                },
+              },
+            },
+          },
+        },
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+
+    return orders.map((o) => this.mapOrderToEntity(o));
+  }
+
+  private mapOrderToEntity(order: OrderWithItems & { shippingCarrier?: string | null; trackingNumber?: string | null; discountAmount?: number; couponId?: string | null; shippingAddressSnapshot?: unknown }): OrderEntity {
     return {
       id: order.id,
       userId: order.userId,
@@ -193,6 +249,7 @@ export class PrismaOrderRepository extends BasePrismaRepository implements IOrde
       totalAmount: order.totalAmount,
       discountAmount: order.discountAmount ?? 0,
       couponId: order.couponId ?? null,
+      shippingAddressSnapshot: (order.shippingAddressSnapshot as unknown as ShippingAddressSnapshot) ?? null,
       shippingCarrier: order.shippingCarrier ?? null,
       trackingNumber: order.trackingNumber ?? null,
       createdAt: order.createdAt,

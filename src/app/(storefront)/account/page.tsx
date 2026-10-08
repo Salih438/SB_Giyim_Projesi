@@ -1,5 +1,5 @@
 import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { prisma } from '@/lib/db';
+import { prismaAdmin } from '@/lib/db';
 import { PrismaOrderRepository } from '@/lib/repositories/prisma/order.prisma.repository';
 import { PrismaCartRepository } from '@/lib/repositories/prisma/cart.prisma.repository';
 import { PrismaAddressRepository } from '@/lib/repositories/prisma/address.prisma.repository';
@@ -23,10 +23,10 @@ export default async function CustomerAccountPage() {
     redirect('/login?redirect=/account');
   }
 
-  const orderRepo = new PrismaOrderRepository(prisma);
-  const cartRepo = new PrismaCartRepository(prisma);
-  const addressRepo = new PrismaAddressRepository(prisma);
-  const txManager = new PrismaTransactionManager(prisma);
+  const orderRepo = new PrismaOrderRepository(prismaAdmin);
+  const cartRepo = new PrismaCartRepository(prismaAdmin);
+  const addressRepo = new PrismaAddressRepository(prismaAdmin);
+  const txManager = new PrismaTransactionManager(prismaAdmin);
 
   const orderService = new OrderService(orderRepo, cartRepo, txManager);
   const addressService = new AddressService(addressRepo);
@@ -44,7 +44,7 @@ export default async function CustomerAccountPage() {
       {/* Quick Action Banner Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Default Delivery Address Summary */}
-        <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-6 space-y-3 shadow-xs">
+        <div className="bg-cream border border-stone-brand rounded-3xl p-6 space-y-3 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">
               Varsayılan Teslimat Adresi
@@ -82,7 +82,7 @@ export default async function CustomerAccountPage() {
         </div>
 
         {/* Fashion Sizing & VIP Club Summary */}
-        <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-6 space-y-3 shadow-xs flex flex-col justify-between">
+        <div className="bg-cream border border-stone-brand rounded-3xl p-6 space-y-3 shadow-xs flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-2">
               <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">
@@ -115,7 +115,7 @@ export default async function CustomerAccountPage() {
 
       {/* Recent Orders Section */}
       <div className="space-y-4 pt-2">
-        <div className="flex items-center justify-between border-b border-[#EAE7E1] pb-3">
+        <div className="flex items-center justify-between border-b border-stone-brand pb-3">
           <h2 className="font-serif text-xl font-bold text-neutral-950">Son Siparişlerim</h2>
           {orders.length > 2 && (
             <Link
@@ -131,7 +131,7 @@ export default async function CustomerAccountPage() {
       </div>
 
       {/* Security & Password */}
-      <div className="pt-4 border-t border-[#EAE7E1]">
+      <div className="pt-4 border-t border-stone-brand">
         <AccountPasswordForm />
       </div>
     </div>

@@ -39,7 +39,7 @@ export function AccountHeaderCard({
     : '';
 
   return (
-    <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-6 sm:p-8 shadow-xs">
+    <div className="bg-cream border border-stone-brand rounded-3xl p-6 sm:p-8 shadow-xs">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
         {/* Avatar & Identity */}
         <div className="flex items-center gap-4">
@@ -66,21 +66,21 @@ export function AccountHeaderCard({
 
         {/* Quick Metric Pills */}
         <div className="grid grid-cols-3 gap-3 sm:flex sm:items-center">
-          <div className="bg-white border border-[#EAE7E1] rounded-2xl px-4 py-2.5 text-center min-w-[90px]">
+          <div className="bg-white border border-stone-brand rounded-2xl px-4 py-2.5 text-center min-w-[90px]">
             <span className="text-[10px] uppercase tracking-wider text-neutral-400 font-bold block">
               Siparişler
             </span>
             <span className="font-mono text-base font-bold text-neutral-950">{orderCount}</span>
           </div>
 
-          <div className="bg-white border border-[#EAE7E1] rounded-2xl px-4 py-2.5 text-center min-w-[90px]">
+          <div className="bg-white border border-stone-brand rounded-2xl px-4 py-2.5 text-center min-w-[90px]">
             <span className="text-[10px] uppercase tracking-wider text-neutral-400 font-bold block">
               Adresler
             </span>
             <span className="font-mono text-base font-bold text-neutral-950">{addressCount}</span>
           </div>
 
-          <div className="bg-white border border-[#EAE7E1] rounded-2xl px-4 py-2.5 text-center min-w-[90px]">
+          <div className="bg-white border border-stone-brand rounded-2xl px-4 py-2.5 text-center min-w-[90px]">
             <span className="text-[10px] uppercase tracking-wider text-neutral-400 font-bold block">
               Favoriler
             </span>

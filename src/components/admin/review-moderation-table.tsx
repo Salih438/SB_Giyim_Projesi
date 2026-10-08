@@ -50,7 +50,7 @@ export function ReviewModerationTable({ reviews }: ReviewModerationTableProps) {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Ürün Adı, Yorum veya Kullanıcı ID Ara..."
-            className="w-full pl-9 pr-4 py-2 bg-zinc-900 border border-zinc-800 rounded-xl text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-600"
+            className="w-full pl-9 pr-4 py-2 bg-zinc-900 border border-zinc-800 rounded-xl text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none outline-none focus:border-transparent focus:ring-1 focus:ring-zinc-600"
           />
           <span className="absolute left-3 top-2.5 text-zinc-500 text-xs">🔍</span>
         </div>

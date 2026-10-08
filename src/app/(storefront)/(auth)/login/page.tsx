@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { customerLoginAction } from '@/lib/actions/storefront.auth.actions';
 import Link from 'next/link';
+import { PasswordInput } from '@/components/storefront/auth/password-input';
 
 export default function CustomerLoginPage() {
   const searchParams = useSearchParams();
@@ -33,7 +34,7 @@ export default function CustomerLoginPage() {
 
   return (
     <div className="min-h-[75vh] flex items-center justify-center px-4 py-16">
-      <div className="w-full max-w-md bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-8 sm:p-10 shadow-xs space-y-6">
+      <div className="w-full max-w-md bg-cream border border-stone-brand rounded-3xl p-8 sm:p-10 shadow-xs space-y-6">
         <div className="text-center space-y-2">
           <span className="font-serif text-xl font-black tracking-[0.2em] text-neutral-950 uppercase block">
             SB GİYİM
@@ -70,7 +71,7 @@ export default function CustomerLoginPage() {
               name="email"
               required
               placeholder="ornek@domain.com"
-              className="w-full px-4 py-2.5 bg-white border border-[#EAE7E1] rounded-xl text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900 transition-colors"
+              className="w-full px-4 py-2.5 bg-white border border-stone-brand rounded-xl text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900 transition-colors"
             />
           </div>
 
@@ -89,13 +90,11 @@ export default function CustomerLoginPage() {
                 Şifremi Unuttum
               </Link>
             </div>
-            <input
+            <PasswordInput
               id="login-password"
-              type="password"
               name="password"
               required
               placeholder="••••••••"
-              className="w-full px-4 py-2.5 bg-white border border-[#EAE7E1] rounded-xl text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900 transition-colors"
             />
           </div>
 
@@ -108,7 +107,7 @@ export default function CustomerLoginPage() {
           </button>
         </form>
 
-        <div className="border-t border-[#EAE7E1] pt-6 text-center text-xs text-neutral-500">
+        <div className="border-t border-stone-brand pt-6 text-center text-xs text-neutral-500">
           Henüz üye değil misiniz?{' '}
           <Link
             href="/register"

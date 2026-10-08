@@ -1,7 +1,7 @@
 'use server';
 
 import { createSupabaseServerClient } from '../supabase/server';
-import { prisma } from '../db';
+import { prismaAdmin } from '../db';
 import { PrismaOrderRepository } from '../repositories/prisma/order.prisma.repository';
 import { PrismaCartRepository } from '../repositories/prisma/cart.prisma.repository';
 import { PrismaVariantRepository } from '../repositories/prisma/variant.prisma.repository';
@@ -64,10 +64,10 @@ export async function createCheckoutSessionAction(input: {
       };
     }
 
-    const orderRepo = new PrismaOrderRepository(prisma);
-    const cartRepo = new PrismaCartRepository(prisma);
-    const variantRepo = new PrismaVariantRepository(prisma);
-    const txManager = new PrismaTransactionManager(prisma);
+    const orderRepo = new PrismaOrderRepository(prismaAdmin);
+    const cartRepo = new PrismaCartRepository(prismaAdmin);
+    const variantRepo = new PrismaVariantRepository(prismaAdmin);
+    const txManager = new PrismaTransactionManager(prismaAdmin);
 
     const orderService = new OrderService(orderRepo, cartRepo, txManager);
     const cartService = new CartService(cartRepo, variantRepo);
@@ -84,12 +84,13 @@ export async function createCheckoutSessionAction(input: {
     // Express shipping is fixed 59.90 TL, standard shipping is computed server-side by OrderService based on post-discount subtotal
     const shippingAmount = parsed.data.deliveryMethod === 'express' ? 5990 : undefined;
 
-    // Atomic order creation, coupon validation & reservation, inventory decrement
+    // Atomic order creation, coupon validation & reservation, inventory decrement, shipping address snapshot
     const order = await orderService.createFromCart({
       cartId: userCart.id,
       userId: user.id,
       couponCode: parsed.data.couponCode,
       shippingAmount,
+      shippingAddress: parsed.data.shippingAddress,
     });
 
     // Determine host for redirect URLs

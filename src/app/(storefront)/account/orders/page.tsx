@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/db';
+import { prismaAdmin } from '@/lib/db';
 import { PrismaOrderRepository } from '@/lib/repositories/prisma/order.prisma.repository';
 import { PrismaCartRepository } from '@/lib/repositories/prisma/cart.prisma.repository';
 import { PrismaTransactionManager } from '@/lib/repositories/prisma/transaction.prisma.manager';
@@ -19,9 +19,9 @@ export default async function CustomerOrdersPage() {
     redirect('/login?redirect=/account/orders');
   }
 
-  const orderRepo = new PrismaOrderRepository(prisma);
-  const cartRepo = new PrismaCartRepository(prisma);
-  const txManager = new PrismaTransactionManager(prisma);
+  const orderRepo = new PrismaOrderRepository(prismaAdmin);
+  const cartRepo = new PrismaCartRepository(prismaAdmin);
+  const txManager = new PrismaTransactionManager(prismaAdmin);
   const orderService = new OrderService(orderRepo, cartRepo, txManager);
 
   const orders = await orderService.listByUser(user.id);

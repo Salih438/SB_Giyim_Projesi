@@ -1,7 +1,7 @@
 'use server';
 
 import { getActiveCartContext } from '../cart/cart-session';
-import { prisma } from '../db';
+import { prismaAdmin } from '../db';
 import { PrismaInventoryRepository } from '../repositories/prisma/inventory.prisma.repository';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
@@ -54,7 +54,7 @@ export async function addToCartAction(input: {
       return { success: false, error: parsed.error.issues[0]?.message ?? 'Invalid input' };
     }
 
-    const inventoryRepo = new PrismaInventoryRepository(prisma);
+    const inventoryRepo = new PrismaInventoryRepository(prismaAdmin);
     const { cart, cartService } = await getActiveCartContext({ createGuestCookie: true });
 
     // Check existing quantity of this variant already in cart
@@ -112,7 +112,7 @@ export async function updateCartItemQuantityAction(input: {
     }
 
     if (parsed.data.quantity > 0) {
-      const inventoryRepo = new PrismaInventoryRepository(prisma);
+      const inventoryRepo = new PrismaInventoryRepository(prismaAdmin);
       const inv = await inventoryRepo.getByVariantId(item.variantId);
       const availableStock = inv?.quantity ?? 0;
 

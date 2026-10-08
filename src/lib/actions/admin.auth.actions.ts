@@ -1,10 +1,11 @@
 'use server';
 
 import { createSupabaseServerClient } from '../supabase/server';
-import { prisma } from '../db';
+import { prismaAdmin } from '../db';
 import { PrismaProfileRepository } from '../repositories/prisma/profile.prisma.repository';
 import { redirect } from 'next/navigation';
 import { adminLoginSchema } from '../validations/auth.validation';
+import { checkRateLimitAsync } from '../security/rate-limiter';
 
 
 export interface ActionResult<T = unknown> {
@@ -25,6 +26,15 @@ export async function adminLoginAction(formData: FormData): Promise<ActionResult
     };
   }
 
+  // Rate Limiting: max 5 login attempts per minute for admin credentials
+  const rateCheck = await checkRateLimitAsync(`admin_login:${parsed.data.email.toLowerCase()}`, 5, 60000);
+  if (!rateCheck.success) {
+    return {
+      success: false,
+      error: `Çok fazla başarısız giriş denemesi. Lütfen ${rateCheck.reset} saniye sonra tekrar deneyin.`,
+    };
+  }
+
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.signInWithPassword({
     email: parsed.data.email,
@@ -39,7 +49,7 @@ export async function adminLoginAction(formData: FormData): Promise<ActionResult
   }
 
   // Check admin role
-  const profileRepo = new PrismaProfileRepository(prisma);
+  const profileRepo = new PrismaProfileRepository(prismaAdmin);
   const profile = await profileRepo.getById(data.user.id);
 
   if (!profile || profile.role !== 'ADMIN') {

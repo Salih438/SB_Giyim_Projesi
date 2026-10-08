@@ -6,6 +6,13 @@ import { useState } from 'react';
 import type { ProductEntity } from '@/lib/repositories/interfaces/types';
 import { QuickViewModal } from './quick-view-modal';
 import { useWishlist } from '@/lib/hooks/use-wishlist';
+import { ProductPlaceholder } from './product-placeholder';
+
+/** Timestamp captured at module load — used to determine "new product" badge eligibility. */
+const MODULE_LOAD_TIME = Date.now();
+
+/** Products created within 30 days of page load are considered new. */
+const NEW_PRODUCT_THRESHOLD_MS = 30 * 24 * 60 * 60 * 1000;
 
 interface ProductCardProps {
   product: ProductEntity;
@@ -29,6 +36,12 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
   const totalStock =
     product.variants?.reduce((acc, v) => acc + (v.inventory?.quantity ?? 0), 0) ?? 0;
   const isOutOfStock = Boolean(product.variants && product.variants.length > 0 && totalStock <= 0);
+
+  // Only show "YENİ" badge for products added in the last 30 days
+  const isNewProduct = Boolean(
+    product.createdAt &&
+      MODULE_LOAD_TIME - new Date(product.createdAt).getTime() < NEW_PRODUCT_THRESHOLD_MS,
+  );
 
   // Extract unique colors & sizes
   const colors = Array.from(
@@ -75,7 +88,7 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
         onMouseLeave={() => setIsHovered(false)}
       >
         {/* Product Image Stage (Aspect 3/4) */}
-        <div className="relative aspect-[3/4] bg-[#F7F5F0] rounded-2xl overflow-hidden mb-3 border border-[#EAE7E1]">
+        <div className="relative aspect-[3/4] bg-sand rounded-2xl overflow-hidden mb-3 border border-stone-brand">
           <Link href={productUrl} className="w-full h-full block relative">
             {activeImg ? (
               <Image
@@ -83,13 +96,11 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
                 alt={product.name}
                 fill
                 priority={priority}
-                sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
                 className="object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
               />
             ) : (
-              <div className="w-full h-full flex items-center justify-center text-4xl select-none text-neutral-300 bg-[#FBF9F6]">
-                👔
-              </div>
+              <ProductPlaceholder iconClassName="w-12 h-12 opacity-40" />
             )}
           </Link>
 
@@ -99,11 +110,11 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
               <span className="px-2.5 py-1 bg-neutral-900/90 text-white text-[10px] font-bold tracking-widest uppercase rounded-md shadow-xs backdrop-blur-xs">
                 TÜKENDİ
               </span>
-            ) : (
+            ) : isNewProduct ? (
               <span className="px-2.5 py-1 bg-white/95 text-neutral-950 text-[10px] font-bold tracking-widest uppercase rounded-md shadow-xs border border-neutral-200 backdrop-blur-xs">
-                YENİ SEZON
+                YENİ
               </span>
-            )}
+            ) : null}
           </div>
 
           {/* Floating Wishlist Button with Enhanced Touch Target */}
@@ -200,7 +211,17 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
                               ? '#e6dfd5'
                               : c.toLowerCase() === 'haki' || c.toLowerCase() === 'khaki'
                               ? '#57534e'
-                              : '#737373',
+                              : c.toLowerCase() === 'mavi' || c.toLowerCase() === 'blue'
+                              ? '#3b82f6'
+                              : c.toLowerCase() === 'kırmızı' || c.toLowerCase() === 'red'
+                              ? '#ef4444'
+                              : c.toLowerCase() === 'yeşil' || c.toLowerCase() === 'green'
+                              ? '#22c55e'
+                              : c.toLowerCase() === 'kahverengi' || c.toLowerCase() === 'brown'
+                              ? '#92400e'
+                              : c.toLowerCase() === 'gri' || c.toLowerCase() === 'grey' || c.toLowerCase() === 'gray'
+                              ? '#9ca3af'
+                              : '#a8a29e',
                         }}
                         title={c}
                       />
@@ -216,6 +237,9 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
             {sizes.length > 0 && (
               <span className="text-[10px] text-neutral-400 font-sans tracking-wider uppercase">
                 {sizes.slice(0, 4).join(' • ')}
+                {sizes.length > 4 && (
+                  <span className="text-neutral-300"> +{sizes.length - 4}</span>
+                )}
               </span>
             )}
           </div>

@@ -2,7 +2,19 @@
 
 import { adminSignOutAction } from '@/lib/actions/admin.auth.actions';
 import { useState, useTransition } from 'react';
+import { usePathname } from 'next/navigation';
 import { AdminMobileDrawer } from './admin-sidebar';
+
+const ADMIN_PAGE_TITLES: Record<string, string> = {
+  '/admin': 'Genel Bakış',
+  '/admin/products': 'Ürün Yönetimi',
+  '/admin/categories': 'Kategori Yönetimi',
+  '/admin/orders': 'Siparişler',
+  '/admin/coupons': 'Kupon & İndirimler',
+  '/admin/reviews': 'Değerlendirmeler',
+  '/admin/pages': 'Sayfa Yönetimi',
+  '/admin/settings': 'Ayarlar',
+};
 
 interface AdminHeaderProps {
   email?: string;
@@ -11,6 +23,15 @@ interface AdminHeaderProps {
 export function AdminHeader({ email }: AdminHeaderProps) {
   const [isPending, startTransition] = useTransition();
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const pathname = usePathname();
+
+  // Determine current page title based on exact match or prefix
+  const currentTitle =
+    ADMIN_PAGE_TITLES[pathname] ||
+    Object.entries(ADMIN_PAGE_TITLES).find(
+      ([path]) => path !== '/admin' && pathname.startsWith(path),
+    )?.[1] ||
+    'Yönetim Paneli';
 
   return (
     <>
@@ -28,7 +49,11 @@ export function AdminHeader({ email }: AdminHeaderProps) {
             </svg>
           </button>
 
-          <h1 className="text-xs sm:text-sm font-medium text-zinc-400">Yönetim Paneli</h1>
+          <div className="flex items-center gap-2 text-xs sm:text-sm">
+            <span className="text-zinc-500 hidden sm:inline">Admin</span>
+            <span className="text-zinc-600 hidden sm:inline" aria-hidden="true">/</span>
+            <h1 className="font-semibold text-zinc-200">{currentTitle}</h1>
+          </div>
         </div>
 
         <div className="flex items-center gap-3 sm:gap-4">

@@ -78,4 +78,30 @@ describe('ResendEmailProvider', () => {
     expect(result.success).toBe(true);
     expect(result.messageId).toMatch(/^msg_mock_/);
   });
+
+  it('generates and mock-dispatches order cancellation email', async () => {
+    const provider = new ResendEmailProvider();
+    const result = await provider.sendOrderCancellation({
+      to: 'customer@example.com',
+      order: sampleOrder,
+      customerName: 'Ahmet Yılmaz',
+      reason: 'Zaman aşımı',
+    });
+
+    expect(result.success).toBe(true);
+    expect(result.messageId).toMatch(/^msg_mock_/);
+  });
+
+  it('generates and mock-dispatches order refund email', async () => {
+    const provider = new ResendEmailProvider();
+    const result = await provider.sendOrderRefund({
+      to: 'customer@example.com',
+      order: sampleOrder,
+      refundAmount: sampleOrder.totalAmount,
+      customerName: 'Ahmet Yılmaz',
+    });
+
+    expect(result.success).toBe(true);
+    expect(result.messageId).toMatch(/^msg_mock_/);
+  });
 });

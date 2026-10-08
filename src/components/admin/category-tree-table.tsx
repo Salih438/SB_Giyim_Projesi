@@ -95,7 +95,7 @@ export function CategoryTreeTable({ categories }: CategoryTreeTableProps) {
               value={name}
               onChange={(e) => handleNameChange(e.target.value)}
               placeholder="Örn: Ayakkabılar"
-              className="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-sm text-zinc-100 focus:outline-none focus:border-orange-500"
+              className="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-sm text-zinc-100 focus:outline-none outline-none focus:border-transparent focus:ring-1 focus:ring-orange-500"
             />
           </div>
 
@@ -109,7 +109,7 @@ export function CategoryTreeTable({ categories }: CategoryTreeTableProps) {
               value={slug}
               onChange={(e) => setSlug(e.target.value)}
               placeholder="ayakkabilar"
-              className="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-sm text-zinc-100 font-mono focus:outline-none focus:border-orange-500"
+              className="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-sm text-zinc-100 font-mono focus:outline-none outline-none focus:border-transparent focus:ring-1 focus:ring-orange-500"
             />
           </div>
 
@@ -120,7 +120,7 @@ export function CategoryTreeTable({ categories }: CategoryTreeTableProps) {
             <select
               value={parentId}
               onChange={(e) => setParentId(e.target.value)}
-              className="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-sm text-zinc-100 focus:outline-none focus:border-orange-500"
+              className="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-sm text-zinc-100 focus:outline-none outline-none focus:border-transparent focus:ring-1 focus:ring-orange-500"
             >
               <option value="">-- Ana Kategori (Üst Kategori Yok) --</option>
               {categories.map((c) => (
@@ -156,7 +156,7 @@ export function CategoryTreeTable({ categories }: CategoryTreeTableProps) {
             </p>
           ) : (
             categories.map((parent) => (
-              <div key={parent.id} className="pt-3 first:pt-0">
+              <div key={parent.id} className="[&:not(:first-child)]:pt-3">
                 <div className="flex items-center justify-between py-2 px-3 bg-zinc-950/60 rounded-lg border border-zinc-800">
                   <div className="flex items-center gap-3">
                     <span className="text-base">📁</span>

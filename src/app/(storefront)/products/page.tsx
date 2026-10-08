@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { prisma } from '@/lib/db';
+import { prismaAdmin } from '@/lib/db';
 import { PrismaProductRepository } from '@/lib/repositories/prisma/product.prisma.repository';
 import { PrismaCategoryRepository } from '@/lib/repositories/prisma/category.prisma.repository';
 import { ProductService } from '@/lib/services/product.service';
@@ -55,8 +55,8 @@ const TRENDING_SEARCH_TERMS = ['Keten Gömlek', 'Oversize T-Shirt', 'Triko Kazak
 export default async function ProductsPage({ searchParams }: ProductsPageProps) {
   const params = await searchParams;
 
-  const productRepo = new PrismaProductRepository(prisma);
-  const categoryRepo = new PrismaCategoryRepository(prisma);
+  const productRepo = new PrismaProductRepository(prismaAdmin);
+  const categoryRepo = new PrismaCategoryRepository(prismaAdmin);
 
   const productService = new ProductService(productRepo);
   const categoryService = new CategoryService(categoryRepo);
@@ -113,13 +113,19 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
       {/* Header & Results Count */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 border-b border-[#EAE7E1] pb-6">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 border-b border-stone-brand pb-6">
         <div>
-          <div className="flex items-center gap-2 text-[11px] font-bold text-neutral-500 uppercase tracking-widest mb-1">
-            <Link href="/" className="hover:text-neutral-950">Ana Sayfa</Link>
-            <span>/</span>
-            <span className="text-neutral-900">Katalog</span>
-          </div>
+          <nav aria-label="breadcrumb" className="text-[11px] font-bold text-neutral-500 uppercase tracking-widest mb-1">
+            <ol className="flex items-center gap-2">
+              <li className="inline-flex items-center">
+                <Link href="/" className="hover:text-neutral-950 transition-colors">Ana Sayfa</Link>
+              </li>
+              <li aria-hidden="true" className="select-none text-neutral-300">/</li>
+              <li className="inline-flex items-center" aria-current="page">
+                <span className="text-neutral-900">Katalog</span>
+              </li>
+            </ol>
+          </nav>
           <h1 className="font-serif text-3xl sm:text-4xl font-bold text-neutral-950 tracking-tight">
             {params.search ? `"${params.search}" Arama Sonuçları` : 'Tüm Koleksiyon'}
           </h1>
@@ -150,7 +156,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
             className={`px-3 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider whitespace-nowrap transition-all border ${
               !params.category
                 ? 'bg-neutral-950 text-white border-neutral-950'
-                : 'bg-white text-neutral-700 border-[#EAE7E1] hover:border-neutral-400'
+                : 'bg-white text-neutral-700 border-stone-brand hover:border-neutral-400'
             }`}
           >
             Tümü
@@ -159,7 +165,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
             <Link
               key={c.id}
               href={`/category/${c.slug}`}
-              className="px-3 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider whitespace-nowrap bg-white text-neutral-700 border border-[#EAE7E1] hover:border-neutral-400 transition-all"
+              className="px-3 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider whitespace-nowrap bg-white text-neutral-700 border border-stone-brand hover:border-neutral-400 transition-all"
             >
               {c.name}
             </Link>
@@ -173,7 +179,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
 
         <div className="flex-1 space-y-8">
           {productsData.items.length === 0 ? (
-            <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-12 sm:p-16 text-center space-y-6">
+            <div className="bg-cream border border-stone-brand rounded-3xl p-12 sm:p-16 text-center space-y-6">
               <span className="text-5xl opacity-40 select-none">🔍</span>
               <div className="space-y-2">
                 <h3 className="font-serif text-xl font-bold text-neutral-900">
@@ -196,7 +202,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
                     <Link
                       key={term}
                       href={`/products?search=${encodeURIComponent(term)}`}
-                      className="px-3 py-1.5 bg-white hover:bg-neutral-950 hover:text-white border border-[#EAE7E1] rounded-full text-xs text-neutral-800 transition-all font-medium"
+                      className="px-3 py-1.5 bg-white hover:bg-neutral-950 hover:text-white border border-stone-brand rounded-full text-xs text-neutral-800 transition-all font-medium"
                     >
                       🔥 {term}
                     </Link>
@@ -215,8 +221,8 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
             </div>
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6">
-              {productsData.items.map((product) => (
-                <ProductCard key={product.id} product={product} />
+              {productsData.items.map((product, i) => (
+                <ProductCard key={product.id} product={product} priority={i < 4} />
               ))}
             </div>
           )}

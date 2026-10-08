@@ -149,6 +149,15 @@ export interface PaymentEntity {
   updatedAt: Date;
 }
 
+export interface ShippingAddressSnapshot {
+  fullName: string;
+  addressLine: string;
+  city: string;
+  district: string;
+  postalCode: string;
+  phone: string;
+}
+
 export interface OrderEntity {
   id: string;
   userId: string;
@@ -156,12 +165,21 @@ export interface OrderEntity {
   totalAmount: number; // snapshot in kuruş
   discountAmount: number; // snapshot in kuruş (0 = no discount)
   couponId?: string | null;
+  shippingAddressSnapshot?: ShippingAddressSnapshot | null;
   shippingCarrier?: string | null;
   trackingNumber?: string | null;
   createdAt: Date;
   updatedAt: Date;
   items?: OrderItemEntity[];
   payment?: PaymentEntity | null;
+}
+
+export interface CouponUsageEntity {
+  id: string;
+  couponId: string;
+  userId: string;
+  orderId?: string | null;
+  createdAt: Date;
 }
 
 export interface CouponEntity {

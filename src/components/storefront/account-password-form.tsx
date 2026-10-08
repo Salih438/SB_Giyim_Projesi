@@ -29,7 +29,7 @@ export function AccountPasswordForm() {
   };
 
   return (
-    <div className="bg-[#FBF9F6] border border-[#EAE7E1] rounded-3xl p-6 sm:p-8 space-y-6">
+    <div className="bg-cream border border-stone-brand rounded-3xl p-6 sm:p-8 space-y-6">
       <div>
         <h2 className="text-base font-bold text-neutral-950">Güvenlik & Şifre Değiştir</h2>
         <p className="text-xs text-neutral-500 mt-0.5">
@@ -63,7 +63,7 @@ export function AccountPasswordForm() {
             name="password"
             required
             placeholder="••••••••"
-            className="w-full px-4 py-2.5 bg-white border border-[#EAE7E1] rounded-xl text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900 transition-colors"
+            className="w-full px-4 py-2.5 bg-white border border-stone-brand rounded-xl text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900 transition-colors"
           />
         </div>
 
@@ -80,7 +80,7 @@ export function AccountPasswordForm() {
             name="confirmPassword"
             required
             placeholder="••••••••"
-            className="w-full px-4 py-2.5 bg-white border border-[#EAE7E1] rounded-xl text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900 transition-colors"
+            className="w-full px-4 py-2.5 bg-white border border-stone-brand rounded-xl text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900 transition-colors"
           />
         </div>
 
