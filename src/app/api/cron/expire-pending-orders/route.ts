@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
     const expiredPendingOrders = await orderRepo.getPendingExpired(cutoff);
 
     let cancelledCount = 0;
-    const errors: Array<{ orderId: string; error: string }> = [];
+    let errorCount = 0;
 
     for (const order of expiredPendingOrders) {
       try {
@@ -44,9 +44,8 @@ export async function GET(req: NextRequest) {
           console.log(`[Cron:ExpireOrders] Cancelled stale pending order: ${order.id}`);
         }
       } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : String(err);
-        console.error(`[Cron:ExpireOrders] Error expiring order ${order.id}:`, msg);
-        errors.push({ orderId: order.id, error: msg });
+        errorCount++;
+        console.error(`[Cron:ExpireOrders] Error expiring order ${order.id}:`, err instanceof Error ? err.message : 'Unknown error');
       }
     }
 
@@ -54,11 +53,10 @@ export async function GET(req: NextRequest) {
       success: true,
       scannedCount: expiredPendingOrders.length,
       cancelledCount,
-      errors: errors.length > 0 ? errors : undefined,
+      failedCount: errorCount,
     });
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Cron handler error';
-    console.error('[Cron:ExpireOrders] Fatal error:', message);
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error('[Cron:ExpireOrders] Fatal error:', error instanceof Error ? error.message : 'Unknown error');
+    return NextResponse.json({ error: 'Unable to process expired orders' }, { status: 500 });
   }
 }

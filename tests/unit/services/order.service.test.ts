@@ -155,21 +155,45 @@ describe('OrderService', () => {
       const created = await orderRepo.create({
         userId: validUserId,
         totalAmount: 1000,
-        status: 'PENDING',
+        status: 'PROCESSING',
         items: [],
       });
 
-      // PENDING -> PROCESSING
-      const proc = await service.updateStatus(created.id, 'PROCESSING');
-      expect(proc.status).toBe('PROCESSING');
-
-      // PROCESSING -> SHIPPED
+      // The payment callback owns PENDING -> PROCESSING; admin actions only advance fulfillment.
       const shipped = await service.updateStatus(created.id, 'SHIPPED');
       expect(shipped.status).toBe('SHIPPED');
 
       // SHIPPED -> DELIVERED
       const delivered = await service.updateStatus(created.id, 'DELIVERED');
       expect(delivered.status).toBe('DELIVERED');
+    });
+
+    it('does not allow admin status updates to mark an unpaid order as processing', async () => {
+      const pending = await orderRepo.create({ userId: validUserId, totalAmount: 1000, status: 'PENDING', items: [] });
+      await expect(service.updateStatus(pending.id, 'PROCESSING')).rejects.toThrow(InvalidOrderStatusTransitionError);
+      expect((await orderRepo.getById(pending.id))?.status).toBe('PENDING');
+    });
+
+    it('releases a pending order reservation exactly once when an admin cancels it', async () => {
+      const product = await productRepo.create({ name: 'Reserve Test', basePrice: 10000, categoryId: 'cat_test' });
+      const variant = await variantRepo.create({ productId: product.id, color: 'Black', size: 'M', sku: 'RESERVE-M' });
+      variant.product = product;
+      await inventoryRepo.upsertStock(variant.id, 5);
+      const cart = await cartRepo.getOrCreateForUser(validUserId);
+      await cartRepo.addItem(cart.id, variant.id, 2);
+      const order = await service.createFromCart({ cartId: cart.id, userId: validUserId });
+
+      const cancelled = await service.updateStatus(order.id, 'CANCELLED');
+
+      expect(cancelled.status).toBe('CANCELLED');
+      expect((await inventoryRepo.getByVariantId(variant.id))?.quantity).toBe(5);
+    });
+
+    it('rejects direct cancellation of a paid order so the refund flow must be used', async () => {
+      const paidOrder = await orderRepo.create({ userId: validUserId, totalAmount: 1000, status: 'PROCESSING', items: [] });
+
+      await expect(service.updateStatus(paidOrder.id, 'CANCELLED')).rejects.toThrow(InvalidOrderStatusTransitionError);
+      expect((await orderRepo.getById(paidOrder.id))?.status).toBe('PROCESSING');
     });
 
     it('rejects invalid state transition from CANCELLED to PENDING', async () => {
@@ -297,4 +321,3 @@ describe('OrderService', () => {
   });
 
 });
-

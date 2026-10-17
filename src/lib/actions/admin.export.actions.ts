@@ -1,5 +1,7 @@
 'use server';
 
+import { safeActionErrorMessage } from '../security/action-error';
+
 import { createSupabaseServerClient } from '../supabase/server';
 import { prismaAdmin } from '../db';
 import { PrismaProfileRepository } from '../repositories/prisma/profile.prisma.repository';
@@ -75,7 +77,7 @@ export async function adminExportOrdersCSVAction(): Promise<{
     const filename = `sb_giyim_siparisler_${new Date().toISOString().slice(0, 10)}.csv`;
     return { success: true, csvContent, filename };
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'CSV dışa aktarma hatası';
+    const message = safeActionErrorMessage(error, 'CSV dışa aktarma hatası');
     return { success: false, error: message };
   }
 }
@@ -146,7 +148,7 @@ export async function adminExportInventoryCSVAction(): Promise<{
     const filename = `sb_giyim_stok_raporu_${new Date().toISOString().slice(0, 10)}.csv`;
     return { success: true, csvContent, filename };
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Stok CSV dışa aktarma hatası';
+    const message = safeActionErrorMessage(error, 'Stok CSV dışa aktarma hatası');
     return { success: false, error: message };
   }
 }

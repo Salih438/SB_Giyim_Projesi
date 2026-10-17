@@ -2,6 +2,7 @@ import type { IOrderRepository } from '../repositories/interfaces/order.reposito
 import type { ICartRepository } from '../repositories/interfaces/cart.repository.interface';
 import type { ITransactionManager } from '../repositories/interfaces/transaction.interface';
 import type { IPaymentProvider } from '../payments/interfaces/payment.provider.interface';
+import type { PaymentProvider as ISimulatedPaymentProvider } from './payment/PaymentProvider.interface';
 import type { OrderEntity, OrderStatus } from '../repositories/interfaces/types';
 import {
   CartNotFoundError,
@@ -263,7 +264,7 @@ export class OrderService {
   async refundAndCancelOrder(
     orderId: string,
     caller: { userId?: string; role?: 'CUSTOMER' | 'ADMIN' },
-    paymentProvider?: IPaymentProvider,
+    paymentProvider?: IPaymentProvider | ISimulatedPaymentProvider,
   ): Promise<OrderEntity> {
     if (caller.role !== 'ADMIN') {
       throw new UnauthorizedOrderAccessError(orderId);
@@ -287,7 +288,13 @@ export class OrderService {
     // Phase 1: External Payment Provider Refund
     if (paymentProvider) {
       const paymentRef = order.payment?.paymentIntentId || order.id;
-      await paymentProvider.refundPayment(paymentRef, order.totalAmount);
+      if (order.payment?.provider === 'simulated' && 'refund' in paymentProvider) {
+        await paymentProvider.refund(paymentRef, order.totalAmount);
+      } else if ('refundPayment' in paymentProvider) {
+        await paymentProvider.refundPayment(paymentRef, order.totalAmount);
+      } else {
+        throw new Error('A matching payment refund provider is required.');
+      }
     }
 
     // Phase 2: Atomic Database State & Inventory Rollback
@@ -391,15 +398,34 @@ export class OrderService {
       return existing;
     }
 
+    if (targetStatus === 'CANCELLED') {
+      if (currentStatus !== 'PENDING') {
+        throw new InvalidOrderStatusTransitionError(currentStatus, targetStatus);
+      }
+      return this.handlePaymentFailure(validated.orderId);
+    }
+
+    if (currentStatus === 'PENDING' && targetStatus === 'PROCESSING') {
+      throw new InvalidOrderStatusTransitionError(currentStatus, targetStatus);
+    }
+
     const allowed = allowedTransitions[currentStatus] ?? [];
     if (currentStatus !== targetStatus && !allowed.includes(targetStatus)) {
       throw new InvalidOrderStatusTransitionError(currentStatus, targetStatus);
     }
 
-    return this.orderRepo.updateStatus(validated.orderId, targetStatus, {
-      shippingCarrier: validated.shippingCarrier,
-      trackingNumber: validated.trackingNumber,
+    return this.txManager.run(async (ctx) => {
+      const transitioned = await ctx.orders.transitionStatus(
+        validated.orderId,
+        currentStatus,
+        targetStatus,
+        { shippingCarrier: validated.shippingCarrier, trackingNumber: validated.trackingNumber },
+      );
+      if (transitioned) return transitioned;
+
+      const latest = await ctx.orders.getById(validated.orderId);
+      if (!latest) throw new OrderNotFoundError(validated.orderId);
+      throw new InvalidOrderStatusTransitionError(latest.status, targetStatus);
     });
   }
 }
-

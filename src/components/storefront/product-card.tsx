@@ -95,7 +95,8 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
                 src={activeImg}
                 alt={product.name}
                 fill
-                priority={priority}
+                loading={priority ? 'eager' : 'lazy'}
+                fetchPriority={priority ? 'high' : 'auto'}
                 sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
                 className="object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
               />

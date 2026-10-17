@@ -1,5 +1,7 @@
 'use server';
 
+import { safeActionErrorMessage } from '../security/action-error';
+
 import { requireAdminUser } from '../auth/admin-guard';
 import { uploadProductImageToStorage, type StorageUploadResult } from '../storage/supabase-storage';
 
@@ -31,7 +33,7 @@ export async function uploadProductImageAction(formData: FormData): Promise<Stor
 
     return await uploadProductImageToStorage(buffer, file.name, fileType);
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Yükleme başarısız oldu';
+    const message = safeActionErrorMessage(error, 'Yükleme başarısız oldu');
     return { success: false, error: message };
   }
 }

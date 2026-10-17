@@ -1,5 +1,7 @@
 'use server';
 
+import { safeActionErrorMessage } from '../security/action-error';
+
 import { createSupabaseServerClient } from '../supabase/server';
 import { prismaAdmin } from '../db';
 import { PrismaAddressRepository } from '../repositories/prisma/address.prisma.repository';
@@ -30,7 +32,7 @@ export async function createAddressAction(
 
     return { success: true, data: created };
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Adres kaydedilemedi.';
+    const message = safeActionErrorMessage(error, 'Adres kaydedilemedi.');
     return { success: false, error: message };
   }
 }
@@ -58,7 +60,7 @@ export async function updateAddressAction(
 
     return { success: true, data: updated };
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Adres güncellenemedi.';
+    const message = safeActionErrorMessage(error, 'Adres güncellenemedi.');
     return { success: false, error: message };
   }
 }
@@ -86,7 +88,7 @@ export async function deleteAddressAction(
 
     return { success: true };
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Adres silinemedi.';
+    const message = safeActionErrorMessage(error, 'Adres silinemedi.');
     return { success: false, error: message };
   }
 }
@@ -114,7 +116,7 @@ export async function setDefaultAddressAction(
 
     return { success: true };
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Varsayılan adres ayarlanamadı.';
+    const message = safeActionErrorMessage(error, 'Varsayılan adres ayarlanamadı.');
     return { success: false, error: message };
   }
 }

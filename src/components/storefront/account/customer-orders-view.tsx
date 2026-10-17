@@ -176,7 +176,7 @@ export function CustomerOrdersView({ orders }: CustomerOrdersViewProps) {
                 return (
                   <div
                     key={item.id}
-                    className="[&:not(:first-child)]:pt-3.5 [&:not(:last-child)]:pb-3.5 flex items-center justify-between gap-4 text-xs"
+                    className="not-first:pt-3.5 not-last:pb-3.5 flex items-center justify-between gap-4 text-xs"
                   >
                     <div className="flex items-center gap-3.5">
                       <div className="w-12 h-14 rounded-xl bg-white overflow-hidden flex-shrink-0 relative border border-stone-brand">

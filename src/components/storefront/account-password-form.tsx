@@ -63,7 +63,7 @@ export function AccountPasswordForm() {
             name="password"
             required
             placeholder="••••••••"
-            className="w-full px-4 py-2.5 bg-white border border-stone-brand rounded-xl text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900 transition-colors"
+            className="w-full px-4 py-2.5 bg-white border border-stone-brand rounded-xl text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-900 transition-colors"
           />
         </div>
 
@@ -80,7 +80,7 @@ export function AccountPasswordForm() {
             name="confirmPassword"
             required
             placeholder="••••••••"
-            className="w-full px-4 py-2.5 bg-white border border-stone-brand rounded-xl text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900 transition-colors"
+            className="w-full px-4 py-2.5 bg-white border border-stone-brand rounded-xl text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-900 transition-colors"
           />
         </div>
 

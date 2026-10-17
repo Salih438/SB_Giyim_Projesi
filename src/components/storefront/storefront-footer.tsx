@@ -31,13 +31,13 @@ export function StorefrontFooter({
   const twitter = settings['social_twitter'] || 'https://x.com';
 
   const [newsletterEmail, setNewsletterEmail] = useState('');
-  const [newsletterSubmitted, setNewsletterSubmitted] = useState(false);
+  const [newsletterUnavailable, setNewsletterUnavailable] = useState(false);
 
-  /** Handles newsletter subscription form submit. Backend integration pending — shows confirmation for now. */
+  /** Explains that subscriptions are unavailable until a backend endpoint exists. */
   const handleNewsletterSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newsletterEmail.trim()) return;
-    setNewsletterSubmitted(true);
+    setNewsletterUnavailable(true);
   };
 
   return (
@@ -112,10 +112,9 @@ export function StorefrontFooter({
               <p className="text-[11px] text-neutral-500 mb-3">
                 Yeni sezon koleksiyonları ve özel davetlerden ilk siz haberdar olun.
               </p>
-              {newsletterSubmitted ? (
-                <div className="flex items-center gap-2 text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-4 py-2.5 max-w-sm">
-                  <span>✓</span>
-                  <span className="font-semibold">Kaydınız alındı! En kısa sürede bültenimize dahil edileceksiniz.</span>
+              {newsletterUnavailable ? (
+                <div role="status" aria-live="polite" className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-4 py-2.5 max-w-sm">
+                  Bülten kaydı şu anda kullanılamıyor. Lütfen daha sonra tekrar deneyin.
                 </div>
               ) : (
                 <form onSubmit={handleNewsletterSubmit} className="flex items-center gap-2 max-w-sm">
@@ -125,7 +124,7 @@ export function StorefrontFooter({
                     onChange={(e) => setNewsletterEmail(e.target.value)}
                     placeholder="E-posta adresinizi giriniz"
                     required
-                    className="flex-1 px-3 py-2 bg-white border border-stone-brand rounded-lg text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900 transition-colors"
+                    className="flex-1 px-3 py-2 bg-white border border-stone-brand rounded-lg text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-900 transition-colors"
                   />
                   <button
                     type="submit"

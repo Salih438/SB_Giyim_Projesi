@@ -45,11 +45,11 @@ export function StickyMobileCartBar({
   if (!isVisible) return null;
 
   return (
-    <div className="fixed bottom-0 inset-x-0 z-40 lg:hidden bg-white/95 backdrop-blur-md border-t border-stone-brand pt-3 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-2xl animate-in slide-in-from-bottom duration-300">
-      <div className="flex items-center justify-between gap-3">
+    <div className="fixed bottom-0 inset-x-0 z-40 lg:hidden bg-white/95 backdrop-blur-md border-t border-stone-brand pt-3 px-3 sm:px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-2xl animate-in slide-in-from-bottom duration-300">
+      <div className="flex items-center justify-between gap-2 sm:gap-3">
 
         {/* Product Snapshot */}
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center gap-2 min-w-0 flex-1">
           <div className="w-10 h-12 rounded-xl bg-sand overflow-hidden flex-shrink-0 relative border border-stone-brand">
             {primaryImage ? (
               <Image
@@ -64,11 +64,11 @@ export function StickyMobileCartBar({
             )}
           </div>
 
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <h4 className="font-bold text-xs text-neutral-950 truncate max-w-[140px]">
               {productName}
             </h4>
-            <div className="flex items-center gap-1.5 text-[11px] text-neutral-500">
+            <div className="flex min-w-0 flex-wrap items-center gap-1 text-[11px] text-neutral-500">
               <span className="font-mono font-bold text-neutral-950">{formattedPrice}</span>
               {selectedSize && <span>• {selectedSize}</span>}
               {selectedColor && <span className="truncate">• {selectedColor}</span>}
@@ -77,12 +77,12 @@ export function StickyMobileCartBar({
         </div>
 
         {/* CTA Action Button */}
-        <div>
+        <div className="shrink-0">
           {isOutOfStock ? (
             <button
               type="button"
               onClick={onOpenBackInStock}
-              className="px-4 py-2.5 bg-amber-900/90 hover:bg-amber-900 text-white rounded-xl text-xs font-bold whitespace-nowrap transition-colors flex items-center gap-1 shadow-xs"
+              className="px-3 sm:px-4 py-2.5 bg-amber-900/90 hover:bg-amber-900 text-white rounded-xl text-xs font-bold whitespace-nowrap transition-colors flex items-center gap-1 shadow-xs"
             >
               <span>🔔</span>
               <span>Haber Ver</span>
@@ -92,7 +92,7 @@ export function StickyMobileCartBar({
               type="button"
               onClick={onAddToCart}
               disabled={isAdding}
-              className="px-5 py-2.5 bg-neutral-950 hover:bg-neutral-800 disabled:bg-neutral-300 text-white font-bold text-xs uppercase tracking-wider rounded-xl transition-all shadow-md flex items-center gap-1.5 whitespace-nowrap"
+              className="px-3 sm:px-5 py-2.5 bg-neutral-950 hover:bg-neutral-800 disabled:bg-neutral-300 text-white font-bold text-xs uppercase tracking-wider rounded-xl transition-all shadow-md flex items-center gap-1.5 whitespace-nowrap"
             >
               {isAdding ? (
                 'Ekleniyor...'

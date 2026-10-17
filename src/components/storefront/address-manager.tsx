@@ -178,7 +178,7 @@ export function AddressManager({ addresses }: AddressManagerProps) {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Örn: Evim, Ofis"
-                className="w-full px-3.5 py-2.5 bg-white border border-stone-brand rounded-xl text-xs text-neutral-900 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900"
+                className="w-full px-3.5 py-2.5 bg-white border border-stone-brand rounded-xl text-xs text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
               />
             </div>
 
@@ -192,7 +192,7 @@ export function AddressManager({ addresses }: AddressManagerProps) {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Teslim alacak kişi"
-                className="w-full px-3.5 py-2.5 bg-white border border-stone-brand rounded-xl text-xs text-neutral-900 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900"
+                className="w-full px-3.5 py-2.5 bg-white border border-stone-brand rounded-xl text-xs text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
               />
             </div>
 
@@ -206,7 +206,7 @@ export function AddressManager({ addresses }: AddressManagerProps) {
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="05XX XXX XX XX"
-                className="w-full px-3.5 py-2.5 bg-white border border-stone-brand rounded-xl text-xs text-neutral-900 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900"
+                className="w-full px-3.5 py-2.5 bg-white border border-stone-brand rounded-xl text-xs text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
               />
             </div>
 
@@ -220,7 +220,7 @@ export function AddressManager({ addresses }: AddressManagerProps) {
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
                 placeholder="İstanbul, Ankara..."
-                className="w-full px-3.5 py-2.5 bg-white border border-stone-brand rounded-xl text-xs text-neutral-900 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900"
+                className="w-full px-3.5 py-2.5 bg-white border border-stone-brand rounded-xl text-xs text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
               />
             </div>
 
@@ -234,7 +234,7 @@ export function AddressManager({ addresses }: AddressManagerProps) {
                 value={district}
                 onChange={(e) => setDistrict(e.target.value)}
                 placeholder="Kadıköy, Beşiktaş..."
-                className="w-full px-3.5 py-2.5 bg-white border border-stone-brand rounded-xl text-xs text-neutral-900 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900"
+                className="w-full px-3.5 py-2.5 bg-white border border-stone-brand rounded-xl text-xs text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
               />
             </div>
 
@@ -247,7 +247,7 @@ export function AddressManager({ addresses }: AddressManagerProps) {
                 value={postalCode}
                 onChange={(e) => setPostalCode(e.target.value)}
                 placeholder="34710"
-                className="w-full px-3.5 py-2.5 bg-white border border-stone-brand rounded-xl text-xs text-neutral-900 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900"
+                className="w-full px-3.5 py-2.5 bg-white border border-stone-brand rounded-xl text-xs text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
               />
             </div>
 
@@ -261,7 +261,7 @@ export function AddressManager({ addresses }: AddressManagerProps) {
                 value={fullAddress}
                 onChange={(e) => setFullAddress(e.target.value)}
                 placeholder="Açık adresinizi detaylı olarak yazınız..."
-                className="w-full px-3.5 py-2.5 bg-white border border-stone-brand rounded-xl text-xs text-neutral-900 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900"
+                className="w-full px-3.5 py-2.5 bg-white border border-stone-brand rounded-xl text-xs text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
               />
             </div>
 

@@ -1,5 +1,7 @@
 'use server';
 
+import { safeActionErrorMessage } from '../security/action-error';
+
 import { createSupabaseServerClient } from '../supabase/server';
 import { prismaAdmin } from '../db';
 import { PrismaReviewRepository } from '../repositories/prisma/review.prisma.repository';
@@ -39,7 +41,7 @@ export async function submitProductReviewAction(
 
     return { success: true, data: review };
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Yorum gönderilemedi.';
+    const message = safeActionErrorMessage(error, 'Yorum gönderilemedi.');
     return { success: false, error: message };
   }
 }

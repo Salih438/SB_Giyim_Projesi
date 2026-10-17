@@ -61,6 +61,17 @@ export function StorefrontNavbar({
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, [userMenuOpen]);
 
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileMenuOpen(false);
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [mobileMenuOpen]);
+
   const handleSignOut = () => {
     startTransition(async () => {
       await customerSignOutAction();
@@ -88,11 +99,11 @@ export function StorefrontNavbar({
 
       {/* Main Navbar */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
-        <div className="flex items-center justify-between h-20 gap-4 sm:gap-8">
+        <div className="flex items-center justify-between h-20 gap-2 sm:gap-8">
           {/* Brand Logo */}
           <div className="flex items-center gap-10 shrink-0">
             <Link href="/" className="flex flex-col group">
-              <span className="font-serif text-2xl sm:text-3xl font-black tracking-[0.2em] text-neutral-950 uppercase">
+              <span className="font-serif text-xl min-[375px]:text-2xl sm:text-3xl font-black tracking-[0.1em] sm:tracking-[0.2em] text-neutral-950 uppercase">
                 SB GİYİM
               </span>
               <span className="text-[9px] tracking-[0.35em] text-neutral-500 uppercase font-sans -mt-1 group-hover:text-neutral-900 transition-colors">
@@ -230,7 +241,7 @@ export function StorefrontNavbar({
           </div>
 
           {/* Right Action Icons */}
-          <div className="flex items-center gap-3 sm:gap-5">
+          <div className="flex items-center gap-0.5 sm:gap-5">
             {/* Desktop Search Trigger / Live Predictive Autocomplete */}
             <div className="hidden sm:block">
               {desktopSearchOpen ? (
@@ -257,7 +268,7 @@ export function StorefrontNavbar({
             <button
               type="button"
               onClick={() => setMobileSearchOpen(true)}
-              className="sm:hidden p-2 text-neutral-700 hover:text-neutral-950"
+              className="sm:hidden p-1.5 sm:p-2 text-neutral-700 hover:text-neutral-950"
               aria-label="Arama Yap"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -273,7 +284,7 @@ export function StorefrontNavbar({
             {/* Wishlist Icon */}
             <Link
               href="/favorites"
-              className="relative p-2 text-neutral-700 hover:text-neutral-950 transition-colors"
+              className="relative p-1.5 sm:p-2 text-neutral-700 hover:text-neutral-950 transition-colors"
               aria-label="Favorilerim"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -391,7 +402,7 @@ export function StorefrontNavbar({
             {/* Shopping Bag Button */}
             <button
               onClick={toggleCart}
-              className="relative p-2.5 bg-neutral-900 hover:bg-neutral-800 text-white rounded-full transition-all shadow-md flex items-center justify-center"
+              className="relative p-2 sm:p-2.5 bg-neutral-900 hover:bg-neutral-800 text-white rounded-full transition-all shadow-md flex items-center justify-center"
               aria-label="Sepeti Aç"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -408,7 +419,8 @@ export function StorefrontNavbar({
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-expanded={mobileMenuOpen}
-              className="lg:hidden p-2 text-neutral-700 hover:text-neutral-950"
+              aria-controls="mobile-navigation"
+              className="lg:hidden p-1.5 sm:p-2 text-neutral-700 hover:text-neutral-950"
               aria-label="Menüyü Aç"
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -420,7 +432,7 @@ export function StorefrontNavbar({
 
         {/* Mobile Navigation Drawer with Overlay */}
         {mobileMenuOpen && (
-          <div className="fixed inset-x-0 top-full z-40 lg:hidden">
+          <div id="mobile-navigation" className="fixed inset-x-0 top-full z-40 lg:hidden">
             {/* Backdrop */}
             <div
               className="fixed inset-0 bg-black/40 backdrop-blur-xs top-[72px]"

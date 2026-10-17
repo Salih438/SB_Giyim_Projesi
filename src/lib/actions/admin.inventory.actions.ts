@@ -1,5 +1,7 @@
 'use server';
 
+import { safeActionErrorMessage } from '../security/action-error';
+
 import { requireAdminUser } from '../auth/admin-guard';
 import { prismaAdmin } from '../db';
 import { PrismaInventoryRepository } from '../repositories/prisma/inventory.prisma.repository';
@@ -26,7 +28,7 @@ export async function updateStockAction(
 
     return { success: true, data: updated };
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Failed to update stock';
+    const message = safeActionErrorMessage(error, 'Failed to update stock');
     return { success: false, error: message };
   }
 }

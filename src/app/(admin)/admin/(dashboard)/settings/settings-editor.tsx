@@ -66,7 +66,7 @@ export function SettingsEditor({ initialSettings }: SettingsEditorProps) {
                 value={settings['announcement_text'] ?? ''}
                 onChange={(e) => handleChange('announcement_text', e.target.value)}
                 placeholder="🚀 500 TL ve Üzeri Alışverişlerde Ücretsiz Kargo | Yeni Sezon Yayında!"
-                className="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 rounded-xl text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none outline-none focus:border-transparent focus:ring-1 focus:ring-orange-500"
+                className="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 rounded-xl text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-transparent focus:ring-1 focus:ring-orange-500"
               />
             </div>
 
@@ -79,7 +79,7 @@ export function SettingsEditor({ initialSettings }: SettingsEditorProps) {
                 value={settings['announcement_link'] ?? ''}
                 onChange={(e) => handleChange('announcement_link', e.target.value)}
                 placeholder="/products?sortBy=newest"
-                className="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 rounded-xl text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none outline-none focus:border-transparent focus:ring-1 focus:ring-orange-500"
+                className="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 rounded-xl text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-transparent focus:ring-1 focus:ring-orange-500"
               />
             </div>
           </div>
@@ -102,7 +102,7 @@ export function SettingsEditor({ initialSettings }: SettingsEditorProps) {
                 value={settings['hero_title'] ?? ''}
                 onChange={(e) => handleChange('hero_title', e.target.value)}
                 placeholder="Tarzını Yeniden Keşfet. Zamansız & Kaliteli."
-                className="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 rounded-xl text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none outline-none focus:border-transparent focus:ring-1 focus:ring-orange-500"
+                className="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 rounded-xl text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-transparent focus:ring-1 focus:ring-orange-500"
               />
             </div>
 
@@ -115,7 +115,7 @@ export function SettingsEditor({ initialSettings }: SettingsEditorProps) {
                 value={settings['hero_subtitle'] ?? ''}
                 onChange={(e) => handleChange('hero_subtitle', e.target.value)}
                 placeholder="Günlük şıklığı ve konforu bir arada sunan özel kumaşlar..."
-                className="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 rounded-xl text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none outline-none focus:border-transparent focus:ring-1 focus:ring-orange-500"
+                className="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 rounded-xl text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-transparent focus:ring-1 focus:ring-orange-500"
               />
             </div>
 
@@ -129,7 +129,7 @@ export function SettingsEditor({ initialSettings }: SettingsEditorProps) {
                   value={settings['hero_badge'] ?? ''}
                   onChange={(e) => handleChange('hero_badge', e.target.value)}
                   placeholder="✨ 2026 İlkbahar / Yaz Koleksiyonu"
-                  className="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 rounded-xl text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none outline-none focus:border-transparent focus:ring-1 focus:ring-orange-500"
+                  className="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 rounded-xl text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-transparent focus:ring-1 focus:ring-orange-500"
                 />
               </div>
               <div>
@@ -141,7 +141,7 @@ export function SettingsEditor({ initialSettings }: SettingsEditorProps) {
                   value={settings['hero_cta_link'] ?? ''}
                   onChange={(e) => handleChange('hero_cta_link', e.target.value)}
                   placeholder="/category/erkek"
-                  className="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 rounded-xl text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none outline-none focus:border-transparent focus:ring-1 focus:ring-orange-500"
+                  className="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 rounded-xl text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-transparent focus:ring-1 focus:ring-orange-500"
                 />
               </div>
             </div>
@@ -166,7 +166,7 @@ export function SettingsEditor({ initialSettings }: SettingsEditorProps) {
                   value={settings['contact_email'] ?? ''}
                   onChange={(e) => handleChange('contact_email', e.target.value)}
                   placeholder="destek@sbgiyim.com"
-                  className="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 rounded-xl text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none outline-none focus:border-transparent focus:ring-1 focus:ring-orange-500"
+                  className="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 rounded-xl text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-transparent focus:ring-1 focus:ring-orange-500"
                 />
               </div>
               <div>
@@ -178,7 +178,7 @@ export function SettingsEditor({ initialSettings }: SettingsEditorProps) {
                   value={settings['contact_phone'] ?? ''}
                   onChange={(e) => handleChange('contact_phone', e.target.value)}
                   placeholder="0850 123 45 67"
-                  className="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 rounded-xl text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none outline-none focus:border-transparent focus:ring-1 focus:ring-orange-500 font-mono"
+                  className="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 rounded-xl text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-transparent focus:ring-1 focus:ring-orange-500 font-mono"
                 />
               </div>
             </div>
@@ -192,7 +192,7 @@ export function SettingsEditor({ initialSettings }: SettingsEditorProps) {
                 value={settings['contact_address'] ?? ''}
                 onChange={(e) => handleChange('contact_address', e.target.value)}
                 placeholder="Levent Mah. Büyükdere Cad. No: 123, Beşiktaş, İstanbul"
-                className="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 rounded-xl text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none outline-none focus:border-transparent focus:ring-1 focus:ring-orange-500"
+                className="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 rounded-xl text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-transparent focus:ring-1 focus:ring-orange-500"
               />
             </div>
           </div>
@@ -215,7 +215,7 @@ export function SettingsEditor({ initialSettings }: SettingsEditorProps) {
                 value={settings['social_instagram'] ?? ''}
                 onChange={(e) => handleChange('social_instagram', e.target.value)}
                 placeholder="https://instagram.com/sbgiyim"
-                className="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 rounded-xl text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none outline-none focus:border-transparent focus:ring-1 focus:ring-orange-500"
+                className="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 rounded-xl text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-transparent focus:ring-1 focus:ring-orange-500"
               />
             </div>
 
@@ -228,7 +228,7 @@ export function SettingsEditor({ initialSettings }: SettingsEditorProps) {
                 value={settings['social_facebook'] ?? ''}
                 onChange={(e) => handleChange('social_facebook', e.target.value)}
                 placeholder="https://facebook.com/sbgiyim"
-                className="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 rounded-xl text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none outline-none focus:border-transparent focus:ring-1 focus:ring-orange-500"
+                className="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 rounded-xl text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-transparent focus:ring-1 focus:ring-orange-500"
               />
             </div>
 
@@ -241,7 +241,7 @@ export function SettingsEditor({ initialSettings }: SettingsEditorProps) {
                 value={settings['social_twitter'] ?? ''}
                 onChange={(e) => handleChange('social_twitter', e.target.value)}
                 placeholder="https://x.com/sbgiyim"
-                className="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 rounded-xl text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none outline-none focus:border-transparent focus:ring-1 focus:ring-orange-500"
+                className="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 rounded-xl text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-transparent focus:ring-1 focus:ring-orange-500"
               />
             </div>
           </div>

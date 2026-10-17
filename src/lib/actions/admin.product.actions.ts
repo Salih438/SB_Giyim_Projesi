@@ -1,5 +1,7 @@
 'use server';
 
+import { safeActionErrorMessage } from '../security/action-error';
+
 import { requireAdminUser } from '../auth/admin-guard';
 import { prismaAdmin } from '../db';
 import { PrismaProductRepository } from '../repositories/prisma/product.prisma.repository';
@@ -21,26 +23,39 @@ const createProductWithVariantsFormSchema = z.object({
     .array(
       z.object({
         url: z.string().url('Geçerli bir resim URLsi giriniz'),
-        altText: z.string().optional().nullable(),
+        altText: z.string().max(200).optional().nullable(),
         isPrimary: z.boolean().default(false),
         displayOrder: z.number().int().default(0),
       }),
     )
-    .optional(),
+    .max(20).optional(),
   variants: z
     .array(
       z.object({
-        color: z.string().min(1, 'Color is required'),
-        size: z.string().min(1, 'Size is required'),
-        sku: z.string().min(1, 'SKU is required'),
+        color: z.string().min(1, 'Color is required').max(80),
+        size: z.string().min(1, 'Size is required').max(30),
+        sku: z.string().min(1, 'SKU is required').max(100),
         quantity: z.number().int().min(0, 'Quantity must be non-negative'),
         lowStockThreshold: z.number().int().min(0).default(5),
       }),
     )
-    .min(1, 'At least one variant must be created'),
-});
+    .min(1, 'At least one variant must be created').max(100),
+}).strict();
 
 export type CreateProductWithVariantsInput = z.infer<typeof createProductWithVariantsFormSchema>;
+
+const updateProductInputSchema = z.object({
+  name: z.string().min(1).max(200).optional(),
+  description: z.string().max(2000).nullable().optional(),
+  basePrice: z.number().int().min(0).optional(),
+  categoryId: z.string().min(1).max(100).optional(),
+  images: z.array(z.object({
+    url: z.string().url().max(2048),
+    altText: z.string().max(200).nullable().optional(),
+    isPrimary: z.boolean().optional(),
+    displayOrder: z.number().int().min(0).max(1000).optional(),
+  }).strict()).max(20).optional(),
+}).strict();
 
 export async function createProductWithVariantsAction(
   formData: CreateProductWithVariantsInput,
@@ -53,51 +68,44 @@ export async function createProductWithVariantsAction(
       return { success: false, error: parsed.error.issues[0]?.message ?? 'Invalid input' };
     }
 
-    const productRepo = new PrismaProductRepository(prismaAdmin);
-    const variantRepo = new PrismaVariantRepository(prismaAdmin);
-    const inventoryRepo = new PrismaInventoryRepository(prismaAdmin);
-    const productImageRepo = new PrismaProductImageRepository(prismaAdmin);
-
-    const productService = new ProductService(productRepo);
-    const inventoryService = new InventoryService(inventoryRepo, variantRepo);
-    const productImageService = new ProductImageService(productImageRepo);
-
-    // 1. Create product via ProductService
-    const createdProduct = await productService.create({
-      name: parsed.data.name,
-      description: parsed.data.description,
-      basePrice: parsed.data.basePrice,
-      categoryId: parsed.data.categoryId,
-    });
-
-    // 2. Persist Product Images via ProductImageService
-    if (parsed.data.images && parsed.data.images.length > 0) {
-      for (const img of parsed.data.images) {
+    const createdProduct = await prismaAdmin.$transaction(async (tx) => {
+      const productRepo = new PrismaProductRepository(tx);
+      const variantRepo = new PrismaVariantRepository(tx);
+      const inventoryRepo = new PrismaInventoryRepository(tx);
+      const productImageRepo = new PrismaProductImageRepository(tx);
+      const productService = new ProductService(productRepo);
+      const inventoryService = new InventoryService(inventoryRepo, variantRepo);
+      const productImageService = new ProductImageService(productImageRepo);
+      const product = await productService.create({
+        name: parsed.data.name,
+        description: parsed.data.description,
+        basePrice: parsed.data.basePrice,
+        categoryId: parsed.data.categoryId,
+      });
+      for (const image of parsed.data.images ?? []) {
         await productImageService.add({
-          productId: createdProduct.id,
-          url: img.url,
-          altText: img.altText || createdProduct.name,
-          isPrimary: img.isPrimary ?? false,
-          displayOrder: img.displayOrder ?? 0,
+          productId: product.id,
+          url: image.url,
+          altText: image.altText || product.name,
+          isPrimary: image.isPrimary,
+          displayOrder: image.displayOrder,
         });
       }
-    }
-
-    // 3. Create variants and their initial inventory
-    for (const v of parsed.data.variants) {
-      const createdVariant = await variantRepo.create({
-        productId: createdProduct.id,
-        color: v.color,
-        size: v.size,
-        sku: v.sku,
-      });
-
-      await inventoryService.updateStock({
-        variantId: createdVariant.id,
-        quantity: v.quantity,
-        lowStockThreshold: v.lowStockThreshold ?? 5,
-      });
-    }
+      for (const variantInput of parsed.data.variants) {
+        const variant = await variantRepo.create({
+          productId: product.id,
+          color: variantInput.color,
+          size: variantInput.size,
+          sku: variantInput.sku,
+        });
+        await inventoryService.updateStock({
+          variantId: variant.id,
+          quantity: variantInput.quantity,
+          lowStockThreshold: variantInput.lowStockThreshold,
+        });
+      }
+      return product;
+    });
 
     revalidatePath('/admin/products');
     revalidatePath('/admin/inventory');
@@ -106,7 +114,7 @@ export async function createProductWithVariantsAction(
 
     return { success: true, data: createdProduct };
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Failed to create product';
+    const message = safeActionErrorMessage(error, 'Failed to create product');
     return { success: false, error: message };
   }
 }
@@ -124,34 +132,34 @@ export async function updateProductAction(
   try {
     await requireAdminUser();
 
-    const productRepo = new PrismaProductRepository(prismaAdmin);
-    const productImageRepo = new PrismaProductImageRepository(prismaAdmin);
+    const parsed = updateProductInputSchema.safeParse(data);
+    if (!parsed.success) return { success: false, error: parsed.error.issues[0]?.message ?? 'Invalid input' };
 
-    const productService = new ProductService(productRepo);
-    const productImageService = new ProductImageService(productImageRepo);
-
-    const updated = await productService.update(id, {
-      name: data.name,
-      description: data.description,
-      basePrice: data.basePrice,
-      categoryId: data.categoryId,
-    });
-
-    // If new images provided, sync them via domain service
-    if (data.images && data.images.length > 0) {
-      // Clear existing and replace
-      await productImageService.deleteByProduct(id);
-
-      for (const img of data.images) {
-        await productImageService.add({
-          productId: id,
-          url: img.url,
-          altText: img.altText || updated.name,
-          isPrimary: img.isPrimary ?? false,
-          displayOrder: img.displayOrder ?? 0,
-        });
+    const updated = await prismaAdmin.$transaction(async (tx) => {
+      const productRepo = new PrismaProductRepository(tx);
+      const productImageRepo = new PrismaProductImageRepository(tx);
+      const productService = new ProductService(productRepo);
+      const productImageService = new ProductImageService(productImageRepo);
+      const product = await productService.update(id, {
+        name: parsed.data.name,
+        description: parsed.data.description,
+        basePrice: parsed.data.basePrice,
+        categoryId: parsed.data.categoryId,
+      });
+      if (parsed.data.images && parsed.data.images.length > 0) {
+        await productImageService.deleteByProduct(id);
+        for (const image of parsed.data.images) {
+          await productImageService.add({
+            productId: id,
+            url: image.url,
+            altText: image.altText || product.name,
+            isPrimary: image.isPrimary ?? false,
+            displayOrder: image.displayOrder ?? 0,
+          });
+        }
       }
-    }
+      return product;
+    });
 
     revalidatePath('/admin/products');
     revalidatePath(`/admin/products/${id}/edit`);
@@ -160,7 +168,7 @@ export async function updateProductAction(
 
     return { success: true, data: updated };
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Failed to update product';
+    const message = safeActionErrorMessage(error, 'Failed to update product');
     return { success: false, error: message };
   }
 }
@@ -183,7 +191,7 @@ export async function softDeleteProductAction(
 
     return { success: true };
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Failed to delete product';
+    const message = safeActionErrorMessage(error, 'Failed to delete product');
     return { success: false, error: message };
   }
 }

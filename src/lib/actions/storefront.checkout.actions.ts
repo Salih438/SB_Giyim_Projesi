@@ -8,131 +8,63 @@ import { PrismaVariantRepository } from '../repositories/prisma/variant.prisma.r
 import { PrismaTransactionManager } from '../repositories/prisma/transaction.prisma.manager';
 import { OrderService } from '../services/order.service';
 import { CartService } from '../services/cart.service';
-import { StripePaymentProvider } from '../payments/stripe/stripe.payment.provider';
-import { checkoutFormSchema, type ShippingAddressInput } from '../validations';
+import { SimulatedPaymentProvider } from '../services/payment/SimulatedPaymentProvider';
+import { checkoutFormSchema } from '../validations';
 import { checkRateLimitAsync } from '../security/rate-limiter';
-import { headers } from 'next/headers';
+import { InsufficientStockError } from '../errors';
 
-export interface CheckoutActionResult {
-  success: boolean;
-  checkoutUrl?: string;
-  orderId?: string;
-  error?: string;
-}
+export interface CheckoutActionResult { success: boolean; checkoutUrl?: string; orderId?: string; error?: string }
 
-/**
- * Initiates an atomic checkout process:
- * Validates shipping address, verifies inventory, creates PENDING order,
- * decrements stock, clears cart, and initiates Stripe payment session.
- */
-export async function createCheckoutSessionAction(input: {
-  shippingAddress: ShippingAddressInput;
-  deliveryMethod: 'standard' | 'express';
-  couponCode?: string;
-  acceptAgreements?: boolean;
-}): Promise<CheckoutActionResult> {
+/** Validates checkout, atomically reserves inventory, and starts simulated payment. */
+export async function createCheckoutSessionAction(input: unknown): Promise<CheckoutActionResult> {
   try {
+    const source = typeof input === 'object' && input !== null ? input : {};
     const parsed = checkoutFormSchema.safeParse({
-      ...input,
-      acceptAgreements: input.acceptAgreements ?? true,
+      ...source,
+      acceptAgreements: (source as { acceptAgreements?: boolean }).acceptAgreements ?? true,
     });
-    if (!parsed.success) {
-      return {
-        success: false,
-        error: parsed.error.issues[0]?.message ?? 'Geçersiz form bilgileri',
-      };
-    }
+    if (!parsed.success) return { success: false, error: parsed.error.issues[0]?.message ?? 'Invalid checkout details.' };
 
     const supabase = await createSupabaseServerClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const { data: { user }, error } = await supabase.auth.getUser();
+    if (error || !user) return { success: false, error: 'Sign in before placing an order.' };
 
-    if (!user) {
-      return {
-        success: false,
-        error: 'Sipariş vermek için lütfen önce giriş yapınız.',
-      };
-    }
+    const limited = await checkRateLimitAsync(`checkout:${user.id}`, 10, 60000);
+    if (!limited.success) return { success: false, error: `Too many attempts. Try again in ${limited.reset} seconds.` };
 
-    // Rate Limiting: max 10 checkout attempts per minute per authenticated user
-    const rateCheck = await checkRateLimitAsync(`checkout:${user.id}`, 10, 60000);
-    if (!rateCheck.success) {
-      return {
-        success: false,
-        error: `Çok fazla ödeme denemesi yapıldı. Lütfen ${rateCheck.reset} saniye sonra tekrar deneyin.`,
-      };
-    }
-
-    const orderRepo = new PrismaOrderRepository(prismaAdmin);
     const cartRepo = new PrismaCartRepository(prismaAdmin);
-    const variantRepo = new PrismaVariantRepository(prismaAdmin);
-    const txManager = new PrismaTransactionManager(prismaAdmin);
+    const cartService = new CartService(cartRepo, new PrismaVariantRepository(prismaAdmin));
+    const cart = await cartService.getOrCreateCart({ userId: user.id });
+    if (!cart.items?.length) return { success: false, error: 'Your cart is empty.' };
 
-    const orderService = new OrderService(orderRepo, cartRepo, txManager);
-    const cartService = new CartService(cartRepo, variantRepo);
-
-    // Get user cart
-    const userCart = await cartService.getOrCreateCart({ userId: user.id });
-    if (!userCart.items || userCart.items.length === 0) {
-      return {
-        success: false,
-        error: 'Sepetiniz boş. Lütfen sepetinize ürün ekleyin.',
-      };
-    }
-
-    // Express shipping is fixed 59.90 TL, standard shipping is computed server-side by OrderService based on post-discount subtotal
-    const shippingAmount = parsed.data.deliveryMethod === 'express' ? 5990 : undefined;
-
-    // Atomic order creation, coupon validation & reservation, inventory decrement, shipping address snapshot
+    const orderService = new OrderService(
+      new PrismaOrderRepository(prismaAdmin),
+      cartRepo,
+      new PrismaTransactionManager(prismaAdmin),
+    );
     const order = await orderService.createFromCart({
-      cartId: userCart.id,
+      cartId: cart.id,
       userId: user.id,
       couponCode: parsed.data.couponCode,
-      shippingAmount,
+      shippingAmount: parsed.data.deliveryMethod === 'express' ? 5990 : undefined,
       shippingAddress: parsed.data.shippingAddress,
     });
-
-    // Determine host for redirect URLs
-    const headerList = await headers();
-    const host = headerList.get('host') || 'localhost:3000';
-    const protocol = process.env.NODE_ENV === 'production' ? 'https' : 'http';
-    const origin = `${protocol}://${host}`;
-
-    const paymentProvider = new StripePaymentProvider();
-    const paymentResult = await paymentProvider.initiatePayment({
-      orderId: order.id,
-      amount: order.totalAmount,
-      currency: 'try',
-      customerEmail: user.email,
-      customerName: parsed.data.shippingAddress.fullName,
-      items: [
-        {
-          name: `SB Giyim Siparişi #${order.id.slice(0, 8)}`,
-          unitPrice: order.totalAmount,
-          quantity: 1,
-        },
-      ],
-      successUrl: `${origin}/checkout/success?orderId=${order.id}`,
-      cancelUrl: `${origin}/checkout/cancel?orderId=${order.id}`,
-      metadata: {
-        orderId: order.id,
-        userId: user.id,
-        phone: parsed.data.shippingAddress.phone,
-        city: parsed.data.shippingAddress.city,
-      },
+    const intent = await new SimulatedPaymentProvider().createPaymentIntent(order.id, order.totalAmount);
+    await prismaAdmin.payment.upsert({
+      where: { orderId: order.id },
+      update: { provider: 'simulated', paymentIntentId: intent.paymentId, amount: order.totalAmount, status: 'PENDING' },
+      create: { orderId: order.id, provider: 'simulated', paymentIntentId: intent.paymentId, amount: order.totalAmount, status: 'PENDING' },
     });
-
     return {
       success: true,
-      checkoutUrl: paymentResult.checkoutUrl,
+      checkoutUrl: `/checkout/simulate?orderId=${encodeURIComponent(order.id)}&paymentId=${encodeURIComponent(intent.paymentId)}`,
       orderId: order.id,
     };
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Ödeme başlatılırken bir hata oluştu';
-    return {
-      success: false,
-      error: message,
-    };
+    if (error instanceof InsufficientStockError) {
+      return { success: false, error: 'One or more selected items no longer have enough stock. Review your cart and try again.' };
+    }
+    console.error('[Checkout] Unable to create checkout session', error instanceof Error ? error.name : 'Unknown error');
+    return { success: false, error: 'Unable to start checkout. Please try again.' };
   }
 }

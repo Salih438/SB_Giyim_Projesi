@@ -1,5 +1,7 @@
 'use server';
 
+import { safeActionErrorMessage } from '../security/action-error';
+
 import { prismaAdmin } from '../db';
 import { PrismaCouponRepository } from '../repositories/prisma/coupon.prisma.repository';
 import { CouponService, type CouponValidationResult } from '../services/coupon.service';
@@ -27,7 +29,7 @@ export async function validateCouponAction(
 
     return await couponService.validateAndCalculateDiscount(data);
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Kupon doğrulanamadı.';
+    const message = safeActionErrorMessage(error, 'Kupon doğrulanamadı.');
     return {
       valid: false,
       discountAmount: 0,

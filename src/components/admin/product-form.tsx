@@ -252,7 +252,7 @@ export function ProductForm({ categories, initialProduct }: ProductFormProps) {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Örn: Slim Fit Pamuklu Oxford Gömlek"
-              className="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none outline-none focus:border-transparent focus:ring-1 focus:ring-orange-500"
+              className="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-transparent focus:ring-1 focus:ring-orange-500"
             />
           </div>
 
@@ -263,7 +263,7 @@ export function ProductForm({ categories, initialProduct }: ProductFormProps) {
             <select
               value={categoryId}
               onChange={(e) => setCategoryId(e.target.value)}
-              className="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-sm text-zinc-100 focus:outline-none outline-none focus:border-transparent focus:ring-1 focus:ring-orange-500"
+              className="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-sm text-zinc-100 focus:outline-none focus:border-transparent focus:ring-1 focus:ring-orange-500"
             >
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -285,7 +285,7 @@ export function ProductForm({ categories, initialProduct }: ProductFormProps) {
               value={basePriceTL}
               onChange={(e) => setBasePriceTL(e.target.value)}
               placeholder="Örn: 499.90"
-              className="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none outline-none focus:border-transparent focus:ring-1 focus:ring-orange-500 font-mono"
+              className="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-transparent focus:ring-1 focus:ring-orange-500 font-mono"
             />
           </div>
 
@@ -298,7 +298,7 @@ export function ProductForm({ categories, initialProduct }: ProductFormProps) {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Ürünün kumaşı, kalıbı ve detayları..."
-              className="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none outline-none focus:border-transparent focus:ring-1 focus:ring-orange-500"
+              className="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-transparent focus:ring-1 focus:ring-orange-500"
             />
           </div>
         </div>
@@ -347,7 +347,7 @@ export function ProductForm({ categories, initialProduct }: ProductFormProps) {
                 value={manualUrl}
                 onChange={(e) => setManualUrl(e.target.value)}
                 placeholder="https://images.unsplash.com/..."
-                className="flex-1 px-3 py-2 bg-zinc-900 border border-zinc-700 rounded-lg text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none outline-none focus:border-transparent focus:ring-1 focus:ring-orange-500 font-mono"
+                className="flex-1 px-3 py-2 bg-zinc-900 border border-zinc-700 rounded-lg text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-transparent focus:ring-1 focus:ring-orange-500 font-mono"
               />
               <button
                 type="button"

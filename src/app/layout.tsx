@@ -1,16 +1,6 @@
 import type { Metadata, Viewport } from 'next';
-import { Geist, Geist_Mono, Playfair_Display } from 'next/font/google';
+import { Playfair_Display } from 'next/font/google';
 import './globals.css';
-
-const geistSans = Geist({
-  variable: '--font-geist-sans',
-  subsets: ['latin'],
-});
-
-const geistMono = Geist_Mono({
-  variable: '--font-geist-mono',
-  subsets: ['latin'],
-});
 
 /** Luxury editorial serif — used for all product headings, brand logotype, and hero titles. */
 const playfairDisplay = Playfair_Display({
@@ -32,6 +22,7 @@ export const viewport: Viewport = {
 
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://sbgiyim.com'),
   title: {
     default: 'SB Giyim — Modern, Zamansız & Kaliteli Giyim Koleksiyonları',
     template: '%s | SB Giyim',
@@ -83,7 +74,7 @@ export default function RootLayout({
   return (
     <html
       lang="tr"
-      className={`${geistSans.variable} ${geistMono.variable} ${playfairDisplay.variable} h-full antialiased`}
+      className={`${playfairDisplay.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-white text-neutral-900">{children}</body>
     </html>

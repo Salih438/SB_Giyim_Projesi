@@ -9,6 +9,7 @@ datasource db {
   provider  = "postgresql"
   url       = env("DATABASE_URL")
   directUrl = env("DIRECT_URL")
+  schemas   = ["public", "auth"]
 }
 
 // ─── Enums ────────────────────────────────────────────────────────────────────
@@ -16,6 +17,8 @@ datasource db {
 enum UserRole {
   CUSTOMER
   ADMIN
+
+  @@schema("public")
 }
 
 enum OrderStatus {
@@ -25,6 +28,8 @@ enum OrderStatus {
   DELIVERED
   CANCELLED
   REFUNDED
+
+  @@schema("public")
 }
 
 enum ReturnRequestStatus {
@@ -32,6 +37,8 @@ enum ReturnRequestStatus {
   APPROVED
   REJECTED
   COMPLETED
+
+  @@schema("public")
 }
 
 enum PaymentStatus {
@@ -39,11 +46,15 @@ enum PaymentStatus {
   SUCCEEDED
   FAILED
   REFUNDED
+
+  @@schema("public")
 }
 
 enum DiscountType {
   PERCENTAGE
   FIXED_AMOUNT
+
+  @@schema("public")
 }
 
 // ─── Profile ──────────────────────────────────────────────────────────────────
@@ -67,7 +78,19 @@ model Profile {
   wishlists      Wishlist[]
   returnRequests ReturnRequest[]
 
+  authUser AuthUser @relation(fields: [id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "profile_id_fkey")
+
   @@map("profiles")
+  @@schema("public")
+}
+
+/// Supabase-managed auth identity referenced by Profile; Prisma Migrate excludes this table.
+model AuthUser {
+  id      String   @id @db.Uuid
+  profile Profile?
+
+  @@map("users")
+  @@schema("auth")
 }
 
 // ─── Customer Address ─────────────────────────────────────────────────────────
@@ -90,6 +113,7 @@ model Address {
 
   @@index([userId])
   @@map("addresses")
+  @@schema("public")
 }
 
 // ─── Category ─────────────────────────────────────────────────────────────────
@@ -108,6 +132,7 @@ model Category {
 
   @@index([parentId])
   @@map("categories")
+  @@schema("public")
 }
 
 // ─── Product ──────────────────────────────────────────────────────────────────
@@ -135,6 +160,7 @@ model Product {
   @@index([categoryId])
   @@index([deletedAt]) // most queries filter `WHERE deleted_at IS NULL`
   @@map("products")
+  @@schema("public")
 }
 
 // ─── ProductImage ─────────────────────────────────────────────────────────────
@@ -156,6 +182,7 @@ model ProductImage {
   @@index([productId])
   @@index([variantId])
   @@map("product_images")
+  @@schema("public")
 }
 
 // ─── Reviews & Ratings ────────────────────────────────────────────────────────
@@ -178,6 +205,7 @@ model Review {
   @@index([productId])
   @@index([userId])
   @@map("reviews")
+  @@schema("public")
 }
 
 model ReviewImage {
@@ -190,6 +218,7 @@ model ReviewImage {
 
   @@index([reviewId])
   @@map("review_images")
+  @@schema("public")
 }
 
 // ─── Variant ──────────────────────────────────────────────────────────────────
@@ -213,6 +242,7 @@ model Variant {
 
   @@index([productId])
   @@map("variants")
+  @@schema("public")
 }
 
 // ─── Inventory ────────────────────────────────────────────────────────────────
@@ -228,6 +258,7 @@ model Inventory {
   variant Variant @relation(fields: [variantId], references: [id], onDelete: Cascade)
 
   @@map("inventory")
+  @@schema("public")
 }
 
 // ─── Cart ─────────────────────────────────────────────────────────────────────
@@ -247,6 +278,7 @@ model Cart {
   @@index([userId])
   @@index([sessionId])
   @@map("carts")
+  @@schema("public")
 }
 
 // ─── CartItem ─────────────────────────────────────────────────────────────────
@@ -266,6 +298,7 @@ model CartItem {
   @@unique([cartId, variantId])
   @@index([variantId])
   @@map("cart_items")
+  @@schema("public")
 }
 
 // ─── Order ────────────────────────────────────────────────────────────────────
@@ -294,6 +327,7 @@ model Order {
   @@index([userId])
   @@index([couponId])
   @@map("orders")
+  @@schema("public")
 }
 
 // ─── OrderItem ────────────────────────────────────────────────────────────────
@@ -315,6 +349,7 @@ model OrderItem {
   @@index([orderId])
   @@index([variantId])
   @@map("order_items")
+  @@schema("public")
 }
 
 // ─── Payment & Webhooks ───────────────────────────────────────────────────────
@@ -335,6 +370,7 @@ model Payment {
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
   @@map("payments")
+  @@schema("public")
 }
 
 model ProcessedWebhookEvent {
@@ -347,6 +383,7 @@ model ProcessedWebhookEvent {
   @@index([createdAt])
   @@index([orderId])
   @@map("processed_webhook_events")
+  @@schema("public")
 }
 
 // ─── Coupons & Discounts ──────────────────────────────────────────────────────
@@ -367,6 +404,7 @@ model Coupon {
   usages CouponUsage[]
 
   @@map("coupons")
+  @@schema("public")
 }
 
 model CouponUsage {
@@ -384,6 +422,7 @@ model CouponUsage {
   @@index([couponId])
   @@index([userId])
   @@map("coupon_usages")
+  @@schema("public")
 }
 
 // ─── CMS & Dynamic Site Settings ──────────────────────────────────────────────
@@ -395,6 +434,7 @@ model SiteSetting {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@map("site_settings")
+  @@schema("public")
 }
 
 model CustomPage {
@@ -407,6 +447,7 @@ model CustomPage {
   updatedAt   DateTime @updatedAt @map("updated_at")
 
   @@map("custom_pages")
+  @@schema("public")
 }
 
 // ─── Wishlist Domain ──────────────────────────────────────────────────────────
@@ -422,6 +463,7 @@ model Wishlist {
 
   @@index([userId])
   @@map("wishlists")
+  @@schema("public")
 }
 
 model WishlistItem {
@@ -436,6 +478,7 @@ model WishlistItem {
   @@unique([wishlistId, productId])
   @@index([productId])
   @@map("wishlist_items")
+  @@schema("public")
 }
 
 // ─── Returns Domain ───────────────────────────────────────────────────────────
@@ -457,6 +500,7 @@ model ReturnRequest {
   @@index([orderId])
   @@index([userId])
   @@map("return_requests")
+  @@schema("public")
 }
 
 model ReturnItem {
@@ -470,6 +514,7 @@ model ReturnItem {
 
   @@unique([returnRequestId, orderItemId])
   @@map("return_items")
+  @@schema("public")
 }
 
 // ─── StockAlert Domain ────────────────────────────────────────────────────────
@@ -486,4 +531,5 @@ model StockAlert {
   @@index([variantId])
   @@index([email])
   @@map("stock_alerts")
+  @@schema("public")
 }

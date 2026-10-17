@@ -102,7 +102,7 @@ export function SearchAutocompleteDropdown({ isOpen, onClose }: SearchAutocomple
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Ürün veya kategori ara..."
-          className="w-64 md:w-80 pl-9 pr-8 py-2 bg-cream border border-neutral-300 outline-none focus:border-transparent focus:ring-1 focus:ring-neutral-950 rounded-full text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none transition-all shadow-xs"
+          className="w-64 md:w-80 pl-9 pr-8 py-2 bg-cream border border-neutral-300 focus:border-transparent focus:ring-1 focus:ring-neutral-950 rounded-full text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none transition-all shadow-xs"
         />
         <span className="absolute left-3 text-neutral-400 text-xs pointer-events-none">
           🔍

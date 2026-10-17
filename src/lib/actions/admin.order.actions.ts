@@ -1,5 +1,7 @@
 'use server';
 
+import { safeActionErrorMessage } from '../security/action-error';
+
 import { requireAdminUser } from '../auth/admin-guard';
 import { createSupabaseAdminClient } from '../supabase/server';
 import { prismaAdmin } from '../db';
@@ -8,6 +10,7 @@ import { PrismaCartRepository } from '../repositories/prisma/cart.prisma.reposit
 import { PrismaTransactionManager } from '../repositories/prisma/transaction.prisma.manager';
 import { OrderService } from '../services/order.service';
 import { StripePaymentProvider } from '../payments/stripe/stripe.payment.provider';
+import { SimulatedPaymentProvider } from '../services/payment/SimulatedPaymentProvider';
 import { ResendEmailProvider } from '../email/resend/resend.email.provider';
 import { revalidatePath } from 'next/cache';
 import type { OrderStatus } from '../repositories/interfaces/types';
@@ -57,7 +60,7 @@ export async function updateOrderStatusAction(
 
     return { success: true, data: updated };
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Failed to update order status';
+    const message = safeActionErrorMessage(error, 'Failed to update order status');
     return { success: false, error: message };
   }
 }
@@ -72,7 +75,10 @@ export async function refundOrderAction(
     const cartRepo = new PrismaCartRepository(prismaAdmin);
     const txManager = new PrismaTransactionManager(prismaAdmin);
     const orderService = new OrderService(orderRepo, cartRepo, txManager);
-    const paymentProvider = new StripePaymentProvider();
+    const payment = await prismaAdmin.payment.findUnique({ where: { orderId } });
+    const paymentProvider = payment?.provider === 'simulated'
+      ? new SimulatedPaymentProvider()
+      : new StripePaymentProvider();
 
     const refunded = await orderService.refundAndCancelOrder(
       orderId,
@@ -105,7 +111,7 @@ export async function refundOrderAction(
 
     return { success: true, data: refunded };
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Failed to process refund';
+    const message = safeActionErrorMessage(error, 'Failed to process refund');
     return { success: false, error: message };
   }
 }

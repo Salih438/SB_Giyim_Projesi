@@ -98,7 +98,7 @@ export function CouponFormModal({ isOpen, onClose }: CouponFormModalProps) {
               value={code}
               onChange={(e) => setCode(e.target.value.toUpperCase())}
               placeholder="Örn: YAZ20, HOSGELDIN100"
-              className="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-zinc-100 placeholder-zinc-600 focus:outline-none outline-none focus:border-transparent focus:ring-1 focus:ring-zinc-500 font-mono uppercase"
+              className="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-transparent focus:ring-1 focus:ring-zinc-500 font-mono uppercase"
             />
           </div>
 
@@ -110,7 +110,7 @@ export function CouponFormModal({ isOpen, onClose }: CouponFormModalProps) {
               <select
                 value={discountType}
                 onChange={(e) => setDiscountType(e.target.value as DiscountType)}
-                className="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-zinc-100 focus:outline-none outline-none focus:border-transparent focus:ring-1 focus:ring-zinc-500"
+                className="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-zinc-100 focus:outline-none focus:border-transparent focus:ring-1 focus:ring-zinc-500"
               >
                 <option value="PERCENTAGE">% Yüzde İndirim</option>
                 <option value="FIXED_AMOUNT">₺ Sabit Tutar İndirimi</option>
@@ -129,7 +129,7 @@ export function CouponFormModal({ isOpen, onClose }: CouponFormModalProps) {
                 value={discountValue}
                 onChange={(e) => setDiscountValue(e.target.value)}
                 placeholder={discountType === 'PERCENTAGE' ? '20' : '150'}
-                className="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-zinc-100 placeholder-zinc-600 focus:outline-none outline-none focus:border-transparent focus:ring-1 focus:ring-zinc-500 font-mono"
+                className="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-transparent focus:ring-1 focus:ring-zinc-500 font-mono"
               />
             </div>
           </div>
@@ -145,7 +145,7 @@ export function CouponFormModal({ isOpen, onClose }: CouponFormModalProps) {
                 value={minOrderAmountTL}
                 onChange={(e) => setMinOrderAmountTL(e.target.value)}
                 placeholder="Örn: 500"
-                className="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-zinc-100 placeholder-zinc-600 focus:outline-none outline-none focus:border-transparent focus:ring-1 focus:ring-zinc-500 font-mono"
+                className="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-transparent focus:ring-1 focus:ring-zinc-500 font-mono"
               />
             </div>
 
@@ -159,7 +159,7 @@ export function CouponFormModal({ isOpen, onClose }: CouponFormModalProps) {
                 value={usageLimit}
                 onChange={(e) => setUsageLimit(e.target.value)}
                 placeholder="Sınırsız ise boş bırakın"
-                className="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-zinc-100 placeholder-zinc-600 focus:outline-none outline-none focus:border-transparent focus:ring-1 focus:ring-zinc-500 font-mono"
+                className="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-transparent focus:ring-1 focus:ring-zinc-500 font-mono"
               />
             </div>
           </div>
@@ -172,7 +172,7 @@ export function CouponFormModal({ isOpen, onClose }: CouponFormModalProps) {
               type="datetime-local"
               value={expiresAt}
               onChange={(e) => setExpiresAt(e.target.value)}
-              className="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-zinc-100 focus:outline-none outline-none focus:border-transparent focus:ring-1 focus:ring-zinc-500"
+              className="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-zinc-100 focus:outline-none focus:border-transparent focus:ring-1 focus:ring-zinc-500"
             />
           </div>
 

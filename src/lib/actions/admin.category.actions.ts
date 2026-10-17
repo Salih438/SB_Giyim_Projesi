@@ -1,5 +1,7 @@
 'use server';
 
+import { safeActionErrorMessage } from '../security/action-error';
+
 import { requireAdminUser } from '../auth/admin-guard';
 import { prismaAdmin } from '../db';
 import { PrismaCategoryRepository } from '../repositories/prisma/category.prisma.repository';
@@ -24,7 +26,7 @@ export async function createCategoryAction(
 
     return { success: true, data: created };
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Failed to create category';
+    const message = safeActionErrorMessage(error, 'Failed to create category');
     return { success: false, error: message };
   }
 }
@@ -47,7 +49,7 @@ export async function updateCategoryAction(
 
     return { success: true, data: updated };
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Failed to update category';
+    const message = safeActionErrorMessage(error, 'Failed to update category');
     return { success: false, error: message };
   }
 }
@@ -69,7 +71,7 @@ export async function deleteCategoryAction(
 
     return { success: true };
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Failed to delete category';
+    const message = safeActionErrorMessage(error, 'Failed to delete category');
     return { success: false, error: message };
   }
 }

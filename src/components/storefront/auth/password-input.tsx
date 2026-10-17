@@ -15,7 +15,7 @@ export interface PasswordInputProps
 export function PasswordInput({
   id,
   name,
-  className = 'w-full pl-4 pr-10 py-2.5 bg-white border border-stone-brand rounded-xl text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900 transition-colors',
+  className = 'w-full pl-4 pr-10 py-2.5 bg-white border border-stone-brand rounded-xl text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-900 transition-colors',
   toggleAriaLabel = 'Şifre görünürlüğünü değiştir',
   ...props
 }: PasswordInputProps) {

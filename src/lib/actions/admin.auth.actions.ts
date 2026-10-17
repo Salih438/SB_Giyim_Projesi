@@ -6,6 +6,7 @@ import { PrismaProfileRepository } from '../repositories/prisma/profile.prisma.r
 import { redirect } from 'next/navigation';
 import { adminLoginSchema } from '../validations/auth.validation';
 import { checkRateLimitAsync } from '../security/rate-limiter';
+import { safeRedirectPath } from '../security/redirect';
 
 
 export interface ActionResult<T = unknown> {
@@ -61,12 +62,10 @@ export async function adminLoginAction(formData: FormData): Promise<ActionResult
   }
 
   const redirectTo = formData.get('redirect') as string | null;
-  const target =
-    redirectTo && redirectTo.startsWith('/admin') && !redirectTo.startsWith('/admin/login')
-      ? redirectTo
-      : '/admin';
+  const target = safeRedirectPath(redirectTo, '/admin', '/admin');
+  const safeAdminTarget = target === '/admin/login' || target.startsWith('/admin/login/') ? '/admin' : target;
 
-  redirect(target);
+  redirect(safeAdminTarget);
 }
 
 export async function adminSignOutAction(): Promise<void> {

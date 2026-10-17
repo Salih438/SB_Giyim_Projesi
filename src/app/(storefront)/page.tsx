@@ -55,7 +55,7 @@ export default async function StorefrontHomePage() {
             src={heroImage}
             alt="SB Giyim Yeni Sezon Koleksiyonu"
             fill
-            priority
+            preload
             sizes="100vw"
             className="object-cover object-[center_35%] opacity-55 mix-blend-luminosity brightness-90 contrast-105"
           />

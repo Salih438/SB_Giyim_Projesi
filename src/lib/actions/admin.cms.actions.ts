@@ -1,5 +1,7 @@
 'use server';
 
+import { safeActionErrorMessage } from '../security/action-error';
+
 import { requireAdminUser } from '../auth/admin-guard';
 import { prismaAdmin } from '../db';
 import {
@@ -35,7 +37,7 @@ export async function updateSiteSettingsAction(
 
     return { success: true };
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Ayarlar güncellenirken hata oluştu';
+    const message = safeActionErrorMessage(err, 'Ayarlar güncellenirken hata oluştu');
     return { success: false, error: message };
   }
 }
@@ -54,7 +56,7 @@ export async function createCustomPageAction(data: CustomPageInput): Promise<Cms
 
     return { success: true, data: page };
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Sayfa oluşturulurken hata oluştu';
+    const message = safeActionErrorMessage(err, 'Sayfa oluşturulurken hata oluştu');
     return { success: false, error: message };
   }
 }
@@ -78,7 +80,7 @@ export async function updateCustomPageAction(
 
     return { success: true, data: page };
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Sayfa güncellenirken hata oluştu';
+    const message = safeActionErrorMessage(err, 'Sayfa güncellenirken hata oluştu');
     return { success: false, error: message };
   }
 }
@@ -96,7 +98,7 @@ export async function deleteCustomPageAction(id: string): Promise<CmsActionResul
 
     return { success: true };
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Sayfa silinirken hata oluştu';
+    const message = safeActionErrorMessage(err, 'Sayfa silinirken hata oluştu');
     return { success: false, error: message };
   }
 }
@@ -116,7 +118,7 @@ export async function addProductImageAction(data: ProductImageInput): Promise<Cm
 
     return { success: true, data: img };
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Görsel eklenirken hata oluştu';
+    const message = safeActionErrorMessage(err, 'Görsel eklenirken hata oluştu');
     return { success: false, error: message };
   }
 }
@@ -139,7 +141,7 @@ export async function deleteProductImageAction(
 
     return { success: true };
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Görsel silinirken hata oluştu';
+    const message = safeActionErrorMessage(err, 'Görsel silinirken hata oluştu');
     return { success: false, error: message };
   }
 }
@@ -162,7 +164,7 @@ export async function setPrimaryProductImageAction(
 
     return { success: true };
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Kapak görseli seçilirken hata oluştu';
+    const message = safeActionErrorMessage(err, 'Kapak görseli seçilirken hata oluştu');
     return { success: false, error: message };
   }
 }

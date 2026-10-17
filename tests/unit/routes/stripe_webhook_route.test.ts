@@ -7,6 +7,7 @@ vi.mock('@/lib/db', () => ({
     processedWebhookEvent: {
       findUnique: vi.fn(),
       create: vi.fn(),
+      delete: vi.fn(),
     },
   },
 }));
@@ -74,7 +75,7 @@ describe('Stripe Webhook HTTP Route Security & Verification', () => {
     expect(res.status).toBe(400);
 
     const body = await res.json();
-    expect(body.error).toContain('Webhook Error: Invalid signature');
+    expect(body.error).toBe('Webhook signature verification failed');
   });
 
   it('returns idempotent response when event ID was already processed', async () => {
@@ -210,5 +211,22 @@ describe('Stripe Webhook HTTP Route Security & Verification', () => {
     const body = await res.json();
     expect(body.received).toBe(true);
     expect(mockOrderService.handlePaymentSuccess).toHaveBeenCalledWith('ord_test_1');
+  });
+
+  it('releases the idempotency claim when processing fails so Stripe can safely retry', async () => {
+    mockVerifyWebhookSignature.mockResolvedValueOnce({
+      id: 'evt_retry_after_failure', type: 'checkout.session.completed', orderId: 'ord_test_1', amount: 5000, currency: 'try',
+    });
+    (prismaAdmin.processedWebhookEvent.findUnique as ReturnType<typeof vi.fn>).mockResolvedValueOnce(null);
+    (prismaAdmin.processedWebhookEvent.create as ReturnType<typeof vi.fn>).mockResolvedValueOnce({});
+    mockOrderRepo.getById.mockRejectedValueOnce(new Error('database failure detail'));
+
+    const req = new NextRequest('http://localhost:3000/api/webhooks/stripe', {
+      method: 'POST', headers: { 'stripe-signature': 'valid_sig' }, body: JSON.stringify({ id: 'evt_retry_after_failure' }),
+    });
+    const response = await POST(req);
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({ error: 'Webhook processing failed' });
+    expect(prismaAdmin.processedWebhookEvent.delete).toHaveBeenCalledWith({ where: { id: 'evt_retry_after_failure' } });
   });
 });

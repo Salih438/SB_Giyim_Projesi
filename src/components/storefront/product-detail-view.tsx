@@ -328,7 +328,7 @@ export function ProductDetailView({
 
           {/* Quantity & Add to Cart Action */}
           <div className="space-y-4 pt-2">
-            <div className="flex gap-4 items-center">
+            <div className="flex gap-2 sm:gap-4 items-center">
               {/* Quantity Counter (only when in stock) */}
               {!isOutOfStock && (
                 <div className="flex items-center border border-stone-brand rounded-xl bg-white p-1">
@@ -336,11 +336,11 @@ export function ProductDetailView({
                     type="button"
                     onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                     disabled={quantity <= 1}
-                    className="w-10 h-10 flex items-center justify-center text-neutral-600 hover:text-neutral-950 disabled:opacity-30 rounded-lg text-sm font-bold"
+                    className="w-8 h-10 sm:w-10 flex items-center justify-center text-neutral-600 hover:text-neutral-950 disabled:opacity-30 rounded-lg text-sm font-bold"
                   >
                     -
                   </button>
-                  <span className="w-12 text-center font-mono font-bold text-sm text-neutral-950">
+                  <span className="w-8 sm:w-12 text-center font-mono font-bold text-sm text-neutral-950">
                     {quantity}
                   </span>
                   <button
@@ -353,7 +353,7 @@ export function ProductDetailView({
                       setQuantity((q) => q + 1);
                     }}
                     disabled={quantity >= availableStock}
-                    className="w-10 h-10 flex items-center justify-center text-neutral-600 hover:text-neutral-950 disabled:opacity-30 rounded-lg text-sm font-bold"
+                    className="w-8 h-10 sm:w-10 flex items-center justify-center text-neutral-600 hover:text-neutral-950 disabled:opacity-30 rounded-lg text-sm font-bold"
                   >
                     +
                   </button>
@@ -365,7 +365,7 @@ export function ProductDetailView({
                 <button
                   type="button"
                   onClick={() => setIsBackInStockOpen(true)}
-                  className="flex-1 py-4 px-6 bg-amber-900/90 hover:bg-amber-900 text-white font-bold text-xs uppercase tracking-widest rounded-xl transition-all shadow-md flex items-center justify-center gap-2 hover:scale-[1.01]"
+                  className="flex-1 min-w-0 py-3 sm:py-4 px-2 sm:px-6 bg-amber-900/90 hover:bg-amber-900 text-white font-bold text-[10px] sm:text-xs uppercase tracking-wide sm:tracking-widest rounded-xl transition-all shadow-md flex items-center justify-center gap-1 sm:gap-2 hover:scale-[1.01]"
                 >
                   <BellIcon className="w-4 h-4" />
                   <span>Gelince Haber Ver</span>
@@ -375,7 +375,7 @@ export function ProductDetailView({
                   type="button"
                   onClick={handleAddToCart}
                   disabled={isAdding || !activeVariant}
-                  className="flex-1 py-4 px-6 bg-neutral-950 hover:bg-neutral-800 disabled:bg-neutral-200 text-white disabled:text-neutral-400 font-bold text-xs uppercase tracking-widest rounded-xl transition-all shadow-md flex items-center justify-center gap-2 hover:scale-[1.01]"
+                  className="flex-1 min-w-0 py-3 sm:py-4 px-2 sm:px-6 bg-neutral-950 hover:bg-neutral-800 disabled:bg-neutral-200 text-white disabled:text-neutral-400 font-bold text-[10px] sm:text-xs uppercase tracking-wide sm:tracking-widest rounded-xl transition-all shadow-md flex items-center justify-center gap-1 sm:gap-2 hover:scale-[1.01]"
                 >
                   {isAdding ? (
                     'Ekleniyor...'
@@ -393,7 +393,7 @@ export function ProductDetailView({
                 type="button"
                 onClick={() => toggleWishlist(product.id)}
                 aria-label={isItemWishlisted ? 'Favorilerden Çıkar' : 'Favorilere Ekle'}
-                className={`w-14 h-14 rounded-xl border flex items-center justify-center transition-all shadow-xs shrink-0 ${
+                className={`w-10 h-10 sm:w-14 sm:h-14 rounded-xl border flex items-center justify-center transition-all shadow-xs shrink-0 ${
                   isItemWishlisted
                     ? 'bg-red-50 border-red-200 text-red-600 hover:bg-red-100'
                     : 'bg-white border-stone-brand text-neutral-700 hover:text-neutral-950 hover:border-neutral-400 hover:bg-cream'

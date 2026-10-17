@@ -1,5 +1,7 @@
 'use server';
 
+import { safeActionErrorMessage } from '../security/action-error';
+
 import { createSupabaseServerClient } from '../supabase/server';
 import { prismaAdmin } from '../db';
 import { PrismaOrderRepository } from '../repositories/prisma/order.prisma.repository';
@@ -92,7 +94,7 @@ export async function exportUserDataAction(): Promise<{
 
     return { success: true, data: exportPayload };
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Veri dışa aktarma başarısız';
+    const message = safeActionErrorMessage(error, 'Veri dışa aktarma başarısız');
     return { success: false, error: message };
   }
 }
@@ -141,7 +143,7 @@ export async function requestAccountDeletionAction(): Promise<{
       message: 'Hesap silme ve kişisel veri temizleme talebiniz başarıyla tamamlandı. Oturumunuz kapatıldı.',
     };
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Hesap silme işlemi başarısız';
+    const message = safeActionErrorMessage(error, 'Hesap silme işlemi başarısız');
     return { success: false, error: message };
   }
 }

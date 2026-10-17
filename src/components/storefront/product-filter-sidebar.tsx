@@ -149,7 +149,7 @@ export function ProductFilterSidebar({
         <select
           value={currentSort}
           onChange={(e) => updateFilters({ sortBy: e.target.value })}
-          className="w-full px-3 py-2 bg-white border border-stone-brand rounded-xl text-base sm:text-xs text-neutral-900 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900 transition-colors"
+          className="w-full px-3 py-2 bg-white border border-stone-brand rounded-xl text-base sm:text-xs text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900 transition-colors"
         >
           <option value="newest">En Yeniler (Varsayılan)</option>
           <option value="price-asc">Fiyat: Düşükten Yükseğe</option>
@@ -288,7 +288,7 @@ export function ProductFilterSidebar({
               placeholder="Min"
               value={minPrice}
               onChange={(e) => setMinPrice(e.target.value)}
-              className="w-full px-2.5 py-1.5 bg-white border border-stone-brand rounded-lg text-base sm:text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900"
+              className="w-full px-2.5 py-1.5 bg-white border border-stone-brand rounded-lg text-base sm:text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-900"
             />
             <span className="text-neutral-400 text-xs">-</span>
             <input
@@ -297,7 +297,7 @@ export function ProductFilterSidebar({
               placeholder="Max"
               value={maxPrice}
               onChange={(e) => setMaxPrice(e.target.value)}
-              className="w-full px-2.5 py-1.5 bg-white border border-stone-brand rounded-lg text-base sm:text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900"
+              className="w-full px-2.5 py-1.5 bg-white border border-stone-brand rounded-lg text-base sm:text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-900"
             />
           </div>
           <button
@@ -331,7 +331,7 @@ export function ProductFilterSidebar({
         <select
           value={currentSort}
           onChange={(e) => updateFilters({ sortBy: e.target.value })}
-          className="flex-1 py-2.5 px-3 bg-white border border-stone-brand rounded-xl text-xs font-semibold text-neutral-900 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900 transition-colors shadow-xs"
+          className="flex-1 py-2.5 px-3 bg-white border border-stone-brand rounded-xl text-xs font-semibold text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900 transition-colors shadow-xs"
         >
           <option value="newest">En Yeniler</option>
           <option value="price-asc">Fiyat: Artan</option>

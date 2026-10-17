@@ -5,7 +5,7 @@ import { NextResponse, type NextRequest } from 'next/server';
  * Next.js middleware that refreshes the Supabase auth session on every request
  * and enforces route protection for /admin and /account paths.
  */
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
     request,
   });

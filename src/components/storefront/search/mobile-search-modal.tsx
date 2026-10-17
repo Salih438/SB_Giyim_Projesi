@@ -18,6 +18,7 @@ export function MobileSearchModal({ isOpen, onClose }: MobileSearchModalProps) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SearchSuggestionsResult | null>(null);
   const [isPending, startTransition] = useTransition();
+  const modalRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const handleClose = useCallback(() => {
@@ -31,6 +32,9 @@ export function MobileSearchModal({ isOpen, onClose }: MobileSearchModalProps) {
     if (!isOpen) return;
 
     const originalOverflow = document.body.style.overflow;
+    const previouslyFocusedElement = document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
     document.body.style.overflow = 'hidden';
 
     // Focus input after render
@@ -41,6 +45,23 @@ export function MobileSearchModal({ isOpen, onClose }: MobileSearchModalProps) {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         handleClose();
+        return;
+      }
+
+      if (e.key === 'Tab' && modalRef.current) {
+        const focusableElements = modalRef.current.querySelectorAll<HTMLElement>(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+        );
+        const firstElement = focusableElements[0];
+        const lastElement = focusableElements[focusableElements.length - 1];
+
+        if (e.shiftKey && document.activeElement === firstElement) {
+          e.preventDefault();
+          lastElement?.focus();
+        } else if (!e.shiftKey && document.activeElement === lastElement) {
+          e.preventDefault();
+          firstElement?.focus();
+        }
       }
     };
 
@@ -50,6 +71,7 @@ export function MobileSearchModal({ isOpen, onClose }: MobileSearchModalProps) {
       clearTimeout(timeout);
       document.body.style.overflow = originalOverflow;
       window.removeEventListener('keydown', handleKeyDown);
+      previouslyFocusedElement?.focus();
     };
   }, [isOpen, handleClose]);
 
@@ -91,7 +113,13 @@ export function MobileSearchModal({ isOpen, onClose }: MobileSearchModalProps) {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-white flex flex-col animate-in fade-in duration-200">
+    <div
+      ref={modalRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Ürün ve kategori arama"
+      className="fixed inset-0 z-50 bg-white flex flex-col animate-in fade-in duration-200"
+    >
       {/* Top Search Bar */}
       <div className="p-4 border-b border-stone-brand flex items-center gap-3">
         <form onSubmit={handleSubmit} className="flex-1 relative flex items-center">
@@ -101,7 +129,7 @@ export function MobileSearchModal({ isOpen, onClose }: MobileSearchModalProps) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Ürün veya kategori ara..."
-            className="w-full pl-10 pr-9 py-3 bg-cream border border-neutral-300 outline-none focus:border-transparent focus:ring-1 focus:ring-neutral-950 rounded-2xl text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none"
+            className="w-full pl-10 pr-9 py-3 bg-cream border border-neutral-300 focus:border-transparent focus:ring-1 focus:ring-neutral-950 rounded-2xl text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none"
           />
           <span className="absolute left-3.5 text-neutral-400 text-sm pointer-events-none">
             🔍

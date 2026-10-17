@@ -11,6 +11,7 @@ import {
 } from '../validations/auth.validation';
 import { checkRateLimitAsync } from '../security/rate-limiter';
 import { redirect } from 'next/navigation';
+import { safeRedirectPath } from '../security/redirect';
 
 export interface AuthActionResult<T = unknown> {
   success: boolean;
@@ -73,7 +74,7 @@ export async function customerLoginAction(formData: FormData): Promise<AuthActio
     // Non-blocking cart merge attempt
   }
 
-  redirect(redirectTo);
+  redirect(safeRedirectPath(redirectTo, '/account/orders'));
 }
 
 /**
@@ -310,4 +311,3 @@ export async function customerSignOutAction(): Promise<void> {
   await supabase.auth.signOut();
   redirect('/');
 }
-

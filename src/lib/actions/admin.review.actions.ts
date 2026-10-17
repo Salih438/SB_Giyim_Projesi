@@ -1,5 +1,7 @@
 'use server';
 
+import { safeActionErrorMessage } from '../security/action-error';
+
 import { requireAdminUser } from '../auth/admin-guard';
 import { prismaAdmin } from '../db';
 import { PrismaReviewRepository } from '../repositories/prisma/review.prisma.repository';
@@ -27,7 +29,7 @@ export async function adminDeleteReviewAction(id: string): Promise<ReviewActionR
       message: 'Değerlendirme başarıyla silindi.',
     };
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Değerlendirme silinirken bir hata oluştu';
+    const message = safeActionErrorMessage(err, 'Değerlendirme silinirken bir hata oluştu');
     return { success: false, error: message };
   }
 }

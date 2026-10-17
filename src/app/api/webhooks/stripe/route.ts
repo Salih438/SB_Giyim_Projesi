@@ -10,8 +10,12 @@ import { ResendEmailProvider } from '@/lib/email/resend/resend.email.provider';
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
+  let claimedEventId: string | undefined;
   try {
+    const contentLength = Number(req.headers.get('content-length') ?? 0);
+    if (contentLength > 1_000_000) return NextResponse.json({ error: 'Payload too large' }, { status: 413 });
     const rawBody = await req.text();
+    if (rawBody.length > 1_000_000) return NextResponse.json({ error: 'Payload too large' }, { status: 413 });
     const signature = req.headers.get('stripe-signature') || '';
 
     const paymentProvider = new StripePaymentProvider();
@@ -20,8 +24,8 @@ export async function POST(req: NextRequest) {
     try {
       event = await paymentProvider.verifyWebhookSignature(rawBody, signature);
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Invalid signature';
-      return NextResponse.json({ error: `Webhook Error: ${message}` }, { status: 400 });
+      console.warn('[Webhook] Signature verification rejected', err instanceof Error ? err.message : 'Unknown error');
+      return NextResponse.json({ error: 'Webhook signature verification failed' }, { status: 400 });
     }
 
     const orderId = event.orderId;
@@ -32,20 +36,13 @@ export async function POST(req: NextRequest) {
 
     // Webhook Idempotency Check (Persistent Database-Backed Record)
     // Ensures that duplicate Stripe webhook deliveries NEVER repeat state mutations or inventory rollbacks.
+    const alreadyProcessed = await prismaAdmin.processedWebhookEvent.findUnique({ where: { id: event.id } });
+
+    if (alreadyProcessed) {
+      return NextResponse.json({ received: true, idempotent: true, eventId: event.id, message: 'Event already processed' });
+    }
+
     try {
-      const alreadyProcessed = await prismaAdmin.processedWebhookEvent.findUnique({
-        where: { id: event.id },
-      });
-
-      if (alreadyProcessed) {
-        return NextResponse.json({
-          received: true,
-          idempotent: true,
-          eventId: event.id,
-          message: 'Event already processed',
-        });
-      }
-
       await prismaAdmin.processedWebhookEvent.create({
         data: {
           id: event.id,
@@ -54,6 +51,7 @@ export async function POST(req: NextRequest) {
           orderId: event.orderId,
         },
       });
+      claimedEventId = event.id;
     } catch (dbErr: unknown) {
       // If unique constraint violation (P2002), another concurrent webhook execution already recorded it
       if (typeof dbErr === 'object' && dbErr !== null && 'code' in dbErr && (dbErr as { code: string }).code === 'P2002') {
@@ -64,7 +62,7 @@ export async function POST(req: NextRequest) {
           message: 'Event already processed by concurrent request',
         });
       }
-      console.warn('[Webhook] Idempotency record error (non-fatal):', dbErr);
+      throw dbErr;
     }
 
     const orderRepo = new PrismaOrderRepository(prismaAdmin);
@@ -165,7 +163,14 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ received: true, orderId });
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Webhook handler error';
-    return NextResponse.json({ error: message }, { status: 500 });
+    if (claimedEventId) {
+      try {
+        await prismaAdmin.processedWebhookEvent.delete({ where: { id: claimedEventId } });
+      } catch (cleanupError: unknown) {
+        console.error('[Webhook] Failed to release event claim', cleanupError instanceof Error ? cleanupError.message : 'Unknown error');
+      }
+    }
+    console.error('[Webhook] Processing failed', error instanceof Error ? error.message : 'Unknown error');
+    return NextResponse.json({ error: 'Webhook processing failed' }, { status: 500 });
   }
 }

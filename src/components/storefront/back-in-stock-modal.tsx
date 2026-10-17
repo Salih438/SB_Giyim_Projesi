@@ -116,7 +116,7 @@ export function BackInStockModal({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="ornek@domain.com"
-                className="w-full px-4 py-2.5 bg-cream border border-stone-brand rounded-xl text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900"
+                className="w-full px-4 py-2.5 bg-cream border border-stone-brand rounded-xl text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-900"
               />
             </div>
 

@@ -190,7 +190,7 @@ export function ProductReviews({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Örn: Harika bir kumaş kalitesi!"
-              className="w-full px-4 py-2.5 bg-cream border border-stone-brand rounded-xl text-xs text-neutral-900 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900"
+              className="w-full px-4 py-2.5 bg-cream border border-stone-brand rounded-xl text-xs text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
             />
           </div>
 
@@ -204,7 +204,7 @@ export function ProductReviews({
               value={comment}
               onChange={(e) => setComment(e.target.value)}
               placeholder="Ürünün kumaşı, kalıbı, rengi ve duruşu hakkında deneyimlerinizi paylaşın..."
-              className="w-full px-4 py-2.5 bg-cream border border-stone-brand rounded-xl text-xs text-neutral-900 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900"
+              className="w-full px-4 py-2.5 bg-cream border border-stone-brand rounded-xl text-xs text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
             />
           </div>
 

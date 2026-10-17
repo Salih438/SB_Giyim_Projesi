@@ -135,7 +135,7 @@ export function CartPageView() {
 
 
             return (
-              <div key={item.id} className="[&:not(:first-child)]:pt-6 flex gap-6">
+              <div key={item.id} className="not-first:pt-6 flex gap-6">
                 {/* Product Image */}
                 <div className="w-24 h-32 bg-sand border border-stone-brand rounded-2xl overflow-hidden shrink-0 flex items-center justify-center">
                   {itemImg ? (

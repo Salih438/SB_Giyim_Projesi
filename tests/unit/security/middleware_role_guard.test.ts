@@ -14,9 +14,9 @@ vi.mock('@supabase/ssr', () => ({
   })),
 }));
 
-import { middleware } from '@/middleware';
+import { proxy } from '@/proxy';
 
-describe('Edge Middleware Role & Route Protection', () => {
+describe('Next.js Proxy Role & Route Protection', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -25,7 +25,7 @@ describe('Edge Middleware Role & Route Protection', () => {
     mockGetUser.mockResolvedValueOnce({ data: { user: null }, error: null });
 
     const req = new NextRequest('http://localhost:3000/admin/orders');
-    const res = await middleware(req);
+    const res = await proxy(req);
 
     expect(res.status).toBe(307);
     expect(res.headers.get('location')).toContain('/admin/login');
@@ -49,7 +49,7 @@ describe('Edge Middleware Role & Route Protection', () => {
     });
 
     const req = new NextRequest('http://localhost:3000/admin/orders');
-    const res = await middleware(req);
+    const res = await proxy(req);
 
     expect(res.status).toBe(307);
     const location = res.headers.get('location');
@@ -74,7 +74,7 @@ describe('Edge Middleware Role & Route Protection', () => {
     });
 
     const req = new NextRequest('http://localhost:3000/admin/orders');
-    const res = await middleware(req);
+    const res = await proxy(req);
 
     // Status 200 / next() pass-through
     expect(res.status).toBe(200);
@@ -85,7 +85,7 @@ describe('Edge Middleware Role & Route Protection', () => {
     mockGetUser.mockResolvedValueOnce({ data: { user: null }, error: null });
 
     const req = new NextRequest('http://localhost:3000/account/orders');
-    const res = await middleware(req);
+    const res = await proxy(req);
 
     expect(res.status).toBe(307);
     expect(res.headers.get('location')).toContain('/login');

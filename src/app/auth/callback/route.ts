@@ -1,5 +1,6 @@
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { NextResponse, type NextRequest } from 'next/server';
+import { safeRedirectPath } from '@/lib/security/redirect';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,7 +29,7 @@ export async function GET(request: NextRequest) {
 
     if (!exchangeError) {
       // Clean redirect to the designated post-auth route
-      const destination = next.startsWith('/') ? next : `/${next}`;
+      const destination = safeRedirectPath(next, '/account/orders');
       return NextResponse.redirect(new URL(destination, requestUrl.origin));
     }
 

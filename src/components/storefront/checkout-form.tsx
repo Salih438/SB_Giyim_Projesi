@@ -21,7 +21,7 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const [deliveryMethod, setDeliveryMethod] = useState<'standard' | 'express'>('standard');
-  const [acceptAgreements, setAcceptAgreements] = useState(true);
+  const [acceptAgreements, setAcceptAgreements] = useState(false);
 
   // Coupon State
   const [couponCode, setCouponCode] = useState('');
@@ -302,8 +302,8 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
                 placeholder="Adınız ve Soyadınız"
                 className={`w-full px-4 py-2.5 bg-white border rounded-xl text-base sm:text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none transition-colors ${
                   fieldErrors['fullName']
-                    ? 'border-red-400 outline-none focus:ring-1 focus:ring-red-500 bg-red-50/20'
-                    : 'border-stone-brand outline-none focus:ring-1 focus:ring-neutral-900'
+                    ? 'border-red-400 focus:ring-1 focus:ring-red-500 bg-red-50/20'
+                    : 'border-stone-brand focus:ring-1 focus:ring-neutral-900'
                 }`}
               />
               {fieldErrors['fullName'] && (
@@ -327,8 +327,8 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
                 placeholder="05XXXXXXXXX"
                 className={`w-full px-4 py-2.5 bg-white border rounded-xl text-base sm:text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none transition-colors ${
                   fieldErrors['phone']
-                    ? 'border-red-400 outline-none focus:ring-1 focus:ring-red-500 bg-red-50/20'
-                    : 'border-stone-brand outline-none focus:ring-1 focus:ring-neutral-900'
+                    ? 'border-red-400 focus:ring-1 focus:ring-red-500 bg-red-50/20'
+                    : 'border-stone-brand focus:ring-1 focus:ring-neutral-900'
                 }`}
               />
               {fieldErrors['phone'] && (
@@ -352,8 +352,8 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
                 placeholder="Örn: İstanbul"
                 className={`w-full px-4 py-2.5 bg-white border rounded-xl text-base sm:text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none transition-colors ${
                   fieldErrors['city']
-                    ? 'border-red-400 outline-none focus:ring-1 focus:ring-red-500 bg-red-50/20'
-                    : 'border-stone-brand outline-none focus:ring-1 focus:ring-neutral-900'
+                    ? 'border-red-400 focus:ring-1 focus:ring-red-500 bg-red-50/20'
+                    : 'border-stone-brand focus:ring-1 focus:ring-neutral-900'
                 }`}
               />
               {fieldErrors['city'] && (
@@ -377,8 +377,8 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
                 placeholder="Örn: Kadıköy"
                 className={`w-full px-4 py-2.5 bg-white border rounded-xl text-base sm:text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none transition-colors ${
                   fieldErrors['district']
-                    ? 'border-red-400 outline-none focus:ring-1 focus:ring-red-500 bg-red-50/20'
-                    : 'border-stone-brand outline-none focus:ring-1 focus:ring-neutral-900'
+                    ? 'border-red-400 focus:ring-1 focus:ring-red-500 bg-red-50/20'
+                    : 'border-stone-brand focus:ring-1 focus:ring-neutral-900'
                 }`}
               />
               {fieldErrors['district'] && (
@@ -402,8 +402,8 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
                 placeholder="34710"
                 className={`w-full px-4 py-2.5 bg-white border rounded-xl text-base sm:text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none transition-colors ${
                   fieldErrors['postalCode']
-                    ? 'border-red-400 outline-none focus:ring-1 focus:ring-red-500 bg-red-50/20'
-                    : 'border-stone-brand outline-none focus:ring-1 focus:ring-neutral-900'
+                    ? 'border-red-400 focus:ring-1 focus:ring-red-500 bg-red-50/20'
+                    : 'border-stone-brand focus:ring-1 focus:ring-neutral-900'
                 }`}
               />
               {fieldErrors['postalCode'] && (
@@ -427,8 +427,8 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
                 placeholder="Örn: Bağdat Cad. No:123 Daire:4"
                 className={`w-full px-4 py-2.5 bg-white border rounded-xl text-base sm:text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none transition-colors ${
                   fieldErrors['addressLine']
-                    ? 'border-red-400 outline-none focus:ring-1 focus:ring-red-500 bg-red-50/20'
-                    : 'border-stone-brand outline-none focus:ring-1 focus:ring-neutral-900'
+                    ? 'border-red-400 focus:ring-1 focus:ring-red-500 bg-red-50/20'
+                    : 'border-stone-brand focus:ring-1 focus:ring-neutral-900'
                 }`}
               />
               {fieldErrors['addressLine'] && (
@@ -541,7 +541,7 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
 
           <div className="max-h-60 overflow-y-auto divide-y divide-[#F0EBE1] pr-1 space-y-3">
             {items.map((item) => (
-              <div key={item.id} className="[&:not(:first-child)]:pt-3 flex items-center justify-between text-xs">
+              <div key={item.id} className="not-first:pt-3 flex items-center justify-between text-xs">
                 <div>
                   <h4 className="font-bold text-neutral-900 line-clamp-1">{item.variant?.product?.name}</h4>
                   <span className="text-[11px] text-neutral-500">
@@ -567,7 +567,7 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
                   value={couponCode}
                   onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
                   placeholder="İndirim Kodu / Kupon"
-                  className="flex-1 px-3 py-2 bg-white border border-stone-brand rounded-xl text-base sm:text-xs uppercase font-mono text-neutral-900 placeholder-neutral-400 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900"
+                  className="flex-1 px-3 py-2 bg-white border border-stone-brand rounded-xl text-base sm:text-xs uppercase font-mono text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-900"
                 />
 
                 <button

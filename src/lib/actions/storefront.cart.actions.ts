@@ -1,5 +1,7 @@
 'use server';
 
+import { safeActionErrorMessage } from '../security/action-error';
+
 import { getActiveCartContext } from '../cart/cart-session';
 import { prismaAdmin } from '../db';
 import { PrismaInventoryRepository } from '../repositories/prisma/inventory.prisma.repository';
@@ -36,7 +38,7 @@ export async function getCartSummaryAction(): Promise<CartActionResult<CartSumma
     const { cartSummary } = await getActiveCartContext();
     return { success: true, data: cartSummary };
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Failed to fetch cart';
+    const message = safeActionErrorMessage(error, 'Failed to fetch cart');
     return { success: false, error: message };
   }
 }
@@ -86,7 +88,7 @@ export async function addToCartAction(input: {
 
     return { success: true, data: updatedSummary };
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Sepete eklenirken hata oluştu';
+    const message = safeActionErrorMessage(error, 'Sepete eklenirken hata oluştu');
     return { success: false, error: message };
   }
 }
@@ -132,7 +134,7 @@ export async function updateCartItemQuantityAction(input: {
 
     return { success: true, data: updatedSummary };
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Miktar güncellenirken hata oluştu';
+    const message = safeActionErrorMessage(error, 'Miktar güncellenirken hata oluştu');
     return { success: false, error: message };
   }
 }
@@ -165,7 +167,7 @@ export async function removeCartItemAction(input: {
 
     return { success: true, data: updatedSummary };
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Ürün sepetten silinirken hata oluştu';
+    const message = safeActionErrorMessage(error, 'Ürün sepetten silinirken hata oluştu');
     return { success: false, error: message };
   }
 }

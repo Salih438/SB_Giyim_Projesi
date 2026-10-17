@@ -115,7 +115,7 @@ export function AccountProfileForm({
               name="fullName"
               defaultValue={initialFullName}
               placeholder="Adınız Soyadınız"
-              className="w-full px-4 py-2.5 bg-white border border-stone-brand rounded-xl text-base sm:text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900 transition-colors"
+              className="w-full px-4 py-2.5 bg-white border border-stone-brand rounded-xl text-base sm:text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-900 transition-colors"
             />
           </div>
 
@@ -132,7 +132,7 @@ export function AccountProfileForm({
               name="phone"
               defaultValue={initialPhone}
               placeholder="05XX XXX XX XX"
-              className="w-full px-4 py-2.5 bg-white border border-stone-brand rounded-xl text-base sm:text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900 transition-colors"
+              className="w-full px-4 py-2.5 bg-white border border-stone-brand rounded-xl text-base sm:text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-900 transition-colors"
             />
           </div>
 
@@ -148,7 +148,7 @@ export function AccountProfileForm({
               type="date"
               name="birthDate"
               defaultValue={initialBirthDate}
-              className="w-full px-4 py-2.5 bg-white border border-stone-brand rounded-xl text-base sm:text-xs text-neutral-900 focus:outline-none outline-none focus:ring-1 focus:ring-neutral-900 transition-colors"
+              className="w-full px-4 py-2.5 bg-white border border-stone-brand rounded-xl text-base sm:text-xs text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900 transition-colors"
             />
           </div>
 
