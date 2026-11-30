@@ -46,6 +46,36 @@ enum PaymentStatus {
   SUCCEEDED
   FAILED
   REFUNDED
+  REQUIRES_ACTION
+  EXPIRED
+
+  @@schema("public")
+}
+
+enum DemoPaymentScenario {
+  SUCCESS
+  DECLINED
+  INSUFFICIENT_FUNDS
+  THREE_D_SECURE
+  ABANDONED
+
+  @@schema("public")
+}
+
+enum PaymentFailureReason {
+  DECLINED
+  INSUFFICIENT_FUNDS
+  CHALLENGE_REJECTED
+  CHALLENGE_TIMEOUT
+  ABANDONED
+  CANCELLED
+
+  @@schema("public")
+}
+
+enum ShippingMethod {
+  STANDARD
+  EXPRESS
 
   @@schema("public")
 }
@@ -58,7 +88,7 @@ enum DiscountType {
 }
 
 // ─── Profile ──────────────────────────────────────────────────────────────────
-// Mirrors Supabase auth.users via a database trigger (see prisma/sql/auth_trigger.sql).
+// Mirrors Supabase auth.users via the on_auth_user_created migration trigger.
 // Profile.id is the SAME UUID as auth.users.id — never generate it manually.
 // Do NOT create Profile rows directly; the on_auth_user_created trigger handles this.
 
@@ -267,24 +297,23 @@ model Inventory {
 
 model Cart {
   id        String   @id @default(cuid())
-  userId    String?  @map("user_id") @db.Uuid // null = guest cart
-  sessionId String?  @map("session_id") // identifies guest browser session
+  userId    String?  @unique @map("user_id") @db.Uuid // null = guest cart
+  sessionId String?  @unique @map("session_id") // identifies guest browser session
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
   profile Profile?   @relation(fields: [userId], references: [id], onDelete: Cascade)
   items   CartItem[]
 
-  @@index([userId])
-  @@index([sessionId])
+  checkoutOrders Order[]
+
   @@map("carts")
   @@schema("public")
 }
 
 // ─── CartItem ─────────────────────────────────────────────────────────────────
 // Unique constraint on (cartId, variantId) prevents duplicate line items.
-// onDelete: Restrict on variant — removing a Variant with cart items requires
-// explicit cleanup (e.g. clearing carts that reference it).
+// Cart lines are removed when a variant is deleted. Orders retain their own lines.
 
 model CartItem {
   id        String @id @default(cuid())
@@ -315,17 +344,26 @@ model Order {
   shippingAddressSnapshot Json?       @map("shipping_address_snapshot")
   shippingCarrier         String?     @map("shipping_carrier")
   trackingNumber          String?     @map("tracking_number")
+  checkoutCartId          String?     @map("checkout_cart_id")
+  checkoutKey             String?     @map("checkout_key")
+  checkoutAcceptedAt      DateTime?   @map("checkout_accepted_at") @db.Timestamptz(3)
+  checkoutConsentVersion  String?     @map("checkout_consent_version")
+  shippingMethod          ShippingMethod? @map("shipping_method")
+  shippingAmount          Int?        @map("shipping_amount") // purchase-time snapshot in kuruş
   createdAt               DateTime    @default(now()) @map("created_at")
   updatedAt               DateTime    @updatedAt @map("updated_at")
 
   profile        Profile         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  checkoutCart   Cart?           @relation(fields: [checkoutCartId], references: [id], onDelete: SetNull)
   items          OrderItem[]
   payment        Payment?
   couponUsages   CouponUsage[]
   returnRequests ReturnRequest[]
 
+  @@unique([userId, checkoutKey])
   @@index([userId])
   @@index([couponId])
+  @@index([checkoutCartId])
   @@map("orders")
   @@schema("public")
 }
@@ -364,11 +402,15 @@ model Payment {
   status          PaymentStatus @default(PENDING)
   refundId        String?       @map("refund_id")
   refundedAmount  Int           @default(0) @map("refunded_amount")
+  demoScenario    DemoPaymentScenario? @map("demo_scenario")
+  failureReason   PaymentFailureReason? @map("failure_reason")
+  expiresAt       DateTime?     @map("expires_at") @db.Timestamptz(3)
   createdAt       DateTime      @default(now()) @map("created_at")
   updatedAt       DateTime      @updatedAt @map("updated_at")
 
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
+  @@index([status, expiresAt])
   @@map("payments")
   @@schema("public")
 }
@@ -531,5 +573,16 @@ model StockAlert {
   @@index([variantId])
   @@index([email])
   @@map("stock_alerts")
+  @@schema("public")
+}
+
+/// Shared request counters for deployments without a dedicated Redis store.
+model RateLimitBucket {
+  key       String   @id
+  count     Int
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+
+  @@index([expiresAt])
+  @@map("rate_limit_buckets")
   @@schema("public")
 }
