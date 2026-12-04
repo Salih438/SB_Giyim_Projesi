@@ -11,7 +11,7 @@ import { ProductPlaceholder } from './product-placeholder';
 const FREE_SHIPPING_THRESHOLD_KURUS = 50000; // 500.00 TL
 
 export function CartDrawer() {
-  const { isOpen, closeCart, cartSummary, updateQuantity, removeItem } = useCart();
+  const { isOpen, closeCart, cartSummary, updateQuantity, removeItem, isLoading } = useCart();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const drawerRef = useRef<HTMLDivElement>(null);
 
@@ -112,6 +112,12 @@ export function CartDrawer() {
     });
   };
 
+  const changeItem = async (action: () => ReturnType<typeof removeItem>) => {
+    setErrorMessage(null);
+    const result = await action();
+    if (!result.success) setErrorMessage(result.error ?? 'Sepet güncellenemedi.');
+  };
+
   const handleRemoveCoupon = () => {
     setAppliedCoupon(null);
     setDiscountAmount(0);
@@ -188,8 +194,10 @@ export function CartDrawer() {
           {/* Error Banner */}
           {errorMessage && (
             <div className="m-4 p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 flex justify-between items-center shrink-0">
-              <span>{errorMessage}</span>
+              <span role="alert">{errorMessage}</span>
               <button
+                type="button"
+                aria-label="Sepet hatasını kapat"
                 onClick={() => setErrorMessage(null)}
                 className="text-red-700 font-bold ml-2"
               >
@@ -257,7 +265,8 @@ export function CartDrawer() {
                             {product?.name}
                           </h4>
                           <button
-                            onClick={() => removeItem(item.variantId)}
+                            disabled={isLoading}
+                            onClick={() => void changeItem(() => removeItem(item.id))}
                             className="text-neutral-400 hover:text-red-600 text-xs transition-colors p-2 -mr-1 -mt-1 flex items-center justify-center min-w-8 min-h-8"
                             title="Ürünü Sil"
                             aria-label="Ürünü Sepetten Çıkar"
@@ -267,7 +276,7 @@ export function CartDrawer() {
                         </div>
 
                         <p className="text-[11px] text-neutral-500 mt-0.5">
-                          {variant?.color} / {variant?.size}
+                          {variant?.color?.split('|')[0]} / {variant?.size}
                         </p>
                       </div>
 
@@ -276,7 +285,8 @@ export function CartDrawer() {
                         <div className="flex items-center border border-stone-brand rounded-lg bg-white overflow-hidden shadow-2xs">
                           <button
                             type="button"
-                            onClick={() => updateQuantity(item.variantId, item.quantity - 1)}
+                            disabled={isLoading}
+                            onClick={() => void changeItem(() => updateQuantity(item.id, item.quantity - 1))}
                             className="w-8 h-8 sm:w-7 sm:h-7 flex items-center justify-center text-neutral-600 hover:text-neutral-950 hover:bg-cream font-bold text-sm sm:text-xs transition-colors"
                             aria-label="Miktarı Azalt"
                           >
@@ -287,7 +297,8 @@ export function CartDrawer() {
                           </span>
                           <button
                             type="button"
-                            onClick={() => updateQuantity(item.variantId, item.quantity + 1)}
+                            disabled={isLoading}
+                            onClick={() => void changeItem(() => updateQuantity(item.id, item.quantity + 1))}
                             className="w-8 h-8 sm:w-7 sm:h-7 flex items-center justify-center text-neutral-600 hover:text-neutral-950 hover:bg-cream font-bold text-sm sm:text-xs transition-colors"
                             aria-label="Miktarı Artır"
                           >
@@ -317,6 +328,9 @@ export function CartDrawer() {
                     <input
                       type="text"
                       value={couponCode}
+                      aria-label="Sepet kupon kodu"
+                      aria-invalid={Boolean(couponError)}
+                      aria-describedby={couponError ? 'cart-drawer-coupon-error' : undefined}
                       onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
                       placeholder="İndirim Kodu / Kupon"
                       className="flex-1 px-3 py-2 bg-white border border-stone-brand rounded-xl text-base sm:text-xs uppercase font-mono text-neutral-900 placeholder-neutral-400 outline-none focus:ring-1 focus:ring-neutral-900"
@@ -346,7 +360,7 @@ export function CartDrawer() {
                   </div>
                 )}
                 {couponError && (
-                  <p className="text-[11px] text-red-600 font-medium">{couponError}</p>
+                  <p id="cart-drawer-coupon-error" role="alert" className="text-[11px] text-red-600 font-medium">{couponError}</p>
                 )}
               </div>
 

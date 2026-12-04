@@ -2,13 +2,14 @@
 
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { useState, useTransition, useEffect, useRef } from 'react';
+import { useCallback, useState, useTransition, useEffect, useRef } from 'react';
 import type { CategoryEntity } from '@/lib/repositories/interfaces/types';
 import { useCart } from './cart-provider';
 import { useWishlist } from '@/lib/hooks/use-wishlist';
 import { customerSignOutAction } from '@/lib/actions/storefront.auth.actions';
 import { SearchAutocompleteDropdown } from './search/search-autocomplete-dropdown';
 import { MobileSearchModal } from './search/mobile-search-modal';
+import { ModalDialog } from '@/components/ui/modal-dialog';
 import {
   BoltIcon,
   UserIcon,
@@ -19,6 +20,7 @@ import {
 } from '@/components/ui/icons';
 
 interface StorefrontNavbarProps {
+  isDemo: boolean;
   categories: CategoryEntity[];
   userEmail?: string;
   isAdmin?: boolean;
@@ -28,6 +30,7 @@ interface StorefrontNavbarProps {
 
 export function StorefrontNavbar({
   categories,
+  isDemo,
   userEmail,
   isAdmin,
   announcementText,
@@ -46,6 +49,11 @@ export function StorefrontNavbar({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const userMenuRef = useRef<HTMLDivElement>(null);
+  const desktopSearchTrigger = useRef<HTMLButtonElement>(null);
+  const closeDesktopSearch = useCallback(() => {
+    setDesktopSearchOpen(false);
+    desktopSearchTrigger.current?.focus();
+  }, []);
 
   // Outside click handler for user menu dropdown
   useEffect(() => {
@@ -63,13 +71,10 @@ export function StorefrontNavbar({
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMobileMenuOpen(false);
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    const closeOnDesktop = () => { if (desktop.matches) setMobileMenuOpen(false); };
+    desktop.addEventListener('change', closeOnDesktop);
+    return () => desktop.removeEventListener('change', closeOnDesktop);
   }, [mobileMenuOpen]);
 
   const handleSignOut = () => {
@@ -79,12 +84,12 @@ export function StorefrontNavbar({
   };
 
   const displayText =
-    announcementText || 'TÜM SİPARİŞLERDE ÜCRETSİZ KARGO & İADE | YENİ SEZON KOLEKSİYONU YAYINDA';
+    isDemo ? 'DEMO MAĞAZA · ÖDEME VE TESLİMAT SİMÜLASYONU' : announcementText || 'TÜM SİPARİŞLERDE ÜCRETSİZ KARGO & İADE | YENİ SEZON KOLEKSİYONU YAYINDA';
 
   return (
     <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-stone-brand text-neutral-900 transition-all">
       {/* Top Slim Announcement Bar */}
-      {announcementLink ? (
+      {announcementLink && !isDemo ? (
         <Link
           href={announcementLink}
           className="block bg-sand border-b border-stone-brand/80 text-neutral-700 text-[11px] py-2 text-center font-medium tracking-widest uppercase hover:text-neutral-950 transition-colors truncate px-4"
@@ -244,15 +249,11 @@ export function StorefrontNavbar({
           <div className="flex items-center gap-0.5 sm:gap-5">
             {/* Desktop Search Trigger / Live Predictive Autocomplete */}
             <div className="hidden sm:block">
-              {desktopSearchOpen ? (
-                <SearchAutocompleteDropdown
-                  isOpen={desktopSearchOpen}
-                  onClose={() => setDesktopSearchOpen(false)}
-                />
-              ) : (
-                <button
+              <button
+                  ref={desktopSearchTrigger}
+                  aria-expanded={desktopSearchOpen}
                   type="button"
-                  onClick={() => setDesktopSearchOpen(true)}
+                  onClick={() => desktopSearchOpen ? closeDesktopSearch() : setDesktopSearchOpen(true)}
                   className="p-2 text-neutral-700 hover:text-neutral-950 transition-colors flex items-center gap-1.5 rounded-full hover:bg-sand"
                   aria-label="Arama Yap"
                 >
@@ -261,7 +262,11 @@ export function StorefrontNavbar({
                   </svg>
                   <span className="hidden xl:inline text-xs font-medium text-neutral-600">Ara</span>
                 </button>
-              )}
+                {desktopSearchOpen && (
+                  <div className="absolute inset-x-4 top-full z-50 ml-auto max-w-[420px] pt-2">
+                    <SearchAutocompleteDropdown isOpen onClose={closeDesktopSearch} trigger={desktopSearchTrigger} />
+                  </div>
+                )}
             </div>
 
             {/* Mobile Search Button (< sm) */}
@@ -299,10 +304,11 @@ export function StorefrontNavbar({
 
             {/* User Profile Menu */}
             {userEmail ? (
-              <div className="relative" ref={userMenuRef}>
+              <div className="relative hidden min-[375px]:block" ref={userMenuRef}>
                 <button
                   onClick={() => setUserMenuOpen(!userMenuOpen)}
                   aria-expanded={userMenuOpen}
+                  aria-label="Hesap menüsü"
                   className="flex items-center gap-2 text-xs font-medium text-neutral-800 hover:text-neutral-950 py-1.5 px-2.5 sm:px-3 rounded-full hover:bg-sand transition-colors border border-transparent hover:border-stone-brand"
                 >
                   <svg className="w-4 h-4 text-neutral-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -432,15 +438,16 @@ export function StorefrontNavbar({
 
         {/* Mobile Navigation Drawer with Overlay */}
         {mobileMenuOpen && (
-          <div id="mobile-navigation" className="fixed inset-x-0 top-full z-40 lg:hidden">
-            {/* Backdrop */}
-            <div
-              className="fixed inset-0 bg-black/40 backdrop-blur-xs top-[72px]"
-              onClick={() => setMobileMenuOpen(false)}
-              aria-hidden="true"
-            />
-            {/* Content Drawer */}
-            <div className="relative bg-white border-t border-b border-stone-brand shadow-2xl max-h-[calc(100vh-100px)] overflow-y-auto px-4 py-5 space-y-4 animate-in fade-in slide-in-from-top-2">
+          <ModalDialog
+            id="mobile-navigation"
+            labelId="mobile-navigation-title"
+            onClose={() => setMobileMenuOpen(false)}
+            className="fixed inset-x-0 top-24 bottom-auto m-0 w-full max-w-none max-h-[calc(100dvh-6rem)] bg-white border-y border-stone-brand shadow-2xl overflow-y-auto px-4 py-5 space-y-4 backdrop:bg-black/40"
+          >
+            <div className="flex items-center justify-between px-3">
+              <h2 id="mobile-navigation-title" className="font-semibold">Mağaza menüsü</h2>
+              <button type="button" data-dialog-initial-focus aria-label="Menüyü kapat" className="size-8" onClick={() => setMobileMenuOpen(false)}>✕</button>
+            </div>
               <div className="space-y-1">
                 <Link
                   href="/products?sort=newest"
@@ -560,8 +567,7 @@ export function StorefrontNavbar({
                   </div>
                 )}
               </div>
-            </div>
-          </div>
+          </ModalDialog>
         )}
       </div>
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef, useTransition, useCallback } from 'react';
+import { useState, useEffect, useRef, useTransition, useCallback, type RefObject } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -11,9 +11,10 @@ import { SearchTrendingTags, saveRecentSearch } from './search-trending-tags';
 interface SearchAutocompleteDropdownProps {
   isOpen: boolean;
   onClose: () => void;
+  trigger: RefObject<HTMLButtonElement | null>;
 }
 
-export function SearchAutocompleteDropdown({ isOpen, onClose }: SearchAutocompleteDropdownProps) {
+export function SearchAutocompleteDropdown({ isOpen, onClose, trigger }: SearchAutocompleteDropdownProps) {
   const router = useRouter();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SearchSuggestionsResult | null>(null);
@@ -41,7 +42,8 @@ export function SearchAutocompleteDropdown({ isOpen, onClose }: SearchAutocomple
     };
 
     const handleOutsideClick = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+      const target = e.target;
+      if (target instanceof Node && !containerRef.current?.contains(target) && !trigger.current?.contains(target)) {
         handleClose();
       }
     };
@@ -53,7 +55,7 @@ export function SearchAutocompleteDropdown({ isOpen, onClose }: SearchAutocomple
       window.removeEventListener('keydown', handleKeyDown);
       document.removeEventListener('mousedown', handleOutsideClick);
     };
-  }, [isOpen, handleClose]);
+  }, [isOpen, handleClose, trigger]);
 
   // Debounced search effect (250ms)
   useEffect(() => {
@@ -102,7 +104,8 @@ export function SearchAutocompleteDropdown({ isOpen, onClose }: SearchAutocomple
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Ürün veya kategori ara..."
-          className="w-64 md:w-80 pl-9 pr-8 py-2 bg-cream border border-neutral-300 focus:border-transparent focus:ring-1 focus:ring-neutral-950 rounded-full text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none transition-all shadow-xs"
+          aria-label="Ürün veya kategori ara"
+          className="w-full pl-9 pr-8 py-2 bg-cream border border-neutral-300 focus:border-transparent focus:ring-1 focus:ring-neutral-950 rounded-full text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none transition-all shadow-xs"
         />
         <span className="absolute left-3 text-neutral-400 text-xs pointer-events-none">
           🔍
@@ -114,6 +117,7 @@ export function SearchAutocompleteDropdown({ isOpen, onClose }: SearchAutocomple
               setQuery('');
               setResults(null);
             }}
+            aria-label="Aramayı temizle"
             className="absolute right-3 text-xs text-neutral-400 hover:text-neutral-900"
           >
             ✕
@@ -130,7 +134,7 @@ export function SearchAutocompleteDropdown({ isOpen, onClose }: SearchAutocomple
       </form>
 
       {/* Autocomplete Suggestions Dropdown Pane */}
-      <div className="absolute right-0 top-full mt-2 w-[420px] max-w-[calc(100vw-2rem)] bg-white border border-stone-brand rounded-3xl shadow-2xl p-5 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
+      <div className="absolute right-0 top-full mt-2 w-full bg-white border border-stone-brand rounded-3xl shadow-2xl p-5 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
         {isPending && (
           <div className="absolute top-4 right-4 text-[10px] text-neutral-400 font-mono animate-pulse">
             Aranıyor...

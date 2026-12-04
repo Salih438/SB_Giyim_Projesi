@@ -7,6 +7,7 @@ import { checkRateLimitAsync } from '../security/rate-limiter';
 import { CheckoutInProgressError, CouponAlreadyUsedError, EmptyCartCheckoutError, InsufficientStockError } from '../errors';
 import { createDemoCheckoutService } from '../services/payment/demo-checkout.server';
 import { isDemoPaymentMode } from '../services/payment/payment-mode';
+import { checkoutDocumentsAvailable } from '../services/storefront-content.server';
 
 const CHECKOUT_ATTEMPT_LIMIT = 10;
 const CHECKOUT_LIMIT_WINDOW_MS = 60_000;
@@ -27,6 +28,9 @@ export async function createCheckoutSessionAction(input: unknown): Promise<Check
     const supabase = await createSupabaseServerClient();
     const { data: { user }, error } = await supabase.auth.getUser();
     if (error || !user) return { success: false, error: 'Siparişinizi oluşturmak için giriş yapın.' };
+    if (!(await checkoutDocumentsAvailable())) {
+      return { success: false, error: 'Onay belgeleri şu anda açılamıyor. Lütfen daha sonra tekrar deneyin.' };
+    }
 
     const limited = await checkRateLimitAsync(`checkout:${user.id}`, CHECKOUT_ATTEMPT_LIMIT, CHECKOUT_LIMIT_WINDOW_MS);
     if (!limited.success) return { success: false, error: `${limited.reset} saniye sonra tekrar deneyin.` };

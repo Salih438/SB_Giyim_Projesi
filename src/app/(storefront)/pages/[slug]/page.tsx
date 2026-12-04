@@ -1,6 +1,4 @@
-import { prismaAdmin } from '@/lib/db';
-import { PrismaCustomPageRepository } from '@/lib/repositories/prisma/cms.prisma.repository';
-import { CustomPageService } from '@/lib/services/custom_page.service';
+import { readStorefrontContent } from '@/lib/services/storefront-content.server';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 
@@ -13,10 +11,7 @@ interface StorefrontCustomPageProps {
 export default async function StorefrontCustomPage({ params }: StorefrontCustomPageProps) {
   const { slug } = await params;
 
-  const repo = new PrismaCustomPageRepository(prismaAdmin);
-  const service = new CustomPageService(repo);
-
-  const page = await service.getBySlug(slug);
+  const page = await readStorefrontContent(slug);
   if (!page) {
     notFound();
   }
@@ -37,9 +32,9 @@ export default async function StorefrontCustomPage({ params }: StorefrontCustomP
         <h1 className="font-serif text-3xl sm:text-4xl font-bold text-neutral-950 tracking-tight">
           {page.title}
         </h1>
-        <div className="text-xs text-neutral-500">
+        {page.updatedAt && <div className="text-xs text-neutral-500">
           Son Güncelleme: {new Date(page.updatedAt).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}
-        </div>
+        </div>}
       </div>
 
       {/* Content Body */}

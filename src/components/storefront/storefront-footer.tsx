@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
 import type { CategoryEntity, CustomPageEntity } from '@/lib/repositories/interfaces/types';
 import {
   TruckIcon,
@@ -12,6 +11,7 @@ import {
 
 
 interface StorefrontFooterProps {
+  isDemo: boolean;
   categories: CategoryEntity[];
   pages?: CustomPageEntity[];
   settings?: Record<string, string>;
@@ -19,6 +19,7 @@ interface StorefrontFooterProps {
 
 export function StorefrontFooter({
   categories,
+  isDemo,
   pages = [],
   settings = {},
 }: StorefrontFooterProps) {
@@ -30,16 +31,6 @@ export function StorefrontFooter({
   const facebook = settings['social_facebook'] || 'https://facebook.com';
   const twitter = settings['social_twitter'] || 'https://x.com';
 
-  const [newsletterEmail, setNewsletterEmail] = useState('');
-  const [newsletterUnavailable, setNewsletterUnavailable] = useState(false);
-
-  /** Explains that subscriptions are unavailable until a backend endpoint exists. */
-  const handleNewsletterSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newsletterEmail.trim()) return;
-    setNewsletterUnavailable(true);
-  };
-
   return (
     <footer className="bg-[#F9F8F6] border-t border-stone-brand text-neutral-600 text-xs mt-20">
       {/* Brand Perks Strip */}
@@ -50,8 +41,8 @@ export function StorefrontFooter({
               <TruckIcon className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="font-bold text-neutral-900 text-xs uppercase tracking-wider">Hızlı & Ücretsiz Kargo</h4>
-              <p className="text-[11px] text-neutral-500">500 TL üzeri tüm siparişlerde ücretsiz teslimat</p>
+              <h4 className="font-bold text-neutral-900 text-xs uppercase tracking-wider">{isDemo ? 'Teslimat seçenekleri' : 'Hızlı & Ücretsiz Kargo'}</h4>
+              <p className="text-[11px] text-neutral-500">{isDemo ? 'Teslimat bedeli demo sepetinde hesaplanır.' : '500 TL üzeri tüm siparişlerde ücretsiz teslimat'}</p>
             </div>
           </div>
 
@@ -60,8 +51,8 @@ export function StorefrontFooter({
               <ArrowPathRoundedIcon className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="font-bold text-neutral-900 text-xs uppercase tracking-wider">14 Gün Kolay İade</h4>
-              <p className="text-[11px] text-neutral-500">Koşulsuz iade ve hızlı değişim garantisi</p>
+              <h4 className="font-bold text-neutral-900 text-xs uppercase tracking-wider">{isDemo ? 'Demo iadesi' : '14 Gün Kolay İade'}</h4>
+              <p className="text-[11px] text-neutral-500">{isDemo ? 'Yönetici panelinden iade senaryosu denenebilir.' : 'Koşulsuz iade ve hızlı değişim garantisi'}</p>
             </div>
           </div>
 
@@ -70,8 +61,8 @@ export function StorefrontFooter({
               <ShieldCheckIcon className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="font-bold text-neutral-900 text-xs uppercase tracking-wider">Güvenli Ödeme</h4>
-              <p className="text-[11px] text-neutral-500">256-bit SSL şifreleme ve 3D Secure güvencesi</p>
+              <h4 className="font-bold text-neutral-900 text-xs uppercase tracking-wider">{isDemo ? 'Demo ödeme' : 'Güvenli Ödeme'}</h4>
+              <p className="text-[11px] text-neutral-500">{isDemo ? 'Kart bilgisi alınmaz, ücret çekilmez.' : '256-bit SSL şifreleme ve 3D Secure güvencesi'}</p>
             </div>
           </div>
 
@@ -104,37 +95,9 @@ export function StorefrontFooter({
               Modern erkeğin ve kadının gardırobuna zamansız, rafine ve kaliteli dokunuşlar sunan lüks giyim koleksiyonları.
             </p>
 
-            {/* Newsletter Subscription */}
-            <div className="pt-2">
-              <span className="text-xs font-bold text-neutral-900 uppercase tracking-wider block mb-2">
-                Bültene Katılın
-              </span>
-              <p className="text-[11px] text-neutral-500 mb-3">
-                Yeni sezon koleksiyonları ve özel davetlerden ilk siz haberdar olun.
-              </p>
-              {newsletterUnavailable ? (
-                <div role="status" aria-live="polite" className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-4 py-2.5 max-w-sm">
-                  Bülten kaydı şu anda kullanılamıyor. Lütfen daha sonra tekrar deneyin.
-                </div>
-              ) : (
-                <form onSubmit={handleNewsletterSubmit} className="flex items-center gap-2 max-w-sm">
-                  <input
-                    type="email"
-                    value={newsletterEmail}
-                    onChange={(e) => setNewsletterEmail(e.target.value)}
-                    placeholder="E-posta adresinizi giriniz"
-                    required
-                    className="flex-1 px-3 py-2 bg-white border border-stone-brand rounded-lg text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-900 transition-colors"
-                  />
-                  <button
-                    type="submit"
-                    className="px-4 py-2 bg-neutral-950 hover:bg-neutral-800 text-white font-bold text-xs uppercase tracking-wider rounded-lg transition-colors"
-                  >
-                    Kaydol
-                  </button>
-                </form>
-              )}
-            </div>
+            <p className="pt-2 text-[11px] text-neutral-600">
+              {isDemo ? 'Demo sürümünde bülten kaydı alınmıyor.' : 'Bülten kaydı şu anda kullanılamıyor.'}
+            </p>
           </div>
 
           {/* Categories */}

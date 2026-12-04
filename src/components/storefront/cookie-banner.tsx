@@ -2,6 +2,7 @@
 
 import { useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
+import { useCart } from './cart-provider';
 
 function subscribe(callback: () => void) {
   window.addEventListener('storage', callback);
@@ -17,11 +18,12 @@ function getServerSnapshot() {
 }
 
 export function CookieBanner() {
+  const { isOpen: isCartOpen } = useCart();
   const consent = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const [dismissed, setDismissed] = useState(false);
   const [showPreferences, setShowPreferences] = useState(false);
 
-  const [analyticsAllowed, setAnalyticsAllowed] = useState(true);
+  const [analyticsAllowed, setAnalyticsAllowed] = useState(false);
   const [marketingAllowed, setMarketingAllowed] = useState(false);
 
   const isVisible = !consent && !dismissed;
@@ -56,11 +58,11 @@ export function CookieBanner() {
     setShowPreferences(false);
   };
 
-  if (!isVisible) return null;
+  if (!isVisible || isCartOpen) return null;
 
   return (
     <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-md z-50 animate-in fade-in slide-in-from-bottom-5 duration-300">
-      <div className="bg-white/95 backdrop-blur-md border border-stone-brand rounded-3xl p-6 shadow-2xl space-y-4 text-neutral-900">
+      <div className="bg-white/95 backdrop-blur-md border border-stone-brand rounded-3xl max-h-[70dvh] overflow-y-auto p-4 sm:p-6 shadow-2xl space-y-4 text-neutral-900">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2">
             <span className="text-xl">🍪</span>
@@ -68,7 +70,8 @@ export function CookieBanner() {
           </div>
           <button
             onClick={handleAcceptNecessary}
-            className="text-neutral-400 hover:text-neutral-600 text-xs"
+            aria-label="Çerez bildirimini kapat"
+            className="size-8 shrink-0 text-neutral-600 hover:text-neutral-950 text-xs"
           >
             ✕
           </button>
@@ -92,7 +95,7 @@ export function CookieBanner() {
                 <span className="font-bold block text-neutral-900">Zorunlu Çerezler</span>
                 <span className="text-[10px] text-neutral-500">Site güvenliği ve sepet işlemleri için gereklidir.</span>
               </div>
-              <input type="checkbox" checked disabled className="accent-neutral-950 cursor-not-allowed" />
+              <input type="checkbox" aria-label="Zorunlu çerezler" checked disabled className="accent-neutral-950 cursor-not-allowed" />
             </div>
 
             <div className="flex items-center justify-between p-2 bg-cream rounded-xl border border-stone-brand">
@@ -102,6 +105,7 @@ export function CookieBanner() {
               </div>
               <input
                 type="checkbox"
+                aria-label="Analitik çerezler"
                 checked={analyticsAllowed}
                 onChange={(e) => setAnalyticsAllowed(e.target.checked)}
                 className="accent-neutral-950 cursor-pointer"
@@ -115,6 +119,7 @@ export function CookieBanner() {
               </div>
               <input
                 type="checkbox"
+                aria-label="Pazarlama ve reklam çerezleri"
                 checked={marketingAllowed}
                 onChange={(e) => setMarketingAllowed(e.target.checked)}
                 className="accent-neutral-950 cursor-pointer"

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useTransition } from 'react';
+import React, { createContext, useCallback, useContext, useState, useTransition } from 'react';
 import type { CartSummary } from '@/lib/services/cart.service';
 import {
   addToCartAction,
@@ -37,12 +37,15 @@ export function CartProvider({
   const [cartSummary, setCartSummary] = useState<CartSummary | null>(initialSummary ?? null);
   const [isPending, startTransition] = useTransition();
 
-  const refreshCart = async () => {
-    const res = await getCartSummaryAction();
-    if (res.success && res.data) {
-      setCartSummary(res.data);
+  const closeCart = useCallback(() => setIsOpen(false), []);
+  const refreshCart = useCallback(async () => {
+    try {
+      const res = await getCartSummaryAction();
+      if (res.success && res.data) setCartSummary(res.data);
+    } catch (error) {
+      console.error("[Cart] Could not refresh cart", error instanceof Error ? error.name : "Unknown error");
     }
-  };
+  }, []);
 
   const addToCart = async (variantId: string, quantity = 1) => {
     const res = await addToCartAction({ variantId, quantity });
@@ -54,62 +57,19 @@ export function CartProvider({
     return { success: false, error: res.error };
   };
 
-  const updateQuantity = async (cartItemId: string, quantity: number) => {
-    // Optimistic local update
-    if (cartSummary) {
-      const updatedItems = (cartSummary.cart.items ?? [])
-        .map((item) => (item.id === cartItemId ? { ...item, quantity } : item))
-        .filter((item) => item.quantity > 0);
-
-      const subtotal = updatedItems.reduce(
-        (sum, item) => sum + (item.variant?.product?.basePrice ?? 0) * item.quantity,
-        0,
-      );
-      const itemCount = updatedItems.reduce((sum, item) => sum + item.quantity, 0);
-
-      setCartSummary({
-        ...cartSummary,
-        cart: { ...cartSummary.cart, items: updatedItems },
-        itemCount,
-        subtotal,
-      });
-    }
-
-    const res = await updateCartItemQuantityAction({ cartItemId, quantity });
-    if (res.success && res.data) {
-      setCartSummary(res.data);
-      return { success: true };
-    } else {
+  const mutateItem = async (action: () => ReturnType<typeof updateCartItemQuantityAction>) => {
+    try {
+      const result = await action();
+      if (result.success && result.data) {
+        setCartSummary(result.data);
+        return { success: true };
+      }
       await refreshCart();
-      return { success: false, error: res.error };
-    }
-  };
-
-  const removeItem = async (cartItemId: string) => {
-    // Optimistic local update
-    if (cartSummary) {
-      const updatedItems = (cartSummary.cart.items ?? []).filter((item) => item.id !== cartItemId);
-      const subtotal = updatedItems.reduce(
-        (sum, item) => sum + (item.variant?.product?.basePrice ?? 0) * item.quantity,
-        0,
-      );
-      const itemCount = updatedItems.reduce((sum, item) => sum + item.quantity, 0);
-
-      setCartSummary({
-        ...cartSummary,
-        cart: { ...cartSummary.cart, items: updatedItems },
-        itemCount,
-        subtotal,
-      });
-    }
-
-    const res = await removeCartItemAction({ cartItemId });
-    if (res.success && res.data) {
-      setCartSummary(res.data);
-      return { success: true };
-    } else {
+      return { success: false, error: result.error };
+    } catch (error) {
+      console.error('[Cart] Could not update item', error instanceof Error ? error.name : 'Unknown error');
       await refreshCart();
-      return { success: false, error: res.error };
+      return { success: false, error: 'Sepet güncellenemedi. Lütfen tekrar deneyin.' };
     }
   };
 
@@ -121,7 +81,7 @@ export function CartProvider({
       value={{
         isOpen,
         openCart: () => setIsOpen(true),
-        closeCart: () => setIsOpen(false),
+        closeCart,
         toggleCart: () => setIsOpen((prev) => !prev),
         cartSummary,
         itemCount,
@@ -137,24 +97,18 @@ export function CartProvider({
         updateQuantity: (cartItemId: string, quantity: number) =>
           new Promise((resolve) => {
             startTransition(async () => {
-              const res = await updateQuantity(cartItemId, quantity);
+              const res = await mutateItem(() => updateCartItemQuantityAction({ cartItemId, quantity }));
               resolve(res);
             });
           }),
         removeItem: (cartItemId: string) =>
           new Promise((resolve) => {
             startTransition(async () => {
-              const res = await removeItem(cartItemId);
+              const res = await mutateItem(() => removeCartItemAction({ cartItemId }));
               resolve(res);
             });
           }),
-        refreshCart: () =>
-          new Promise((resolve) => {
-            startTransition(async () => {
-              await refreshCart();
-              resolve();
-            });
-          }),
+        refreshCart,
       }}
     >
       {children}

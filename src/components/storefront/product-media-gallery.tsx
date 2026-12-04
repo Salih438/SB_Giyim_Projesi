@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { ModalDialog } from '@/components/ui/modal-dialog';
 import Image from 'next/image';
 import type { ProductImageEntity, VariantEntity } from '@/lib/repositories/interfaces/types';
 import { ProductPlaceholder } from './product-placeholder';
@@ -65,33 +66,14 @@ export function ProductMediaGallery({
     setUserSelectedId(activeImages[prevIdx]!.id);
   };
 
-  // Lightbox ESC key listener and scroll lock
-  useEffect(() => {
-    if (!isLightboxOpen) return;
-
-    const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setIsLightboxOpen(false);
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      document.body.style.overflow = originalOverflow;
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [isLightboxOpen]);
-
   return (
     <div className="space-y-4">
       {/* Main Showcase Stage */}
       <div className="relative aspect-[3/4] bg-sand border border-stone-brand rounded-3xl overflow-hidden shadow-xs flex items-center justify-center group">
         {currentImage?.url ? (
-          <div
+          <button
+            type="button"
+            aria-label="Ürün görselini büyüt"
             className="w-full h-full relative cursor-zoom-in"
             onClick={() => setIsLightboxOpen(true)}
           >
@@ -103,7 +85,7 @@ export function ProductMediaGallery({
               sizes="(max-width: 1024px) 100vw, 50vw"
               className="object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
             />
-          </div>
+          </button>
         ) : (
           <ProductPlaceholder iconClassName="w-24 h-24 opacity-40" />
         )}
@@ -199,24 +181,19 @@ export function ProductMediaGallery({
 
       {/* Fullscreen Lightbox Modal */}
       {isLightboxOpen && currentImage?.url && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Ürün Görseli Önizleme"
-          className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200"
-          onClick={() => setIsLightboxOpen(false)}
-        >
+        <ModalDialog labelId="lightbox-title" onClose={() => setIsLightboxOpen(false)} className="m-auto overflow-visible max-w-[calc(100%-2rem)] bg-transparent p-0 backdrop:bg-black/90">
+          <h2 id="lightbox-title" className="sr-only">Ürün Görseli Önizleme</h2>
           <button
             type="button"
             onClick={() => setIsLightboxOpen(false)}
             aria-label="Kapat"
-            className="absolute top-6 right-6 w-10 h-10 rounded-full bg-white/20 hover:bg-white/40 text-white flex items-center justify-center text-lg font-bold transition-colors"
+            data-dialog-initial-focus
+            className="absolute top-2 right-2 z-10 w-10 h-10 rounded-full bg-white/20 hover:bg-white/40 text-white flex items-center justify-center text-lg font-bold transition-colors"
           >
             ✕
           </button>
           <div
             className="relative w-[90vw] h-[85vh] max-w-4xl animate-in zoom-in-95 duration-200"
-            onClick={(e) => e.stopPropagation()}
           >
             <Image
               src={currentImage.url}
@@ -226,7 +203,7 @@ export function ProductMediaGallery({
               className="object-contain rounded-2xl shadow-2xl"
             />
           </div>
-        </div>
+        </ModalDialog>
       )}
     </div>
   );

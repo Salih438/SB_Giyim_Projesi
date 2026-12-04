@@ -1,4 +1,4 @@
-import { createSupabaseServerClient } from '../supabase/server';
+import { createSupabaseAdminClient } from '../supabase/server';
 
 export interface StorageUploadResult {
   success: boolean;
@@ -11,8 +11,7 @@ export const ALLOWED_IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'
 export const MAX_IMAGE_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 
 /**
- * Uploads a product image to Supabase Storage bucket 'product-images'
- * and returns the permanent public URL.
+ * Stores an image from the authorized admin action and returns its public URL.
  */
 export async function uploadProductImageToStorage(
   fileBuffer: Buffer,
@@ -34,16 +33,15 @@ export async function uploadProductImageToStorage(
       };
     }
 
-    const supabase = await createSupabaseServerClient();
+    const supabase = createSupabaseAdminClient();
     const sanitizedName = fileName.replace(/[^a-zA-Z0-9.-]/g, '_').toLowerCase();
-    const uniqueFileName = `${Date.now()}_${sanitizedName}`;
+    const uniqueFileName = `${crypto.randomUUID()}_${sanitizedName}`;
     const filePath = `products/${uniqueFileName}`;
 
     const { data, error } = await supabase.storage
       .from('product-images')
       .upload(filePath, fileBuffer, {
         contentType,
-        upsert: true,
       });
 
     if (error) {

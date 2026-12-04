@@ -1,12 +1,15 @@
 import type { NextConfig } from 'next';
 
 const isDev = process.env.NODE_ENV === 'development';
+const localStorageOrigin = isDev && /^http:\/\/(localhost|127\.0\.0\.1):54321\/?$/.test(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '')
+  ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).origin
+  : '';
 
 const cspHeader = `
   default-src 'self';
   script-src 'self' 'unsafe-inline' ${isDev ? "'unsafe-eval'" : ''} https://js.stripe.com https://*.supabase.co;
   style-src 'self' 'unsafe-inline';
-  img-src 'self' data: blob: https://images.unsplash.com https://*.supabase.co https://res.cloudinary.com https://*.stripe.com;
+  img-src 'self' data: blob: https://images.unsplash.com https://*.supabase.co https://res.cloudinary.com https://*.stripe.com ${localStorageOrigin};
   font-src 'self' data:;
   connect-src 'self' https://*.supabase.co https://api.stripe.com wss://*.supabase.co;
   frame-src 'self' https://js.stripe.com https://hooks.stripe.com;
@@ -17,9 +20,12 @@ const cspHeader = `
 `.replace(/\s{2,}/g, ' ').trim();
 
 const nextConfig: NextConfig = {
+  experimental: { serverActions: { bodySizeLimit: '6mb' } },
   // Remote image optimization patterns
   images: {
+    dangerouslyAllowLocalIP: Boolean(localStorageOrigin),
     remotePatterns: [
+      ...(localStorageOrigin ? [new URL('/storage/v1/object/public/product-images/**', localStorageOrigin)] : []),
       {
         protocol: 'https',
         hostname: 'images.unsplash.com',

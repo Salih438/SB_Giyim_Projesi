@@ -12,6 +12,7 @@ import { getActiveCartContext } from '@/lib/cart/cart-session';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { CartProvider } from '@/components/storefront/cart-provider';
 import { CartDrawer } from '@/components/storefront/cart-drawer';
+import { isDemoPaymentMode } from '@/lib/services/payment/payment-mode';
 import { StorefrontNavbar } from '@/components/storefront/storefront-navbar';
 import { StorefrontFooter } from '@/components/storefront/storefront-footer';
 import { CookieBanner } from '@/components/storefront/cookie-banner';
@@ -57,6 +58,7 @@ export default async function StorefrontLayout({
       <AnalyticsProvider />
       <div className="min-h-screen bg-white text-neutral-900 flex flex-col font-sans selection:bg-neutral-900 selection:text-white antialiased">
         <StorefrontNavbar
+          isDemo={isDemoPaymentMode()}
 
           categories={categories}
           userEmail={user?.email}
@@ -67,6 +69,7 @@ export default async function StorefrontLayout({
         <CartDrawer />
         <main className="flex-1">{children}</main>
         <StorefrontFooter
+          isDemo={isDemoPaymentMode()}
           categories={categories}
           pages={pages}
           settings={settings}

@@ -175,6 +175,8 @@ export interface OrderEntity {
   totalAmount: number; // snapshot in kuruş
   discountAmount: number; // snapshot in kuruş (0 = no discount)
   couponId?: string | null;
+  shippingMethod?: ShippingMethod | null;
+  shippingAmount?: number | null; // snapshot in kuruş, null for legacy orders
   shippingAddressSnapshot?: ShippingAddressSnapshot | null;
   shippingCarrier?: string | null;
   trackingNumber?: string | null;

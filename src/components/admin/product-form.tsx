@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState, useSyncExternalStore, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import type { CategoryEntity, ProductEntity } from '@/lib/repositories/interfaces/types';
 import {
@@ -30,6 +30,10 @@ interface ImageRow {
   displayOrder: number;
 }
 
+const subscribeToHydration = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
+
 export function ProductForm({ categories, initialProduct }: ProductFormProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -55,6 +59,7 @@ export function ProductForm({ categories, initialProduct }: ProductFormProps) {
   );
 
   const [isUploading, setIsUploading] = useState(false);
+  const canUpload = useSyncExternalStore(subscribeToHydration, getClientSnapshot, getServerSnapshot);
   const [manualUrl, setManualUrl] = useState('');
 
   const [variants, setVariants] = useState<VariantRow[]>(
@@ -243,10 +248,11 @@ export function ProductForm({ categories, initialProduct }: ProductFormProps) {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="md:col-span-2">
-            <label className="block text-xs font-medium text-zinc-400 mb-1.5">
+            <label htmlFor="product-name" className="block text-xs font-medium text-zinc-400 mb-1.5">
               Ürün Adı
             </label>
             <input
+              id="product-name"
               type="text"
               required
               value={name}
@@ -257,10 +263,11 @@ export function ProductForm({ categories, initialProduct }: ProductFormProps) {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-zinc-400 mb-1.5">
+            <label htmlFor="product-category" className="block text-xs font-medium text-zinc-400 mb-1.5">
               Kategori
             </label>
             <select
+              id="product-category"
               value={categoryId}
               onChange={(e) => setCategoryId(e.target.value)}
               className="w-full px-3.5 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-sm text-zinc-100 focus:outline-none focus:border-transparent focus:ring-1 focus:ring-orange-500"
@@ -274,10 +281,11 @@ export function ProductForm({ categories, initialProduct }: ProductFormProps) {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-zinc-400 mb-1.5">
+            <label htmlFor="product-price" className="block text-xs font-medium text-zinc-400 mb-1.5">
               Fiyat (TL)
             </label>
             <input
+              id="product-price"
               type="number"
               step="0.01"
               required
@@ -290,10 +298,11 @@ export function ProductForm({ categories, initialProduct }: ProductFormProps) {
           </div>
 
           <div className="md:col-span-2">
-            <label className="block text-xs font-medium text-zinc-400 mb-1.5">
+            <label htmlFor="product-description" className="block text-xs font-medium text-zinc-400 mb-1.5">
               Açıklama
             </label>
             <textarea
+              id="product-description"
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -321,8 +330,9 @@ export function ProductForm({ categories, initialProduct }: ProductFormProps) {
             <input
               type="file"
               multiple
-              accept="image/*"
-              disabled={isUploading}
+              aria-label="Ürün görsellerini yükle"
+              accept="image/jpeg,image/png,image/webp,image/avif"
+              disabled={!canUpload || isUploading}
               onChange={handleFileUpload}
               className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
             />
@@ -338,16 +348,17 @@ export function ProductForm({ categories, initialProduct }: ProductFormProps) {
           </div>
 
           <div className="flex flex-col justify-between p-4 bg-zinc-950/40 border border-zinc-800 rounded-xl space-y-3">
-            <label className="text-xs font-medium text-zinc-400">
+            <label htmlFor="product-image-url" className="text-xs font-medium text-zinc-400">
               Veya Harici Resim URLsi Ekleyin:
             </label>
             <div className="flex gap-2">
               <input
+                id="product-image-url"
                 type="url"
                 value={manualUrl}
                 onChange={(e) => setManualUrl(e.target.value)}
                 placeholder="https://images.unsplash.com/..."
-                className="flex-1 px-3 py-2 bg-zinc-900 border border-zinc-700 rounded-lg text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-transparent focus:ring-1 focus:ring-orange-500 font-mono"
+                className="min-w-0 flex-1 px-3 py-2 bg-zinc-900 border border-zinc-700 rounded-lg text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-transparent focus:ring-1 focus:ring-orange-500 font-mono"
               />
               <button
                 type="button"

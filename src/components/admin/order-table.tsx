@@ -115,8 +115,12 @@ export function OrderTable({ orders }: OrderTableProps) {
     });
   };
 
-  const handleRefund = (orderId: string) => {
-    if (!confirm('Bu siparişi iade etmek ve tutarı müşteriye geri ödemek istediğinizden emin misiniz?')) {
+  const handleRefund = (order: OrderEntity) => {
+    const orderId = order.id;
+    const question = order.status === 'PENDING' ? 'Bekleyen siparişi iptal etmek istiyor musunuz?'
+      : order.payment?.provider === 'simulated' ? 'Bu sipariş için demo iadesi kaydedilsin mi?'
+      : 'Bu siparişi iade etmek ve tutarı müşteriye geri ödemek istiyor musunuz?';
+    if (!confirm(question)) {
       return;
     }
 
@@ -140,6 +144,7 @@ export function OrderTable({ orders }: OrderTableProps) {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
+            aria-label="Sipariş numarası, SKU veya ürün adı ara"
             placeholder="Sipariş No, SKU veya Ürün Adı Ara..."
             className="w-full pl-9 pr-4 py-2 bg-zinc-900 border border-zinc-800 rounded-xl text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-transparent focus:ring-1 focus:ring-zinc-600 transition-colors"
           />
@@ -147,6 +152,7 @@ export function OrderTable({ orders }: OrderTableProps) {
           {searchQuery && (
             <button
               onClick={() => setSearchQuery('')}
+              aria-label="Sipariş aramasını temizle"
               className="absolute right-3 top-2.5 text-zinc-500 hover:text-zinc-300 text-xs"
             >
               ✕
@@ -195,8 +201,8 @@ export function OrderTable({ orders }: OrderTableProps) {
       {/* Orders Table */}
       <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm text-zinc-300">
-            <thead className="bg-zinc-950/60 text-xs uppercase tracking-wider text-zinc-400 border-b border-zinc-800">
+          <table className="block xl:table w-full text-left text-sm text-zinc-300">
+            <thead className="hidden xl:table-header-group bg-zinc-950/60 text-xs uppercase tracking-wider text-zinc-400 border-b border-zinc-800">
               <tr>
                 <th className="px-6 py-3.5">Sipariş ID & Tarih</th>
                 <th className="px-6 py-3.5">Kargo / Takip</th>
@@ -206,7 +212,7 @@ export function OrderTable({ orders }: OrderTableProps) {
                 <th className="px-6 py-3.5 text-right">İşlem & Detay</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-800/60">
+            <tbody className="block xl:table-row-group divide-y divide-zinc-800/60">
               {filtered.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-6 py-8 text-center text-zinc-500 text-xs">
@@ -229,15 +235,15 @@ export function OrderTable({ orders }: OrderTableProps) {
                   });
 
                   return (
-                    <tr key={order.id} className="hover:bg-zinc-800/40 transition-colors">
-                      <td className="px-6 py-4">
-                        <div className="font-mono text-xs text-zinc-200 font-bold truncate max-w-[140px]">
+                    <tr key={order.id} className="grid grid-cols-2 gap-x-2 gap-y-2 p-4 xl:table-row xl:p-0 hover:bg-zinc-800/40 transition-colors">
+                      <td className="col-span-2 min-w-0 xl:px-6 xl:py-4">
+                        <div className="break-all font-mono text-xs text-zinc-200 font-bold xl:truncate xl:max-w-[140px]">
                           {order.id}
                         </div>
                         <div className="text-[11px] text-zinc-500 mt-0.5">{formattedDate}</div>
                       </td>
 
-                      <td className="px-6 py-4 text-xs">
+                      <td className="hidden xl:table-cell px-6 py-4 text-xs">
                         {order.shippingCarrier && order.trackingNumber ? (
                           <div>
                             <span className="font-medium text-zinc-200 block">{order.shippingCarrier}</span>
@@ -248,7 +254,7 @@ export function OrderTable({ orders }: OrderTableProps) {
                         )}
                       </td>
 
-                      <td className="px-6 py-4 text-xs text-zinc-300">
+                      <td className="hidden xl:table-cell px-6 py-4 text-xs text-zinc-300">
                         {order.items && order.items.length > 0 ? (
                           <div className="space-y-1">
                             {order.items.slice(0, 2).map((item) => (
@@ -273,11 +279,11 @@ export function OrderTable({ orders }: OrderTableProps) {
                         )}
                       </td>
 
-                      <td className="px-6 py-4 font-mono font-bold text-zinc-100 text-xs">
+                      <td className="self-center xl:px-6 xl:py-4 font-mono font-bold text-zinc-100 text-xs">
                         {formattedTotal}
                       </td>
 
-                      <td className="px-6 py-4">
+                      <td className="min-w-0 xl:px-6 xl:py-4">
                         <span
                           className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${
                             statusColors[order.status]
@@ -290,7 +296,7 @@ export function OrderTable({ orders }: OrderTableProps) {
                         )}
                       </td>
 
-                      <td className="px-6 py-4 text-right space-x-2">
+                      <td className="col-span-2 flex flex-wrap gap-2 xl:table-cell xl:px-6 xl:py-4 xl:text-right xl:space-x-2">
                         <button
                           type="button"
                           onClick={() => setSelectedDrawerOrder(order)}
@@ -300,6 +306,7 @@ export function OrderTable({ orders }: OrderTableProps) {
                         </button>
 
                         <select
+                          aria-label="Sipariş durumu"
                           value={order.status}
                           disabled={isPending || order.status === 'CANCELLED' || order.status === 'REFUNDED'}
                           onChange={(e) => handleStatusChange(order, e.target.value as OrderStatus)}
@@ -317,7 +324,7 @@ export function OrderTable({ orders }: OrderTableProps) {
                         {order.status !== 'REFUNDED' && order.status !== 'CANCELLED' && (
                           <button
                             type="button"
-                            onClick={() => handleRefund(order.id)}
+                            onClick={() => handleRefund(order)}
                             disabled={isPending}
                             className="px-2.5 py-1 text-xs font-medium text-rose-400 hover:text-rose-300 hover:bg-rose-950/40 rounded-lg transition-colors disabled:opacity-50"
                             title={order.payment?.provider === 'simulated' ? 'Demo iadesini kaydet' : 'İade işlemini başlat'}

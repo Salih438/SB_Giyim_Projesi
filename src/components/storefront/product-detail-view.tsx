@@ -18,6 +18,7 @@ import { toast } from 'sonner';
 import { BellIcon, ShoppingBagIcon } from '@/components/ui/icons';
 
 interface ProductDetailViewProps {
+  isDemo: boolean;
   product: ProductEntity;
   reviewSummary?: ProductReviewSummary;
   userEmail?: string | null;
@@ -26,6 +27,7 @@ interface ProductDetailViewProps {
 
 export function ProductDetailView({
   product,
+  isDemo,
   reviewSummary,
   userEmail,
   relatedProducts = [],
@@ -191,6 +193,7 @@ export function ProductDetailView({
                 <div className="font-mono text-2xl sm:text-3xl font-bold text-neutral-950">
                   {formattedPrice}
                 </div>
+                {isDemo ? <p className="text-xs text-neutral-700">Demo fiyatı</p> : (
                 <div className="flex items-center gap-2">
                   <span className="text-xs text-emerald-700 font-semibold">
                     3 Taksit x {installment3Monthly}
@@ -203,6 +206,7 @@ export function ProductDetailView({
                     Taksit Seçenekleri
                   </button>
                 </div>
+                )}
               </div>
 
               {reviewSummary && reviewSummary.totalReviews > 0 && (
@@ -417,17 +421,17 @@ export function ProductDetailView({
           </div>
 
           {/* Garment Specifications, Fabric Care & Return Accordions */}
-          <ProductSpecAccordions categoryName={product.category?.name} />
+          <ProductSpecAccordions isDemo={isDemo} categoryName={product.category?.name} />
 
           {/* Perks Guarantee Strip */}
           <div className="border-t border-stone-brand pt-6 grid grid-cols-2 gap-4 text-xs text-neutral-500">
             <div className="flex items-center gap-2.5">
               <span className="text-base">🚚</span>
-              <span>1-3 İş Gününde Hızlı Kargo</span>
+              <span>{isDemo ? 'Simüle edilen teslimat' : '1-3 İş Gününde Hızlı Kargo'}</span>
             </div>
             <div className="flex items-center gap-2.5">
               <span className="text-base">🔄</span>
-              <span>14 Gün Kolay İade & Değişim</span>
+              <span>{isDemo ? 'Demo iade senaryosu' : '14 Gün Kolay İade & Değişim'}</span>
             </div>
           </div>
         </div>
@@ -456,11 +460,11 @@ export function ProductDetailView({
       />
 
       {/* Credit Card Installments Modal */}
-      <ProductInstallmentModal
+      {!isDemo && <ProductInstallmentModal
         basePrice={product.basePrice}
         isOpen={isInstallmentOpen}
         onClose={() => setIsInstallmentOpen(false)}
-      />
+      />}
 
       {/* Back-In-Stock Notification Modal */}
       <BackInStockModal

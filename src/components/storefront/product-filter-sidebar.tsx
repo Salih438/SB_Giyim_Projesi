@@ -1,7 +1,8 @@
 'use client';
 
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
-import { useState, useTransition, useEffect } from 'react';
+import { useState, useTransition } from 'react';
+import { ModalDialog } from '@/components/ui/modal-dialog';
 import type { CategoryEntity } from '@/lib/repositories/interfaces/types';
 
 interface ProductFilterSidebarProps {
@@ -42,27 +43,6 @@ export function ProductFilterSidebar({
   const [minPrice, setMinPrice] = useState(currentMinPrice);
   const [maxPrice, setMaxPrice] = useState(currentMaxPrice);
 
-  // Handle ESC and body scroll lock for mobile drawer
-  useEffect(() => {
-    if (!mobileDrawerOpen) return;
-
-    const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setMobileDrawerOpen(false);
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      document.body.style.overflow = originalOverflow;
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [mobileDrawerOpen]);
-
   const updateFilters = (updates: Record<string, string | null>) => {
     const params = new URLSearchParams(searchParams.toString());
 
@@ -88,6 +68,7 @@ export function ProductFilterSidebar({
       minPrice: minPrice.trim() || null,
       maxPrice: maxPrice.trim() || null,
     });
+    setMobileDrawerOpen(false);
   };
 
   const clearAllFilters = () => {
@@ -109,7 +90,7 @@ export function ProductFilterSidebar({
   const hasActiveFilters = activeFilterCount > 0;
 
   // Filter content markup reusable across desktop sidebar and mobile drawer
-  const filterContent = (
+  const filterContent = (formId: string) => (
     <div className="space-y-8 text-neutral-900">
       {/* Header & Clear */}
       <div className="flex items-center justify-between border-b border-stone-brand pb-4">
@@ -128,11 +109,11 @@ export function ProductFilterSidebar({
 
       {/* In-Stock Filter Toggle */}
       <div className="flex items-center justify-between p-3 bg-cream border border-stone-brand rounded-xl">
-        <label htmlFor="inStockFilter" className="text-xs font-bold text-neutral-900 cursor-pointer select-none">
+        <label htmlFor={`${formId}-in-stock`} className="text-xs font-bold text-neutral-900 cursor-pointer select-none">
           Sadece Stoktakiler
         </label>
         <input
-          id="inStockFilter"
+          id={`${formId}-in-stock`}
           type="checkbox"
           checked={currentInStock}
           onChange={(e) => updateFilters({ inStock: e.target.checked ? 'true' : null })}
@@ -146,7 +127,7 @@ export function ProductFilterSidebar({
           Sıralama
         </label>
 
-        <select
+        <select aria-label="Ürünleri sırala"
           value={currentSort}
           onChange={(e) => updateFilters({ sortBy: e.target.value })}
           className="w-full px-3 py-2 bg-white border border-stone-brand rounded-xl text-base sm:text-xs text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900 transition-colors"
@@ -280,24 +261,26 @@ export function ProductFilterSidebar({
             </button>
           )}
         </div>
-        <form onSubmit={handlePriceApply} className="space-y-2">
+        <form id={formId} onSubmit={handlePriceApply} className="space-y-2">
           <div className="flex items-center gap-2">
             <input
               type="number"
               min="0"
+              aria-label="Minimum fiyat"
               placeholder="Min"
               value={minPrice}
               onChange={(e) => setMinPrice(e.target.value)}
-              className="w-full px-2.5 py-1.5 bg-white border border-stone-brand rounded-lg text-base sm:text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-900"
+              className="min-w-0 w-full px-2.5 py-1.5 bg-white border border-stone-brand rounded-lg text-base sm:text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-900"
             />
             <span className="text-neutral-400 text-xs">-</span>
             <input
               type="number"
               min="0"
+              aria-label="Maksimum fiyat"
               placeholder="Max"
               value={maxPrice}
               onChange={(e) => setMaxPrice(e.target.value)}
-              className="w-full px-2.5 py-1.5 bg-white border border-stone-brand rounded-lg text-base sm:text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-900"
+              className="min-w-0 w-full px-2.5 py-1.5 bg-white border border-stone-brand rounded-lg text-base sm:text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-900"
             />
           </div>
           <button
@@ -329,6 +312,7 @@ export function ProductFilterSidebar({
         </button>
 
         <select
+          aria-label="Ürünleri sırala"
           value={currentSort}
           onChange={(e) => updateFilters({ sortBy: e.target.value })}
           className="flex-1 py-2.5 px-3 bg-white border border-stone-brand rounded-xl text-xs font-semibold text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900 transition-colors shadow-xs"
@@ -343,23 +327,16 @@ export function ProductFilterSidebar({
 
       {/* Desktop Sidebar (>= lg) */}
       <aside className="hidden lg:block w-64 shrink-0 bg-cream border border-stone-brand p-6 rounded-2xl shadow-xs">
-        {filterContent}
+        {filterContent('catalog-desktop-price')}
       </aside>
 
       {/* Mobile Slide-Over Filter Drawer (< lg) */}
       {mobileDrawerOpen && (
-        <div className="fixed inset-0 z-50 overflow-hidden lg:hidden">
-          <div
-            onClick={() => setMobileDrawerOpen(false)}
-            className="absolute inset-0 bg-neutral-950/60 backdrop-blur-xs transition-opacity animate-in fade-in duration-200"
-          />
-
-          <div className="fixed inset-y-0 right-0 max-w-full flex pl-6 sm:pl-10">
-            <div className="w-screen max-w-sm bg-white border-l border-stone-brand shadow-2xl animate-in slide-in-from-right duration-300 flex flex-col h-full">
+        <ModalDialog labelId="filter-dialog-title" onClose={() => setMobileDrawerOpen(false)} className="fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none w-full max-w-sm bg-white p-0 border-l border-stone-brand shadow-2xl open:flex flex-col backdrop:bg-neutral-950/60">
               {/* Sticky Drawer Header */}
               <div className="p-5 border-b border-stone-brand flex items-center justify-between sticky top-0 bg-white/95 backdrop-blur-md z-10">
                 <div className="flex items-center gap-2">
-                  <h3 className="font-serif text-lg font-bold text-neutral-950">
+                  <h3 id="filter-dialog-title" className="font-serif text-lg font-bold text-neutral-950">
                     Filtrele & Sırala
                   </h3>
                   {activeFilterCount > 0 && (
@@ -373,6 +350,7 @@ export function ProductFilterSidebar({
                   onClick={() => setMobileDrawerOpen(false)}
                   className="w-9 h-9 rounded-full bg-sand hover:bg-[#EAE7E1] text-neutral-700 hover:text-neutral-950 flex items-center justify-center text-sm font-bold transition-colors touch-manipulation"
                   aria-label="Filtre Kapat"
+                  data-dialog-initial-focus
                 >
                   ✕
                 </button>
@@ -380,7 +358,7 @@ export function ProductFilterSidebar({
 
               {/* Scrollable Filter List with Touch Momentum */}
               <div className="flex-1 overflow-y-auto p-6 overscroll-contain space-y-6">
-                {filterContent}
+                {filterContent('catalog-mobile-price')}
               </div>
 
               {/* Sticky Mobile Footer Action Bar with iPhone Safe-Area Inset */}
@@ -398,16 +376,14 @@ export function ProductFilterSidebar({
                   </button>
                 )}
                 <button
-                  type="button"
-                  onClick={() => setMobileDrawerOpen(false)}
+                  type="submit"
+                  form="catalog-mobile-price"
                   className="flex-1 py-3 px-4 bg-neutral-950 hover:bg-neutral-800 text-white font-bold text-xs uppercase tracking-wider rounded-xl transition-all shadow-md active:scale-95 text-center"
                 >
                   Uygula
                 </button>
               </div>
-            </div>
-          </div>
-        </div>
+        </ModalDialog>
       )}
 
     </>

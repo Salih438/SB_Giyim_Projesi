@@ -178,7 +178,7 @@ export function CartPageView() {
                     </div>
 
                     <p className="text-xs text-neutral-500 mt-1">
-                      Renk: <strong className="text-neutral-900">{variant?.color}</strong> • Beden: <strong className="text-neutral-900">{variant?.size}</strong>
+                      Renk: <strong className="text-neutral-900">{variant?.color?.split('|')[0]}</strong> • Beden: <strong className="text-neutral-900">{variant?.size}</strong>
                     </p>
                   </div>
 
@@ -188,6 +188,7 @@ export function CartPageView() {
                       <button
                         type="button"
                         onClick={() => handleQtyChange(item.id, item.quantity - 1)}
+                        aria-label="Miktarı azalt"
                         className="w-8 h-8 flex items-center justify-center text-xs font-bold text-neutral-600 hover:text-neutral-950"
                       >
                         -
@@ -198,6 +199,7 @@ export function CartPageView() {
                       <button
                         type="button"
                         onClick={() => handleQtyChange(item.id, item.quantity + 1)}
+                        aria-label="Miktarı artır"
                         className="w-8 h-8 flex items-center justify-center text-xs font-bold text-neutral-600 hover:text-neutral-950"
                       >
                         +

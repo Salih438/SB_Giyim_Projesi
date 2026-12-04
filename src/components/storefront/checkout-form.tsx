@@ -5,7 +5,7 @@ import type { CartSummary } from '@/lib/services/cart.service';
 import type { AddressEntity, CouponEntity } from '@/lib/repositories/interfaces/types';
 import { createCheckoutSessionAction } from '@/lib/actions/storefront.checkout.actions';
 import { validateCouponAction } from '@/lib/actions/storefront.coupon.actions';
-import { shippingAddressSchema } from '@/lib/validations/order.validation';
+import { shippingAddressSchema, type ShippingAddressInput } from '@/lib/validations/order.validation';
 import Link from 'next/link';
 import { TruckIcon, BoltIcon } from '@/components/ui/icons';
 
@@ -13,9 +13,18 @@ interface CheckoutFormProps {
   cartSummary: CartSummary;
   userEmail: string;
   savedAddresses?: AddressEntity[];
+  documentsAvailable: boolean;
+  retryDraft?: {
+    address: ShippingAddressInput | null;
+    deliveryMethod: 'standard' | 'express';
+    couponCode: string;
+    coupon: CouponEntity | null;
+    discountAmount: number;
+    couponError: string | null;
+  } | null;
 }
 
-export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: CheckoutFormProps) {
+export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [], documentsAvailable, retryDraft }: CheckoutFormProps) {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -25,24 +34,24 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
     if (error) errorMessage.current?.focus();
   }, [error]);
 
-  const [deliveryMethod, setDeliveryMethod] = useState<'standard' | 'express'>('standard');
+  const [deliveryMethod, setDeliveryMethod] = useState<'standard' | 'express'>(retryDraft?.deliveryMethod ?? 'standard');
   const [acceptAgreements, setAcceptAgreements] = useState(false);
 
   // Coupon State
-  const [couponCode, setCouponCode] = useState('');
-  const [appliedCoupon, setAppliedCoupon] = useState<CouponEntity | null>(null);
-  const [discountAmount, setDiscountAmount] = useState(0);
-  const [couponError, setCouponError] = useState<string | null>(null);
+  const [couponCode, setCouponCode] = useState(retryDraft?.couponCode ?? '');
+  const [appliedCoupon, setAppliedCoupon] = useState<CouponEntity | null>(retryDraft?.coupon ?? null);
+  const [discountAmount, setDiscountAmount] = useState(retryDraft?.discountAmount ?? 0);
+  const [couponError, setCouponError] = useState(retryDraft?.couponError ?? null);
   const [isPendingCoupon, startCouponTransition] = useTransition();
 
   // Find default address if available
   const defaultAddress = savedAddresses.find((a) => a.isDefault) || savedAddresses[0];
 
   const [selectedAddressId, setSelectedAddressId] = useState<string>(
-    defaultAddress ? defaultAddress.id : 'custom',
+    retryDraft?.address ? 'custom' : defaultAddress?.id ?? 'custom',
   );
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState(retryDraft?.address ?? {
     fullName: defaultAddress ? defaultAddress.fullName : '',
     addressLine: defaultAddress ? defaultAddress.fullAddress : '',
     city: defaultAddress ? defaultAddress.city : '',
@@ -152,6 +161,11 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
     setError(null);
     setFieldErrors({});
 
+    if (!documentsAvailable) {
+      setError('Onay belgeleri şu anda açılamıyor. Lütfen daha sonra tekrar deneyin.');
+      return;
+    }
+
     if (!acceptAgreements) {
       setError('Lütfen devam etmek için Ön Bilgilendirme ve Mesafeli Satış Sözleşmesini onaylayınız.');
       return;
@@ -195,7 +209,7 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
   };
 
   return (
-    <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-3 gap-10">
+    <form onSubmit={handleSubmit} className="grid min-w-0 grid-cols-1 lg:grid-cols-3 gap-10">
       {/* Left: Shipping Details & Delivery Option */}
       <div className="lg:col-span-2 space-y-8">
         {error && (
@@ -496,7 +510,7 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
                 </div>
               </div>
               <p className="text-[11px] text-neutral-500 pl-7">
-                Tüm Türkiye&apos;ye anlaşmalı kargo firmalarıyla kapıya teslimat.
+                Bu teslimat seçimi simülasyondur. Fiziksel gönderim yapılmaz.
               </p>
             </label>
 
@@ -522,21 +536,21 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
                   </div>
                   <div>
                     <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-bold text-neutral-900">Express Kargo</span>
+                      <span className="text-xs font-bold text-neutral-900">Ekspres Kargo</span>
                       <span className="px-1.5 py-0.5 bg-amber-100 text-amber-900 rounded text-[9px] font-bold tracking-wider uppercase">
                         Hızlı
                       </span>
                     </div>
-                    <span className="text-[11px] text-neutral-500 block">24 Saatte Kargoda</span>
+                    <span className="text-[11px] text-neutral-500 block">Demo teslimat seçeneği</span>
                   </div>
                 </div>
                 <div className="text-right">
                   <span className="text-xs font-bold text-neutral-900 block">59,90 TL</span>
-                  <span className="text-[10px] text-neutral-400 block">Öncelikli Hazırlık</span>
+                  <span className="text-[10px] text-neutral-400 block">Demo bedeli</span>
                 </div>
               </div>
               <p className="text-[11px] text-neutral-500 pl-7">
-                Saat 14:00&apos;e kadar verilen siparişlerde aynı gün kargoya teslim.
+                Ekspres teslimat bedeli demo siparişine yansır.
               </p>
             </label>
           </div>
@@ -577,8 +591,11 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
                   type="text"
                   value={couponCode}
                   onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                  aria-label="İndirim kodu / kupon"
+                  aria-invalid={Boolean(couponError)}
+                  aria-describedby={couponError ? "checkout-coupon-error" : undefined}
                   placeholder="İndirim Kodu / Kupon"
-                  className="flex-1 px-3 py-2 bg-white border border-stone-brand rounded-xl text-base sm:text-xs uppercase font-mono text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-900"
+                  className="min-w-0 flex-1 px-3 py-2 bg-white border border-stone-brand rounded-xl text-base sm:text-xs uppercase font-mono text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-900"
                 />
 
                 <button
@@ -608,7 +625,7 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
               </div>
             )}
             {couponError && (
-              <p className="text-[11px] text-red-600 font-medium">{couponError}</p>
+              <p id="checkout-coupon-error" role="alert" className="text-[11px] text-red-600 font-medium">{couponError}</p>
             )}
           </div>
 
@@ -642,6 +659,7 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
                 type="checkbox"
                 id="acceptAgreements"
                 checked={acceptAgreements}
+                disabled={!documentsAvailable}
                 onChange={(e) => setAcceptAgreements(e.target.checked)}
                 className="mt-1 w-4 h-4 rounded border-stone-brand text-neutral-900 focus:ring-0 cursor-pointer"
               />
@@ -651,24 +669,29 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
                   target="_blank"
                   className="font-bold text-neutral-900 underline"
                 >
-                  Ön Bilgilendirme Koşulları
+                  Ön Bilgilendirme Formu
                 </Link>
-                &apos;nı ve{' '}
+                 belgesini ve{' '}
                 <Link
                   href="/pages/mesafeli-satis-sozlesmesi"
                   target="_blank"
                   className="font-bold text-neutral-900 underline"
                 >
-                  Mesafeli Satış Sözleşmesi
+                  Demo Mesafeli Satış Koşulları
                 </Link>
-                &apos;ni okudum, onaylıyorum.
+                 belgesini okudum ve demo siparişini onaylıyorum.
               </label>
             </div>
           </div>
 
+          {!documentsAvailable && (
+            <p role="alert" className="text-xs text-red-700">
+              Onay belgeleri şu anda açılamıyor. Belgeler erişilebilir olana kadar sipariş başlatılamaz.
+            </p>
+          )}
           <button
             type="submit"
-            disabled={isPending || !acceptAgreements}
+            disabled={isPending || !documentsAvailable || !acceptAgreements}
             className="w-full py-4 bg-neutral-950 hover:bg-neutral-800 disabled:bg-neutral-300 text-white font-bold text-xs uppercase tracking-widest rounded-xl transition-all shadow-md flex items-center justify-center gap-2"
           >
             {isPending ? 'Demo ödeme açılıyor…' : 'Demo ödemeye geç'}

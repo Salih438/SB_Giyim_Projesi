@@ -157,6 +157,8 @@ export class PrismaOrderRepository extends BasePrismaRepository implements IOrde
       totalAmount: order.totalAmount,
       discountAmount: order.discountAmount ?? 0,
       couponId: order.couponId ?? null,
+      shippingMethod: order.shippingMethod ?? null,
+      shippingAmount: order.shippingAmount ?? null,
       shippingAddressSnapshot: (order.shippingAddressSnapshot as unknown as ShippingAddressSnapshot) ?? null,
       shippingCarrier: order.shippingCarrier ?? null,
       trackingNumber: order.trackingNumber ?? null,

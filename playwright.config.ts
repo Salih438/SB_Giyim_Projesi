@@ -1,5 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const localDatabase = process.env.E2E_LOCAL_DB === '1';
+
 /**
  * Playwright e2e test configuration.
  * Tests live in tests/e2e and run against the Next.js dev server.
@@ -7,6 +9,7 @@ import { defineConfig, devices } from '@playwright/test';
  */
 export default defineConfig({
   testDir: './tests/e2e',
+  testIgnore: localDatabase ? undefined : '**/*.local.spec.ts',
   fullyParallel: true,
   workers: process.env['CI'] ? 1 : 2,
   forbidOnly: !!process.env['CI'],
@@ -29,7 +32,7 @@ export default defineConfig({
   webServer: {
     command: 'npm run dev',
     url: 'http://localhost:3000',
-    reuseExistingServer: !process.env['CI'],
+    reuseExistingServer: !localDatabase && !process.env['CI'],
     timeout: 120 * 1000,
   },
 });

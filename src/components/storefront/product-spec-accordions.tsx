@@ -4,9 +4,10 @@ import { useState } from 'react';
 
 interface ProductSpecAccordionsProps {
   categoryName?: string;
+  isDemo?: boolean;
 }
 
-export function ProductSpecAccordions({ categoryName }: ProductSpecAccordionsProps) {
+export function ProductSpecAccordions({ categoryName, isDemo }: ProductSpecAccordionsProps) {
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
     fabric: true, // open by default
     care: false,
@@ -120,12 +121,16 @@ export function ProductSpecAccordions({ categoryName }: ProductSpecAccordionsPro
         {openSections['delivery'] && (
           <div className="p-4 pt-0 text-neutral-600 border-t border-[#EAE7E1]/60 space-y-2 animate-in fade-in duration-200">
             <div className="space-y-2 pt-3 text-[11px]">
+              {isDemo ? (
+                <p>Teslimat ve iade seçenekleri simüle edilir. Fiziksel gönderim ve para iadesi yapılmaz.</p>
+              ) : <>
               <p>
                 <strong className="text-neutral-900">Hızlı Kargo:</strong> Saat 14:00&apos;a kadar verilen siparişler aynı iş günü içinde özenle hazırlanarak kargoya teslim edilir.
               </p>
               <p>
                 <strong className="text-neutral-900">14 Gün Kolay İade:</strong> Ürünü teslim aldığınız tarihten itibaren 14 gün içerisinde anlaşmalı Yurtiçi Kargo iade kodunuzla ücretsiz olarak geri gönderebilirsiniz.
               </p>
+              </>}
               <p>
                 <strong className="text-neutral-900">Orijinal Ambalaj:</strong> İade edilecek parçaların kullanılmamış, etiketleri sökülmemiş ve faturalı olması gerekmektedir.
               </p>

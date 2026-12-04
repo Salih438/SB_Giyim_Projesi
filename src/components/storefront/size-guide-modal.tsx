@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { ModalDialog } from '@/components/ui/modal-dialog';
 
 interface SizeGuideModalProps {
   isOpen: boolean;
@@ -31,25 +32,23 @@ export function SizeGuideModal({ isOpen, onClose }: SizeGuideModalProps) {
   const currentRows = activeTab === 'tops' ? topsData : bottomsData;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
-    >
-      <div className="bg-cream border border-stone-brand rounded-3xl max-w-2xl w-full p-6 sm:p-8 space-y-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+    <ModalDialog labelId="size-guide-title" onClose={onClose} className="m-auto w-[calc(100%-2rem)] max-w-2xl max-h-[90dvh] overflow-y-auto bg-cream border border-stone-brand rounded-3xl p-4 sm:p-8 space-y-6 shadow-2xl backdrop:bg-black/60">
         {/* Header */}
         <div className="flex justify-between items-start border-b border-stone-brand pb-4">
           <div>
             <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-400 block">
               Kalıp & Beden Rehberi
             </span>
-            <h3 className="font-serif text-2xl font-bold text-neutral-950">
+            <h3 id="size-guide-title" className="font-serif text-2xl font-bold text-neutral-950">
               Beden Tablosu & Manken Ölçüleri
             </h3>
           </div>
           <button
+            type="button"
+            aria-label="Beden rehberini kapat"
+            data-dialog-initial-focus
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-white border border-stone-brand text-neutral-600 hover:text-neutral-950 flex items-center justify-center transition-colors text-sm"
+            className="w-8 h-8 shrink-0 rounded-full bg-white border border-stone-brand text-neutral-600 hover:text-neutral-950 flex items-center justify-center transition-colors text-sm"
           >
             ✕
           </button>
@@ -119,7 +118,7 @@ export function SizeGuideModal({ isOpen, onClose }: SizeGuideModalProps) {
           <table className="w-full text-left text-xs text-neutral-800">
             <thead className="bg-[#F8F6F0] text-[11px] uppercase tracking-wider text-neutral-500 border-b border-stone-brand">
               <tr>
-                <th className="px-5 py-3 font-bold">Beden</th>
+                <th className="px-2 sm:px-5 py-3 font-bold">Beden</th>
                 <th className="px-5 py-3 font-bold">{activeTab === 'tops' ? 'Göğüs' : 'Bel'} ({unit})</th>
                 <th className="px-5 py-3 font-bold">{activeTab === 'tops' ? 'Bel' : 'Basen'} ({unit})</th>
                 <th className="px-5 py-3 font-bold">{activeTab === 'tops' ? 'Kol Boyu' : 'İç Boy'} ({unit})</th>
@@ -142,7 +141,6 @@ export function SizeGuideModal({ isOpen, onClose }: SizeGuideModalProps) {
         <div className="text-[11px] text-neutral-500 leading-relaxed bg-[#F8F6F0] p-4 rounded-2xl border border-stone-brand">
           💡 <strong>Nasıl Ölçüm Alınır?</strong> Mezuranızı vücudunuza çok sıkmadan düz tutarak göğsünüzün ve belinizin en geniş noktasından ölçünüz. İki beden arasında kalırsanız, rahat kalıp için bir üst bedeni tercih etmenizi öneririz.
         </div>
-      </div>
-    </div>
+    </ModalDialog>
   );
 }

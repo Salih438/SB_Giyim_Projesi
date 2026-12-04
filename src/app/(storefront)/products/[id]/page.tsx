@@ -5,6 +5,7 @@ import { PrismaReviewRepository } from '@/lib/repositories/prisma/review.prisma.
 import { ProductService } from '@/lib/services/product.service';
 import { ReviewService } from '@/lib/services/review.service';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { isDemoPaymentMode } from '@/lib/services/payment/payment-mode';
 import { ProductDetailView } from '@/components/storefront/product-detail-view';
 import { notFound } from 'next/navigation';
 
@@ -144,6 +145,7 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <ProductDetailView
+        isDemo={isDemoPaymentMode()}
         product={product}
         reviewSummary={reviewSummary}
         userEmail={user?.email}

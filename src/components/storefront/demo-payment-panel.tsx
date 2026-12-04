@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useRef, useState } from 'react';
+import { useCart } from './cart-provider';
+import { useEffect, useRef, useState } from 'react';
 import { formatPaymentResult, type DemoOutcome, type DemoPaymentResult } from '@/lib/services/payment/demo-payment-result';
 
 const paymentChoices: { outcome: DemoOutcome; label: string }[] = [
@@ -17,6 +17,7 @@ const challengeChoices: typeof paymentChoices = [
   { outcome: 'challenge_rejected', label: '3D Secure reddet' },
   { outcome: 'challenge_timeout', label: 'Zaman aşımını simüle et' },
 ];
+const PAYMENT_STATUS_INTERVAL_MS = 3000;
 
 /** Presents the persisted, card-free payment simulation to the order owner. */
 export function DemoPaymentPanel({ initialResult }: { initialResult: DemoPaymentResult }) {
@@ -25,11 +26,41 @@ export function DemoPaymentPanel({ initialResult }: { initialResult: DemoPayment
   const [error, setError] = useState<string | null>(null);
   const activeRequest = useRef(false);
   const resultHeading = useRef<HTMLHeadingElement>(null);
-  const router = useRouter();
+  const { refreshCart } = useCart();
   const challenge = result.paymentStatus === 'REQUIRES_ACTION';
   const pending = result.orderStatus === 'PENDING';
   const abandoned = pending && result.scenario === 'ABANDONED';
   const choices = challenge ? challengeChoices : paymentChoices;
+  const orderId = result.orderId;
+
+  useEffect(() => {
+    if (!pending) return;
+    const controller = new AbortController();
+    let polling = false;
+    async function readStatus() {
+      if (activeRequest.current || polling) return;
+      polling = true;
+      try {
+        const response = await fetch(`/api/checkout/simulate/status?orderId=${encodeURIComponent(orderId)}`, {
+          signal: controller.signal,
+        });
+        if (!response.ok) return;
+        const saved: DemoPaymentResult = await response.json();
+        if (controller.signal.aborted || activeRequest.current || saved.orderStatus === 'PENDING') return;
+        if (saved.paymentStatus === 'SUCCEEDED') await refreshCart();
+        if (!controller.signal.aborted && !activeRequest.current) setResult(saved);
+      } catch (error) {
+        if (!controller.signal.aborted) console.error('[Demo payment] Could not read status', error instanceof Error ? error.name : 'Unknown error');
+      } finally {
+        polling = false;
+      }
+    }
+    const interval = window.setInterval(() => void readStatus(), PAYMENT_STATUS_INTERVAL_MS);
+    return () => {
+      controller.abort();
+      window.clearInterval(interval);
+    };
+  }, [pending, orderId, refreshCart]);
 
   async function submit(outcome: DemoOutcome) {
     if (activeRequest.current) return;
@@ -44,9 +75,9 @@ export function DemoPaymentPanel({ initialResult }: { initialResult: DemoPayment
       });
       if (!response.ok) throw new Error('Demo result could not be saved');
       const saved: DemoPaymentResult = await response.json();
+      if (saved.paymentStatus === 'SUCCEEDED') await refreshCart();
       setResult(saved);
       requestAnimationFrame(() => resultHeading.current?.focus());
-      if (saved.orderStatus !== 'PENDING') router.refresh();
     } catch (error: unknown) {
       console.error('[Demo payment] Could not update status', error instanceof Error ? error.name : 'Unknown error');
       setError('Ödeme sonucu alınamadı. Tekrar deneyin veya sayfayı yenileyin.');
@@ -84,7 +115,7 @@ export function DemoPaymentPanel({ initialResult }: { initialResult: DemoPayment
         </div>
       )}
       <div className="flex flex-wrap gap-4 text-sm font-semibold">
-        {result.orderStatus === 'CANCELLED' && <Link className="underline" href="/checkout">Yeniden dene</Link>}
+        {result.orderStatus === 'CANCELLED' && <Link className="underline" href={`/checkout?retry=${encodeURIComponent(orderId)}`}>Yeniden dene</Link>}
         {abandoned && <Link className="underline" href="/cart">Sepete dön</Link>}
         <Link className="underline" href="/account/orders">Siparişlerime git</Link>
       </div>

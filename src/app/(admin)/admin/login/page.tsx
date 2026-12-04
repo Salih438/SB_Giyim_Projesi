@@ -88,7 +88,7 @@ function AdminLoginForm() {
       </form>
 
       <div className="text-center pt-2 border-t border-zinc-800/80">
-        <p className="text-[11px] text-zinc-500">
+        <p className="text-[11px] text-zinc-400">
           Bu alan yalnızca yetkili yöneticiler içindir. Tüm erişim denemeleri denetlenmektedir.
         </p>
       </div>
