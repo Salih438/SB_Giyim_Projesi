@@ -166,6 +166,11 @@ export class CartService {
       throw new CartNotFoundError(input.cartId);
     }
 
+    return this.summarizeCart(cart);
+  }
+
+  /** Calculates the display totals for an already loaded cart. */
+  summarizeCart(cart: CartEntity): CartSummary {
     const subtotal = this.calculateTotal(cart);
     const itemCount = cart.items?.reduce((count, item) => count + item.quantity, 0) ?? 0;
 

@@ -220,7 +220,7 @@ any order. Use the Product's soft-delete to hide it from the storefront instead.
 
 ## Row Level Security (RLS)
 
-See [`prisma/sql/rls_policies.sql`](../prisma/sql/rls_policies.sql) for the full policy definitions.
+Current grants and policies come from [the Prisma migration chain](../prisma/migrations).
 
 | Table | RLS | Select | Insert | Update | Delete |
 |-------|-----|--------|--------|--------|--------|
@@ -238,7 +238,7 @@ See [`prisma/sql/rls_policies.sql`](../prisma/sql/rls_policies.sql) for the full
 
 ## Auth Trigger
 
-See [`prisma/sql/auth_trigger.sql`](../prisma/sql/auth_trigger.sql).
+The runtime access migration installs the current trigger in the private schema.
 
 ```sql
 -- On every new row in auth.users:

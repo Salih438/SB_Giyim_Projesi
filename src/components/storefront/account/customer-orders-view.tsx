@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import type { OrderEntity } from '@/lib/repositories/interfaces/types';
+import { formatPaymentResult } from '@/lib/services/payment/demo-payment-result';
 import { OrderDetailModal } from './order-detail-modal';
 import { ReturnRequestModal } from './return-request-modal';
 import { ReorderButton } from './reorder-button';
@@ -136,6 +137,17 @@ export function CustomerOrdersView({ orders }: CustomerOrdersViewProps) {
               </div>
             </div>
 
+            {order.payment?.provider === 'simulated' && (
+              <div className="flex flex-wrap items-center gap-3 text-sm">
+                <span>Demo · {formatPaymentResult(order.payment)}</span>
+                {isPending && (
+                  <Link className="font-semibold underline" href={`/checkout/simulate?orderId=${encodeURIComponent(order.id)}`}>
+                    Demo ödemeye dön
+                  </Link>
+                )}
+                {order.status === 'CANCELLED' && <Link className="font-semibold underline" href="/checkout">Yeniden dene</Link>}
+              </div>
+            )}
             {/* Shipping Carrier Banner */}
             {order.shippingCarrier && order.trackingNumber && (
               <div className="bg-white border border-stone-brand rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
@@ -253,7 +265,6 @@ export function CustomerOrdersView({ orders }: CustomerOrdersViewProps) {
 
       {selectedReturnOrder && (
         <ReturnRequestModal
-          order={selectedReturnOrder}
           onClose={() => setSelectedReturnOrder(null)}
         />
       )}

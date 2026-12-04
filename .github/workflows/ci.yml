@@ -11,15 +11,26 @@ jobs:
     name: Typecheck, Lint, Test & Build
     runs-on: ubuntu-latest
 
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          # This database is local to the ephemeral CI runner.
+          POSTGRES_HOST_AUTH_METHOD: trust
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+        ports:
+          - 5432:5432
+
     env:
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres?pgbouncer=true
-      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/postgres
-      NEXT_PUBLIC_SUPABASE_URL: https://mock-project.supabase.co
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.e30.mock_key
-      SUPABASE_SERVICE_ROLE_KEY: mock_service_role_key_for_ci
-      STRIPE_SECRET_KEY: sk_test_mock_key
-      STRIPE_WEBHOOK_SECRET: whsec_mock_key
-      NEXT_PUBLIC_SITE_URL: https://sbgiyim.com
+      DATABASE_URL: postgresql://postgres@127.0.0.1:5432/postgres
+      DIRECT_URL: postgresql://postgres@127.0.0.1:5432/postgres
+      NEXT_PUBLIC_SUPABASE_URL: https://supabase.example.invalid
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-fixture
+      NEXT_PUBLIC_SITE_URL: https://sb-giyim.example.invalid
 
     steps:
       - name: Checkout Code
@@ -28,7 +39,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: 'npm'
 
       - name: Install Dependencies
@@ -36,6 +47,14 @@ jobs:
 
       - name: Generate Prisma Client
         run: npx prisma generate
+
+      - name: Verify database migrations and privileges
+        run: |
+          psql "$DIRECT_URL" -v ON_ERROR_STOP=1 -f tests/integration/bootstrap-auth.sql
+          npx prisma migrate deploy
+          npx prisma migrate diff --from-schema-datasource prisma/schema.prisma --to-schema-datamodel prisma/schema.prisma --exit-code
+          psql "$DIRECT_URL" -v ON_ERROR_STOP=1 -f tests/integration/database-access.sql
+          psql "$DIRECT_URL" -v ON_ERROR_STOP=1 -f tests/integration/database-checkout.sql
 
       - name: Run Typecheck
         run: npm run typecheck

@@ -9,7 +9,14 @@ export type UserRole = 'CUSTOMER' | 'ADMIN';
 
 export type OrderStatus = 'PENDING' | 'PROCESSING' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED' | 'REFUNDED';
 
-export type PaymentStatus = 'PENDING' | 'SUCCEEDED' | 'FAILED' | 'REFUNDED';
+export type PaymentStatus = 'PENDING' | 'REQUIRES_ACTION' | 'SUCCEEDED' | 'FAILED' | 'EXPIRED' | 'REFUNDED';
+
+export type DemoPaymentScenario = 'SUCCESS' | 'DECLINED' | 'INSUFFICIENT_FUNDS' | 'THREE_D_SECURE' | 'ABANDONED';
+
+export type PaymentFailureReason =
+  | 'DECLINED' | 'INSUFFICIENT_FUNDS' | 'CHALLENGE_REJECTED' | 'CHALLENGE_TIMEOUT' | 'ABANDONED' | 'CANCELLED';
+
+export type ShippingMethod = 'STANDARD' | 'EXPRESS';
 
 export type DiscountType = 'PERCENTAGE' | 'FIXED_AMOUNT';
 
@@ -145,6 +152,9 @@ export interface PaymentEntity {
   status: PaymentStatus;
   refundId: string | null;
   refundedAmount: number;
+  demoScenario?: DemoPaymentScenario | null;
+  failureReason?: PaymentFailureReason | null;
+  expiresAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -168,6 +178,7 @@ export interface OrderEntity {
   shippingAddressSnapshot?: ShippingAddressSnapshot | null;
   shippingCarrier?: string | null;
   trackingNumber?: string | null;
+  checkoutCartId?: string | null;
   createdAt: Date;
   updatedAt: Date;
   items?: OrderItemEntity[];

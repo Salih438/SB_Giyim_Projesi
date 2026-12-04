@@ -1,4 +1,26 @@
-import type { OrderEntity, OrderStatus, ShippingAddressSnapshot } from './types';
+import type { OrderEntity, OrderStatus, ShippingAddressSnapshot, ShippingMethod } from './types';
+
+export interface CheckoutSnapshot {
+  checkoutCartId: string;
+  checkoutKey: string;
+  checkoutAcceptedAt: Date;
+  checkoutConsentVersion: string;
+  shippingMethod: ShippingMethod;
+  shippingAmount: number;
+}
+
+export interface CreateOrderRecord {
+  userId: string;
+  totalAmount: number;
+  discountAmount?: number;
+  couponId?: string | null;
+  shippingAddressSnapshot?: ShippingAddressSnapshot | null;
+  status?: OrderStatus;
+  shippingCarrier?: string | null;
+  trackingNumber?: string | null;
+  checkout?: CheckoutSnapshot;
+  items: Array<{ variantId: string; quantity: number; unitPrice: number }>;
+}
 
 /**
  * Interface for Order Data Access
@@ -7,21 +29,7 @@ export interface IOrderRepository {
   /**
    * Creates a new order with its snapshot line items and shipping address.
    */
-  create(data: {
-    userId: string;
-    totalAmount: number;
-    discountAmount?: number;
-    couponId?: string | null;
-    shippingAddressSnapshot?: ShippingAddressSnapshot | null;
-    status?: OrderStatus;
-    shippingCarrier?: string | null;
-    trackingNumber?: string | null;
-    items: Array<{
-      variantId: string;
-      quantity: number;
-      unitPrice: number;
-    }>;
-  }): Promise<OrderEntity>;
+  create(data: CreateOrderRecord): Promise<OrderEntity>;
 
   /**
    * Finds an order by its ID, including items and variants.

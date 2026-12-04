@@ -1,6 +1,7 @@
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { NextResponse, type NextRequest } from 'next/server';
 import { safeRedirectPath } from '@/lib/security/redirect';
+import { getActiveCartContext } from '@/lib/cart/cart-session';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,6 +29,11 @@ export async function GET(request: NextRequest) {
     const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
 
     if (!exchangeError) {
+      try {
+        await getActiveCartContext({ createGuestCookie: true });
+      } catch (error: unknown) {
+        console.error('[Auth Callback] Could not merge guest cart', error instanceof Error ? error.name : 'Unknown error');
+      }
       // Clean redirect to the designated post-auth route
       const destination = safeRedirectPath(next, '/account/orders');
       return NextResponse.redirect(new URL(destination, requestUrl.origin));

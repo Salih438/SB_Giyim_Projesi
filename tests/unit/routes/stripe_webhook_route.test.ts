@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { NextRequest } from 'next/server';
 
 // Mock dependencies before importing route
@@ -54,10 +54,45 @@ vi.mock('@/lib/email/resend/resend.email.provider', () => ({
 
 import { POST } from '@/app/api/webhooks/stripe/route';
 import { prismaAdmin } from '@/lib/db';
+import { StripePaymentProvider } from '@/lib/payments/stripe/stripe.payment.provider';
 
 describe('Stripe Webhook HTTP Route Security & Verification', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv('PAYMENT_MODE', 'stripe');
+  });
+
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each([undefined, 'demo'])('blocks Stripe before signature verification in payment mode %s', async (mode) => {
+    vi.stubEnv('PAYMENT_MODE', mode);
+    const req = new NextRequest('http://localhost:3000/api/webhooks/stripe', {
+      method: 'POST', headers: { 'stripe-signature': 'unused' }, body: '{}',
+    });
+
+    expect((await POST(req)).status).toBe(404);
+    expect(StripePaymentProvider).not.toHaveBeenCalled();
+    expect(mockVerifyWebhookSignature).not.toHaveBeenCalled();
+    expect(prismaAdmin.processedWebhookEvent.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('does not let a Stripe result change a simulated order', async () => {
+    mockVerifyWebhookSignature.mockResolvedValueOnce({
+      id: 'evt_wrong_provider', type: 'checkout.session.completed', orderId: 'order_demo',
+      amount: 5000, currency: 'try',
+    });
+    mockOrderRepo.getById.mockResolvedValueOnce({
+      id: 'order_demo', status: 'PENDING', totalAmount: 5000, payment: { provider: 'simulated' },
+    });
+    const req = new NextRequest('http://localhost:3000/api/webhooks/stripe', {
+      method: 'POST', headers: { 'stripe-signature': 'fixture' }, body: '{}',
+    });
+
+    const response = await POST(req);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ message: 'Order uses a different payment provider' });
+    expect(mockOrderService.handlePaymentSuccess).not.toHaveBeenCalled();
+    expect(mockOrderService.handlePaymentFailure).not.toHaveBeenCalled();
   });
 
   it('rejects with 400 Bad Request when signature verification fails', async () => {

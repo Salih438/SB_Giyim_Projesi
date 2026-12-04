@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { OrderService } from '@/lib/services/order.service';
 import { FakeOrderRepository } from '../fakes/fake.order.repository';
 import { FakeCartRepository } from '../fakes/fake.cart.repository';
@@ -183,6 +183,14 @@ describe('Phase 5 — Checkout & Payment Integration', () => {
   });
 
   describe('Payment Provider Abstraction', () => {
+    beforeEach(() => {
+      vi.stubEnv('PAYMENT_MODE', 'stripe');
+      vi.stubEnv('STRIPE_SECRET_KEY', undefined);
+      vi.stubEnv('STRIPE_WEBHOOK_SECRET', undefined);
+    });
+
+    afterEach(() => vi.unstubAllEnvs());
+
     it('initiates payment session via generic IPaymentProvider interface', async () => {
       const result = await fakePaymentProvider.initiatePayment({
         orderId: 'order_test_123',

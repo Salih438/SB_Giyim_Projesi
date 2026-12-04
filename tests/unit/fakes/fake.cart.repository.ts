@@ -2,6 +2,7 @@ import type { ICartRepository } from '@/lib/repositories/interfaces/cart.reposit
 import type { CartEntity, CartItemEntity } from '@/lib/repositories/interfaces/types';
 
 export class FakeCartRepository implements ICartRepository {
+  async lockForMerge(): Promise<void> {}
   public carts: CartEntity[] = [];
   public cartItems: CartItemEntity[] = [];
 

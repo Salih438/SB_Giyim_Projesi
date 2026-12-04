@@ -29,6 +29,13 @@ export class ValidationError extends AppError {
   }
 }
 
+/** Indicates that a different request already owns the cart's pending checkout. */
+export class CheckoutInProgressError extends AppError {
+  constructor() {
+    super('Bu sepet için bekleyen bir ödeme var. Siparişlerim sayfasından devam edin.', 409, 'CHECKOUT_IN_PROGRESS');
+  }
+}
+
 export class UnauthorizedError extends AppError {
   constructor(message = 'Authentication required') {
     super(message, 401, 'UNAUTHORIZED');

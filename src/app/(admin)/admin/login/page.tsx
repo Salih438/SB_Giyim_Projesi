@@ -49,10 +49,11 @@ function AdminLoginForm() {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+          <label htmlFor="admin-email" className="block text-xs font-medium text-zinc-300 mb-1.5">
             E-posta Adresi
           </label>
           <input
+            id="admin-email"
             type="email"
             name="email"
             required
@@ -63,10 +64,11 @@ function AdminLoginForm() {
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+          <label htmlFor="admin-password" className="block text-xs font-medium text-zinc-300 mb-1.5">
             Şifre
           </label>
           <input
+            id="admin-password"
             type="password"
             name="password"
             required

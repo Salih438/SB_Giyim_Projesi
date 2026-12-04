@@ -5,11 +5,13 @@ import { PrismaCartRepository } from '@/lib/repositories/prisma/cart.prisma.repo
 import { PrismaTransactionManager } from '@/lib/repositories/prisma/transaction.prisma.manager';
 import { OrderService } from '@/lib/services/order.service';
 import { StripePaymentProvider } from '@/lib/payments/stripe/stripe.payment.provider';
+import { isDemoPaymentMode } from '@/lib/services/payment/payment-mode';
 import { ResendEmailProvider } from '@/lib/email/resend/resend.email.provider';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
+  if (isDemoPaymentMode()) return NextResponse.json({ error: 'Stripe is disabled in demo mode.' }, { status: 404 });
   let claimedEventId: string | undefined;
   try {
     const contentLength = Number(req.headers.get('content-length') ?? 0);
@@ -74,6 +76,9 @@ export async function POST(req: NextRequest) {
     const existingOrder = await orderRepo.getById(orderId);
     if (!existingOrder) {
       return NextResponse.json({ received: true, message: `Order ${orderId} not found` });
+    }
+    if (existingOrder.payment && existingOrder.payment.provider !== 'stripe') {
+      return NextResponse.json({ received: true, message: 'Order uses a different payment provider' });
     }
 
     switch (event.type) {

@@ -69,7 +69,7 @@ export async function customerLoginAction(formData: FormData): Promise<AuthActio
 
   // Trigger automatic guest cart merge into user cart
   try {
-    await getActiveCartContext();
+    await getActiveCartContext({ createGuestCookie: true });
   } catch {
     // Non-blocking cart merge attempt
   }
@@ -132,7 +132,7 @@ export async function customerRegisterAction(formData: FormData): Promise<AuthAc
 
   // If session is active immediately (email confirmation disabled in Supabase)
   try {
-    await getActiveCartContext();
+    await getActiveCartContext({ createGuestCookie: true });
   } catch {
     // Non-blocking cart merge attempt
   }

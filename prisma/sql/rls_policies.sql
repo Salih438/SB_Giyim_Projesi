@@ -1,7 +1,7 @@
 -- =============================================================================
 -- Row Level Security Policies — SB_Giyim_Projesi
--- Apply via: npx prisma db execute --file prisma/sql/rls_policies.sql --schema prisma/schema.prisma
--- Run this AFTER the Prisma migration has been applied.
+-- Historical reference. The Prisma migration chain provisions this feature.
+-- Use the named migrations for new installations and upgrades.
 -- Script is idempotent: existing policies are dropped before re-creation.
 -- =============================================================================
 

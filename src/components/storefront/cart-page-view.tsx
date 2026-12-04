@@ -105,7 +105,7 @@ export function CartPageView() {
       {errorMessage && (
         <div className="p-4 bg-red-50 border border-red-200 rounded-2xl text-xs text-red-700 flex justify-between items-center">
           <span>{errorMessage}</span>
-          <button onClick={() => setErrorMessage(null)} className="font-bold text-red-700">✕</button>
+          <button type="button" aria-label="Hata mesajını kapat" onClick={() => setErrorMessage(null)} className="font-bold text-red-700">✕</button>
         </div>
       )}
 

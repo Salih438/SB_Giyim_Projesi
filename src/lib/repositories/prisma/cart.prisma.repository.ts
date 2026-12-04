@@ -2,6 +2,7 @@ import { BasePrismaRepository, type PrismaClientOrTx } from './base.prisma.repos
 import type { ICartRepository } from '../interfaces/cart.repository.interface';
 import type { CartEntity, CartItemEntity } from '../interfaces/types';
 import type { Prisma } from '@prisma/client';
+import { CartNotFoundError } from '../../errors';
 
 type CartItemWithVariantAndProduct = Prisma.CartItemGetPayload<{
   include: {
@@ -11,17 +12,11 @@ type CartItemWithVariantAndProduct = Prisma.CartItemGetPayload<{
   };
 }>;
 
-type CartWithItems = Prisma.CartGetPayload<{
-  include: {
-    items: {
-      include: {
-        variant: {
-          include: { product: true; inventory: true };
-        };
-      };
-    };
-  };
-}>;
+const cartDetails = {
+  items: { include: { variant: { include: { product: true, inventory: true } } } },
+} satisfies Prisma.CartInclude;
+
+type CartWithItems = Prisma.CartGetPayload<{ include: typeof cartDetails }>;
 
 /**
  * Prisma implementation of ICartRepository
@@ -31,68 +26,39 @@ export class PrismaCartRepository extends BasePrismaRepository implements ICartR
     super(db);
   }
 
+  /** Looks up a cart without creating or changing it. */
+  async findForOwner(owner: { userId: string } | { sessionId: string }): Promise<CartEntity | null> {
+    const cart = await this.db.cart.findUnique({ where: owner, include: cartDetails });
+    return cart ? this.mapCartToEntity(cart) : null;
+  }
+
   async getOrCreateForUser(userId: string): Promise<CartEntity> {
-    let cart: CartWithItems | null = await this.db.cart.findFirst({
-      where: { userId },
-      include: {
-        items: {
-          include: {
-            variant: {
-              include: { product: true, inventory: true },
-            },
-          },
-        },
-      },
-    });
-
-    if (!cart) {
-      cart = await this.db.cart.create({
-        data: { userId },
-        include: {
-          items: {
-            include: {
-              variant: {
-                include: { product: true, inventory: true },
-              },
-            },
-          },
-        },
-      });
-    }
-
-    return this.mapCartToEntity(cart);
+    return this.getOrCreate({ userId });
   }
 
   async getOrCreateForSession(sessionId: string): Promise<CartEntity> {
-    let cart: CartWithItems | null = await this.db.cart.findFirst({
-      where: { sessionId },
-      include: {
-        items: {
-          include: {
-            variant: {
-              include: { product: true, inventory: true },
-            },
-          },
-        },
-      },
+    return this.getOrCreate({ sessionId });
+  }
+
+  private async getOrCreate(owner: { userId: string } | { sessionId: string }): Promise<CartEntity> {
+    const existing = await this.findForOwner(owner);
+    if (existing) return existing;
+    const { id } = await this.db.cart.upsert({
+      where: owner,
+      create: owner,
+      update: owner,
+      select: { id: true },
     });
+    const cart = await this.getById(id);
+    if (!cart) throw new CartNotFoundError(id);
+    return cart;
+  }
 
-    if (!cart) {
-      cart = await this.db.cart.create({
-        data: { sessionId },
-        include: {
-          items: {
-            include: {
-              variant: {
-                include: { product: true, inventory: true },
-              },
-            },
-          },
-        },
-      });
-    }
-
-    return this.mapCartToEntity(cart);
+  async lockForMerge(sourceId: string, targetId: string): Promise<void> {
+    await this.db.$queryRaw`
+      SELECT id FROM public.carts
+      WHERE id IN (${sourceId}, ${targetId}) ORDER BY id FOR UPDATE
+    `;
   }
 
   async getById(cartId: string): Promise<CartEntity | null> {

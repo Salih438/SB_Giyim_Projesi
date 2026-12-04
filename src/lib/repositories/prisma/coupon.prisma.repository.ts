@@ -96,15 +96,17 @@ export class PrismaCouponRepository extends BasePrismaRepository implements ICou
   }
 
   /**
-   * Deletes a user's coupon usage record (used during cancellation rollback).
+   * Removes only the coupon redemption reserved by the cancelled order.
    */
-  async deleteUsage(couponId: string, userId: string): Promise<void> {
-    await this.db.couponUsage.deleteMany({
+  async deleteUsage(couponId: string, userId: string, orderId: string): Promise<number> {
+    const deleted = await this.db.couponUsage.deleteMany({
       where: {
         couponId,
         userId,
+        orderId,
       },
     });
+    return deleted.count;
   }
 
   /**

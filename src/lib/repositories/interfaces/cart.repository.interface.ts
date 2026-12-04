@@ -4,6 +4,8 @@ import type { CartEntity, CartItemEntity } from './types';
  * Interface for Cart and Cart Item Data Access
  */
 export interface ICartRepository {
+  /** Locks the two carts in a consistent order during a guest-to-customer merge. */
+  lockForMerge(sourceId: string, targetId: string): Promise<void>;
   /**
    * Retrieves or creates a cart for an authenticated user.
    */

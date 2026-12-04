@@ -1,23 +1,14 @@
 import { BasePrismaRepository, type PrismaClientOrTx } from './base.prisma.repository';
-import type { IOrderRepository } from '../interfaces/order.repository.interface';
+import type { CreateOrderRecord, IOrderRepository } from '../interfaces/order.repository.interface';
 import type { OrderEntity, OrderItemEntity, OrderStatus, ShippingAddressSnapshot } from '../interfaces/types';
 import type { Prisma } from '@prisma/client';
 
-type OrderWithItems = Prisma.OrderGetPayload<{
-  include: {
-    items: {
-      include: {
-        variant: {
-          include: {
-            product: {
-              include: { images: true };
-            };
-          };
-        };
-      };
-    };
-  };
-}>;
+const orderDetails = {
+  payment: true,
+  items: { include: { variant: { include: { product: { include: { images: true } } } } } },
+} satisfies Prisma.OrderInclude;
+
+type OrderWithItems = Prisma.OrderGetPayload<{ include: typeof orderDetails }>;
 
 type OrderItemWithVariant = Prisma.OrderItemGetPayload<{
   include: {
@@ -39,19 +30,7 @@ export class PrismaOrderRepository extends BasePrismaRepository implements IOrde
     super(db);
   }
 
-  async create(data: {
-    userId: string;
-    totalAmount: number;
-    discountAmount?: number;
-    couponId?: string | null;
-    shippingAddressSnapshot?: ShippingAddressSnapshot | null;
-    status?: OrderStatus;
-    items: Array<{
-      variantId: string;
-      quantity: number;
-      unitPrice: number;
-    }>;
-  }): Promise<OrderEntity> {
+  async create(data: CreateOrderRecord): Promise<OrderEntity> {
     const order: OrderWithItems = await this.db.order.create({
       data: {
         userId: data.userId,
@@ -62,6 +41,7 @@ export class PrismaOrderRepository extends BasePrismaRepository implements IOrde
           ? (data.shippingAddressSnapshot as unknown as Prisma.InputJsonValue)
           : undefined,
         status: data.status ?? 'PENDING',
+        ...data.checkout,
         items: {
           create: data.items.map((item) => ({
             variantId: item.variantId,
@@ -70,19 +50,7 @@ export class PrismaOrderRepository extends BasePrismaRepository implements IOrde
           })),
         },
       },
-      include: {
-        items: {
-          include: {
-            variant: {
-              include: {
-                product: {
-                  include: { images: true },
-                },
-              },
-            },
-          },
-        },
-      },
+      include: orderDetails,
     });
 
     return this.mapOrderToEntity(order);
@@ -91,19 +59,7 @@ export class PrismaOrderRepository extends BasePrismaRepository implements IOrde
   async getById(id: string): Promise<OrderEntity | null> {
     const order: OrderWithItems | null = await this.db.order.findUnique({
       where: { id },
-      include: {
-        items: {
-          include: {
-            variant: {
-              include: {
-                product: {
-                  include: { images: true },
-                },
-              },
-            },
-          },
-        },
-      },
+      include: orderDetails,
     });
 
     if (!order) return null;
@@ -113,19 +69,7 @@ export class PrismaOrderRepository extends BasePrismaRepository implements IOrde
   async listByUser(userId: string): Promise<OrderEntity[]> {
     const orders: OrderWithItems[] = await this.db.order.findMany({
       where: { userId },
-      include: {
-        items: {
-          include: {
-            variant: {
-              include: {
-                product: {
-                  include: { images: true },
-                },
-              },
-            },
-          },
-        },
-      },
+      include: orderDetails,
       orderBy: { createdAt: 'desc' },
     });
 
@@ -140,19 +84,7 @@ export class PrismaOrderRepository extends BasePrismaRepository implements IOrde
 
     const orders: OrderWithItems[] = await this.db.order.findMany({
       where,
-      include: {
-        items: {
-          include: {
-            variant: {
-              include: {
-                product: {
-                  include: { images: true },
-                },
-              },
-            },
-          },
-        },
-      },
+      include: orderDetails,
       orderBy: { createdAt: 'desc' },
     });
 
@@ -171,19 +103,7 @@ export class PrismaOrderRepository extends BasePrismaRepository implements IOrde
         ...(trackingInfo?.shippingCarrier !== undefined && { shippingCarrier: trackingInfo.shippingCarrier }),
         ...(trackingInfo?.trackingNumber !== undefined && { trackingNumber: trackingInfo.trackingNumber }),
       },
-      include: {
-        items: {
-          include: {
-            variant: {
-              include: {
-                product: {
-                  include: { images: true },
-                },
-              },
-            },
-          },
-        },
-      },
+      include: orderDetails,
     });
 
     return this.mapOrderToEntity(updated);
@@ -222,19 +142,7 @@ export class PrismaOrderRepository extends BasePrismaRepository implements IOrde
         status: 'PENDING',
         createdAt: { lte: olderThan },
       },
-      include: {
-        items: {
-          include: {
-            variant: {
-              include: {
-                product: {
-                  include: { images: true },
-                },
-              },
-            },
-          },
-        },
-      },
+      include: orderDetails,
       orderBy: { createdAt: 'asc' },
     });
 
@@ -252,6 +160,8 @@ export class PrismaOrderRepository extends BasePrismaRepository implements IOrde
       shippingAddressSnapshot: (order.shippingAddressSnapshot as unknown as ShippingAddressSnapshot) ?? null,
       shippingCarrier: order.shippingCarrier ?? null,
       trackingNumber: order.trackingNumber ?? null,
+      checkoutCartId: order.checkoutCartId,
+      payment: order.payment,
       createdAt: order.createdAt,
       updatedAt: order.updatedAt,
       items: order.items?.map((item: OrderItemWithVariant): OrderItemEntity => ({

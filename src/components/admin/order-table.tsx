@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react';
 import type { OrderEntity, OrderStatus } from '@/lib/repositories/interfaces/types';
 import { updateOrderStatusAction, refundOrderAction } from '@/lib/actions/admin.order.actions';
+import { formatPaymentResult } from '@/lib/services/payment/demo-payment-result';
 import { adminExportOrdersCSVAction } from '@/lib/actions/admin.export.actions';
 import { OrderDetailDrawer } from './order-detail-drawer';
 
@@ -284,6 +285,9 @@ export function OrderTable({ orders }: OrderTableProps) {
                         >
                           {statusLabels[order.status]}
                         </span>
+                        {order.payment?.provider === 'simulated' && (
+                          <p className="mt-1 text-xs text-zinc-300">Demo · {formatPaymentResult(order.payment)}</p>
+                        )}
                       </td>
 
                       <td className="px-6 py-4 text-right space-x-2">
@@ -316,9 +320,9 @@ export function OrderTable({ orders }: OrderTableProps) {
                             onClick={() => handleRefund(order.id)}
                             disabled={isPending}
                             className="px-2.5 py-1 text-xs font-medium text-rose-400 hover:text-rose-300 hover:bg-rose-950/40 rounded-lg transition-colors disabled:opacity-50"
-                            title="Stripe İade Gerçekleştir"
+                            title={order.payment?.provider === 'simulated' ? 'Demo iadesini kaydet' : 'İade işlemini başlat'}
                           >
-                            İade Et
+                            {order.status === 'PENDING' ? 'İptal Et' : order.payment?.provider === 'simulated' ? 'Demo İadesi' : 'İade Et'}
                           </button>
                         )}
                       </td>

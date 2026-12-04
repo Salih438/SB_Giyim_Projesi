@@ -13,6 +13,6 @@ export class SimulatedPaymentProvider implements PaymentProvider {
   }
   async refund(paymentId: string, amount: number): Promise<{ refundId: string }> {
     if (!paymentId.startsWith('sim_') || amount < 0) throw new Error('Invalid simulated refund');
-    return { refundId: `sim_refund_${crypto.randomUUID()}` };
+    return { refundId: `sim_refund_${paymentId.slice(4)}` };
   }
 }

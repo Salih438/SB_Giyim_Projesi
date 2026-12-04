@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import type { CartSummary } from '@/lib/services/cart.service';
 import type { AddressEntity, CouponEntity } from '@/lib/repositories/interfaces/types';
 import { createCheckoutSessionAction } from '@/lib/actions/storefront.checkout.actions';
@@ -19,6 +19,11 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const checkoutKey = useRef<string | null>(null);
+  const errorMessage = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (error) errorMessage.current?.focus();
+  }, [error]);
 
   const [deliveryMethod, setDeliveryMethod] = useState<'standard' | 'express'>('standard');
   const [acceptAgreements, setAcceptAgreements] = useState(false);
@@ -163,15 +168,19 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
         }
       });
       setFieldErrors(errors);
+      const first = Object.keys(errors)[0];
+      if (first) document.getElementById(first)?.focus();
       return;
     }
 
     startTransition(async () => {
+      checkoutKey.current ??= crypto.randomUUID();
       const res = await createCheckoutSessionAction({
-        shippingAddress: formData,
+        checkoutKey: checkoutKey.current,
+        shippingAddress: parsed.data,
         deliveryMethod,
         couponCode: appliedCoupon?.code,
-        acceptAgreements: true,
+        acceptAgreements,
       });
 
       if (!res.success) {
@@ -190,17 +199,19 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
       {/* Left: Shipping Details & Delivery Option */}
       <div className="lg:col-span-2 space-y-8">
         {error && (
-          <div className="p-4 bg-red-50 border border-red-200 rounded-2xl text-xs text-red-700">
+          <div ref={errorMessage} tabIndex={-1} role="alert" className="p-4 bg-red-50 border border-red-200 rounded-2xl text-xs text-red-700">
             {error}
           </div>
         )}
 
+        <p className="rounded-xl border border-stone-brand p-4 text-sm">Demo siparişi. Kart bilgisi alınmaz ve ücret çekilmez.</p>
         {/* Contact Email Pill */}
         <div className="bg-cream border border-stone-brand rounded-2xl p-6">
-          <label className="block text-xs font-bold text-neutral-600 uppercase tracking-wider mb-2">
+          <label htmlFor="checkout-email" className="block text-xs font-bold text-neutral-600 uppercase tracking-wider mb-2">
             İletişim & Fatura E-Postası
           </label>
           <input
+            id="checkout-email"
             type="email"
             value={userEmail}
             disabled
@@ -660,7 +671,7 @@ export function CheckoutForm({ cartSummary, userEmail, savedAddresses = [] }: Ch
             disabled={isPending || !acceptAgreements}
             className="w-full py-4 bg-neutral-950 hover:bg-neutral-800 disabled:bg-neutral-300 text-white font-bold text-xs uppercase tracking-widest rounded-xl transition-all shadow-md flex items-center justify-center gap-2"
           >
-            {isPending ? 'Ödeme Sayfası Açılıyor...' : 'Güvenli Ödemeye İlerle →'}
+            {isPending ? 'Demo ödeme açılıyor…' : 'Demo ödemeye geç'}
           </button>
         </div>
       </div>

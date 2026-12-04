@@ -1,7 +1,7 @@
 -- =============================================================================
 -- Auth Trigger — auto-create Profile on Supabase user signup
--- Apply via: npx prisma db execute --file prisma/sql/auth_trigger.sql --schema prisma/schema.prisma
--- Run this AFTER the Prisma migration has been applied.
+-- Historical reference. The Prisma migration chain provisions this feature.
+-- Use the named migrations for new installations and upgrades.
 --
 -- This is the standard Supabase pattern for syncing auth.users with app tables.
 -- When a new user signs up (via email/password, OAuth, magic link, etc.),

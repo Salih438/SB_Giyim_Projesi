@@ -1,62 +1,35 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { prismaAdmin } from '@/lib/db';
-import { PrismaOrderRepository } from '@/lib/repositories/prisma/order.prisma.repository';
-import { PrismaCartRepository } from '@/lib/repositories/prisma/cart.prisma.repository';
-import { PrismaTransactionManager } from '@/lib/repositories/prisma/transaction.prisma.manager';
-import { OrderService } from '@/lib/services/order.service';
+import { NextResponse, type NextRequest } from 'next/server';
+import { createDemoCheckoutService } from '@/lib/services/payment/demo-checkout.server';
+import { isDemoPaymentMode } from '@/lib/services/payment/payment-mode';
 
 export const dynamic = 'force-dynamic';
 
-/**
- * Vercel Cron Endpoint: Auto-expires stale PENDING orders.
- *
- * Scans for orders with status PENDING older than 30 minutes.
- * Atomically marks them CANCELLED, releases reserved stock,
- * and rolls back coupon usage at the database level.
- */
-export async function GET(req: NextRequest) {
+/** Expires unpaid demo orders and reports incomplete processing so it can be monitored. */
+export async function GET(request: NextRequest): Promise<NextResponse> {
+  const secret = process.env.CRON_SECRET;
+  if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  if (!isDemoPaymentMode()) return NextResponse.json({ error: 'Demo checkout is disabled' }, { status: 404 });
+
   try {
-    const cronSecret = process.env['CRON_SECRET'];
-    const authHeader = req.headers.get('authorization');
-
-    // Strict Fail-Closed Security Guard: CRON_SECRET is mandatory and must match
-    if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
-      return NextResponse.json({ error: 'Unauthorized: Valid CRON_SECRET is required' }, { status: 401 });
-    }
-
-    const orderRepo = new PrismaOrderRepository(prismaAdmin);
-    const cartRepo = new PrismaCartRepository(prismaAdmin);
-    const txManager = new PrismaTransactionManager(prismaAdmin);
-    const orderService = new OrderService(orderRepo, cartRepo, txManager);
-
-    // 30-minute expiration window for checkout abandonment
-    const cutoff = new Date(Date.now() - 30 * 60 * 1000);
-    const expiredPendingOrders = await orderRepo.getPendingExpired(cutoff);
-
+    const checkout = createDemoCheckoutService();
+    const orderIds = await checkout.findExpired();
     let cancelledCount = 0;
-    let errorCount = 0;
-
-    for (const order of expiredPendingOrders) {
+    let failedCount = 0;
+    for (const orderId of orderIds) {
       try {
-        const result = await orderService.handlePaymentFailure(order.id);
-        if (result.status === 'CANCELLED') {
-          cancelledCount++;
-          console.log(`[Cron:ExpireOrders] Cancelled stale pending order: ${order.id}`);
-        }
-      } catch (err: unknown) {
-        errorCount++;
-        console.error(`[Cron:ExpireOrders] Error expiring order ${order.id}:`, err instanceof Error ? err.message : 'Unknown error');
+        if (await checkout.expire(orderId)) cancelledCount++;
+      } catch (error: unknown) {
+        failedCount++;
+        console.error('[Cron:ExpireOrders] Could not expire demo order', { orderId, error: error instanceof Error ? error.name : 'Unknown error' });
       }
     }
-
-    return NextResponse.json({
-      success: true,
-      scannedCount: expiredPendingOrders.length,
-      cancelledCount,
-      failedCount: errorCount,
-    });
+    const summary = { success: failedCount === 0, scannedCount: orderIds.length, cancelledCount, failedCount };
+    console.info('[Cron:ExpireOrders] Demo checkout expiry', summary);
+    return NextResponse.json(summary, { status: summary.success ? 200 : 500 });
   } catch (error: unknown) {
-    console.error('[Cron:ExpireOrders] Fatal error:', error instanceof Error ? error.message : 'Unknown error');
+    console.error('[Cron:ExpireOrders] Could not list demo orders', error instanceof Error ? error.name : 'Unknown error');
     return NextResponse.json({ error: 'Unable to process expired orders' }, { status: 500 });
   }
 }

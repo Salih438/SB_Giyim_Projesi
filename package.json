@@ -12,6 +12,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:db": "tsx --test tests/integration/demo-checkout.postgres.ts",
     "test:e2e": "playwright test",
     "seed": "tsx prisma/seed.ts"
   },

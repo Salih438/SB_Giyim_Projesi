@@ -70,8 +70,11 @@ export class FakeCouponRepository implements ICouponRepository {
     });
   }
 
-  async deleteUsage(couponId: string, userId: string): Promise<void> {
-    this.usages = this.usages.filter((u) => !(u.couponId === couponId && u.userId === userId));
+  async deleteUsage(couponId: string, userId: string, orderId: string): Promise<number> {
+    const count = this.usages.length;
+    this.usages = this.usages.filter((usage) =>
+      !(usage.couponId === couponId && usage.userId === userId && usage.orderId === orderId));
+    return count - this.usages.length;
   }
 
   async hasUserUsed(couponId: string, userId: string): Promise<boolean> {

@@ -1,4 +1,5 @@
 import Stripe from 'stripe';
+import { isDemoPaymentMode } from '../../services/payment/payment-mode';
 import type {
   IPaymentProvider,
   InitiatePaymentParams,
@@ -10,9 +11,10 @@ import type {
 export class StripePaymentProvider implements IPaymentProvider {
   public readonly name = 'stripe';
   private stripe: Stripe | null = null;
-  private webhookSecret: string;
+  private webhookSecret = '';
 
   constructor(apiKey?: string, webhookSecret?: string) {
+    if (isDemoPaymentMode()) return;
     const key = apiKey || process.env['STRIPE_SECRET_KEY'];
     this.webhookSecret = webhookSecret || process.env['STRIPE_WEBHOOK_SECRET'] || '';
 
@@ -25,6 +27,7 @@ export class StripePaymentProvider implements IPaymentProvider {
   }
 
   async initiatePayment(params: InitiatePaymentParams): Promise<PaymentInitiationResult> {
+    if (isDemoPaymentMode()) throw new Error('Stripe is disabled in demo mode.');
     if (!this.stripe) {
       if (process.env['NODE_ENV'] === 'production') {
         throw new Error('STRIPE_SECRET_KEY is not configured in production environment.');
@@ -86,6 +89,7 @@ export class StripePaymentProvider implements IPaymentProvider {
   }
 
   async verifyWebhookSignature(payload: string | Buffer, signature: string): Promise<WebhookEvent> {
+    if (isDemoPaymentMode()) throw new Error('Stripe is disabled in demo mode.');
     if (!this.stripe) {
       if (process.env['NODE_ENV'] === 'production') {
         throw new Error('STRIPE_WEBHOOK_SECRET is required in production environment.');
@@ -173,6 +177,7 @@ export class StripePaymentProvider implements IPaymentProvider {
   }
 
   async refundPayment(paymentId: string, amount?: number): Promise<RefundResult> {
+    if (isDemoPaymentMode()) throw new Error('Stripe is disabled in demo mode.');
     if (!this.stripe) {
       if (process.env['NODE_ENV'] === 'production') {
         throw new Error('STRIPE_SECRET_KEY is required for refunds in production environment.');

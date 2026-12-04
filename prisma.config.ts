@@ -26,7 +26,14 @@ export default defineConfig({
   },
   migrations: {
     path: 'prisma/migrations',
-    initShadowDb: 'CREATE SCHEMA IF NOT EXISTS auth; CREATE TABLE auth.users (id UUID PRIMARY KEY);',
+    // Prisma resets the modeled schemas; the private trigger schema is outside that set.
+    initShadowDb: `
+      DROP SCHEMA IF EXISTS sb_giyim_private CASCADE;
+      CREATE SCHEMA IF NOT EXISTS auth;
+      CREATE TABLE IF NOT EXISTS auth.users (id UUID PRIMARY KEY);
+      CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid
+        LANGUAGE sql STABLE AS 'SELECT NULL::uuid';
+    `,
     seed: 'tsx prisma/seed.ts',
   },
 });

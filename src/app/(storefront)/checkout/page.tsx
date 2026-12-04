@@ -50,7 +50,7 @@ export default async function CheckoutPage() {
               </li>
               <li aria-hidden="true" className="select-none text-neutral-300">/</li>
               <li className="inline-flex items-center" aria-current="page">
-                <span className="text-neutral-950">Güvenli Ödeme</span>
+                <span className="text-neutral-950">Demo Ödeme</span>
               </li>
             </ol>
           </nav>

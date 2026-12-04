@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import type { OrderEntity } from '@/lib/repositories/interfaces/types';
+import { formatPaymentResult } from '@/lib/services/payment/demo-payment-result';
 
 interface OrderDetailDrawerProps {
   order: OrderEntity;
@@ -78,6 +79,9 @@ export function OrderDetailDrawer({ order, onClose }: OrderDetailDrawerProps) {
           <div>
             <span className="text-[10px] text-zinc-500 font-bold uppercase block">Durum</span>
             <span className="font-mono font-bold text-orange-400 uppercase">{order.status}</span>
+            {order.payment?.provider === 'simulated' && (
+              <p className="text-xs text-zinc-300">Demo · {formatPaymentResult(order.payment)}</p>
+            )}
           </div>
 
           <div>

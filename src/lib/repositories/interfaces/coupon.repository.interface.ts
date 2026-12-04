@@ -7,7 +7,7 @@ export interface ICouponRepository {
   incrementUsage(id: string): Promise<void>;
   decrementUsage(id: string): Promise<void>;
   recordUsage(couponId: string, userId: string, orderId?: string | null): Promise<void>;
-  deleteUsage(couponId: string, userId: string): Promise<void>;
+  deleteUsage(couponId: string, userId: string, orderId: string): Promise<number>;
   hasUserUsed(couponId: string, userId: string): Promise<boolean>;
   toggleActive(id: string, isActive: boolean): Promise<CouponEntity>;
   delete(id: string): Promise<void>;
