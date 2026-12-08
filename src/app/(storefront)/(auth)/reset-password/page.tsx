@@ -1,11 +1,14 @@
 'use client';
 
+import { useHydrated } from '@/lib/hooks/use-hydrated';
+
 import { useState, useTransition } from 'react';
 import { customerUpdatePasswordAction } from '@/lib/actions/storefront.auth.actions';
 import Link from 'next/link';
 import { PasswordInput } from '@/components/storefront/auth/password-input';
 
 export default function CustomerResetPasswordPage() {
+  const hydrated = useHydrated();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -59,7 +62,7 @@ export default function CustomerResetPasswordPage() {
         )}
 
         {!message && (
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form method="post" onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label
                 htmlFor="reset-password"
@@ -92,7 +95,7 @@ export default function CustomerResetPasswordPage() {
 
             <button
               type="submit"
-              disabled={isPending}
+              disabled={!hydrated || isPending}
               className="w-full py-3.5 bg-neutral-950 hover:bg-neutral-800 disabled:bg-neutral-300 text-white font-bold text-xs uppercase tracking-widest rounded-xl transition-all shadow-md mt-2"
             >
               {isPending ? 'Güncelleniyor...' : 'Şifreyi Güncelle'}

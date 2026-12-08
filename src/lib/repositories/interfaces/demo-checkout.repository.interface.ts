@@ -1,4 +1,5 @@
 import type { ITransactionContext } from './transaction.interface';
+export const DEMO_EXPIRATION_BATCH_SIZE = 50;
 import type { DemoPaymentScenario, OrderItemEntity, PaymentEntity, PaymentFailureReason, PaymentStatus } from './types';
 
 export interface DemoPaymentUpdate {
@@ -18,7 +19,7 @@ export interface IDemoCheckoutRepository {
   createPayment(data: { orderId: string; paymentIntentId: string; amount: number; expiresAt: Date }): Promise<void>;
   updatePayment(paymentId: string, update: DemoPaymentUpdate): Promise<PaymentEntity>;
   consumeCartItems(cartId: string, items: OrderItemEntity[]): Promise<void>;
-  findExpired(now: Date, legacyCutoff: Date): Promise<string[]>;
+  findExpired(now: Date, legacyCutoff: Date, exclude?: string[]): Promise<string[]>;
 }
 
 export type DemoTransactionContext = ITransactionContext & { demoCheckout: IDemoCheckoutRepository };

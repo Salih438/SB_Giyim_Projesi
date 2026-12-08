@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useTransition, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import Image from 'next/image';
+import { ProductDisplayImage } from '../product-display-image';
 import Link from 'next/link';
 import { getSearchSuggestionsAction } from '@/lib/actions/storefront.search.actions';
 import type { SearchSuggestionsResult } from '@/lib/services/product.service';
@@ -226,7 +226,7 @@ export function MobileSearchModal({ isOpen, onClose }: MobileSearchModalProps) {
                         <div className="flex items-center gap-3">
                           <div className="w-12 h-16 bg-sand rounded-xl overflow-hidden relative shrink-0 border border-stone-brand">
                             {item.imageUrl ? (
-                              <Image
+                              <ProductDisplayImage
                                 src={item.imageUrl}
                                 alt={item.name}
                                 fill

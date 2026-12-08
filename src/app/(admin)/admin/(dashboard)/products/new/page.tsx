@@ -1,3 +1,4 @@
+import { getProductImageUploadLimit } from '@/lib/storage/product-image-limits';
 import { requireAdminUser } from '@/lib/auth/admin-guard';
 import { prismaAdmin } from '@/lib/db';
 import { PrismaCategoryRepository } from '@/lib/repositories/prisma/category.prisma.repository';
@@ -31,7 +32,7 @@ export default async function NewProductPage() {
         </p>
       </div>
 
-      <ProductForm categories={categories} />
+      <ProductForm maxUploadBytes={getProductImageUploadLimit()} categories={categories} />
     </div>
   );
 }

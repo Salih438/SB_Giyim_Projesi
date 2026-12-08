@@ -1,3 +1,5 @@
+import type { Metadata } from 'next';
+import { cache } from 'react';
 import { readStorefrontContent } from '@/lib/services/storefront-content.server';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
@@ -8,10 +10,19 @@ interface StorefrontCustomPageProps {
   params: Promise<{ slug: string }>;
 }
 
+const readPage = cache(readStorefrontContent);
+
+export async function generateMetadata({ params }: StorefrontCustomPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const page = await readPage(slug);
+  if (!page) notFound();
+  return { title: page.title, alternates: { canonical: `/pages/${encodeURIComponent(slug)}` } };
+}
+
 export default async function StorefrontCustomPage({ params }: StorefrontCustomPageProps) {
   const { slug } = await params;
 
-  const page = await readStorefrontContent(slug);
+  const page = await readPage(slug);
   if (!page) {
     notFound();
   }

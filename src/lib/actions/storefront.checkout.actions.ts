@@ -3,8 +3,8 @@
 import { createSupabaseServerClient } from '../supabase/server';
 import { getActiveCartContext } from '../cart/cart-session';
 import { checkoutFormSchema } from '../validations';
-import { checkRateLimitAsync } from '../security/rate-limiter';
-import { CheckoutInProgressError, CouponAlreadyUsedError, EmptyCartCheckoutError, InsufficientStockError } from '../errors';
+import { checkRateLimitAsync, RATE_LIMIT_UNAVAILABLE } from '../security/rate-limiter';
+import { CheckoutInProgressError, CouponAlreadyUsedError, EmptyCartCheckoutError, InsufficientStockError, VariantNotFoundError } from '../errors';
 import { createDemoCheckoutService } from '../services/payment/demo-checkout.server';
 import { isDemoPaymentMode } from '../services/payment/payment-mode';
 import { checkoutDocumentsAvailable } from '../services/storefront-content.server';
@@ -33,7 +33,7 @@ export async function createCheckoutSessionAction(input: unknown): Promise<Check
     }
 
     const limited = await checkRateLimitAsync(`checkout:${user.id}`, CHECKOUT_ATTEMPT_LIMIT, CHECKOUT_LIMIT_WINDOW_MS);
-    if (!limited.success) return { success: false, error: `${limited.reset} saniye sonra tekrar deneyin.` };
+    if (!limited.success) return { success: false, error: limited.unavailable ? RATE_LIMIT_UNAVAILABLE : `${limited.reset} saniye sonra tekrar deneyin.` };
 
     const { cart } = await getActiveCartContext();
     if (cart.userId !== user.id) return { success: false, error: 'Sepetiniz bulunamadı.' };
@@ -42,6 +42,7 @@ export async function createCheckoutSessionAction(input: unknown): Promise<Check
   } catch (error: unknown) {
     console.error('[Checkout] Could not open demo attempt', error instanceof Error ? error.name : 'Unknown error');
     if (error instanceof EmptyCartCheckoutError) return { success: false, error: 'Sepetiniz boş.' };
+    if (error instanceof VariantNotFoundError) return { success: false, error: 'Sepetinizde artık satışta olmayan bir ürün var. Devam etmek için bu ürünü sepetten çıkarın.' };
     if (error instanceof InsufficientStockError) return { success: false, error: 'Bazı ürünlerin stoğu değişti. Sepetinizi kontrol edin.' };
     if (error instanceof CouponAlreadyUsedError) return { success: false, error: 'Bu kupon daha önce kullanılmış.' };
     if (error instanceof CheckoutInProgressError) return { success: false, error: error.message };

@@ -9,9 +9,11 @@ import {
   updatePasswordSchema,
   updateProfileSchema,
 } from '../validations/auth.validation';
-import { checkRateLimitAsync } from '../security/rate-limiter';
+import { checkRateLimitAsync, RATE_LIMIT_UNAVAILABLE } from '../security/rate-limiter';
 import { redirect } from 'next/navigation';
 import { safeRedirectPath } from '../security/redirect';
+import { getAuthOrigin } from '../site-origin';
+import { headers } from 'next/headers';
 
 export interface AuthActionResult<T = unknown> {
   success: boolean;
@@ -19,6 +21,11 @@ export interface AuthActionResult<T = unknown> {
   error?: string;
   message?: string;
   requireVerification?: boolean;
+}
+
+async function authOriginForRequest() {
+  const host = process.env.VERCEL_ENV === 'preview' ? (await headers()).get('host') : null;
+  return getAuthOrigin(host ?? undefined);
 }
 
 /**
@@ -42,7 +49,7 @@ export async function customerLoginAction(formData: FormData): Promise<AuthActio
   if (!rateCheck.success) {
     return {
       success: false,
-      error: `Çok fazla giriş denemesi yapıldı. Lütfen ${rateCheck.reset} saniye sonra tekrar deneyin.`,
+      error: rateCheck.unavailable ? RATE_LIMIT_UNAVAILABLE : `Çok fazla giriş denemesi yapıldı. Lütfen ${rateCheck.reset} saniye sonra tekrar deneyin.`,
     };
   }
 
@@ -71,7 +78,7 @@ export async function customerLoginAction(formData: FormData): Promise<AuthActio
   try {
     await getActiveCartContext({ createGuestCookie: true });
   } catch {
-    // Non-blocking cart merge attempt
+    console.warn('[Auth] Guest cart could not be merged');
   }
 
   redirect(safeRedirectPath(redirectTo, '/account/orders'));
@@ -99,12 +106,13 @@ export async function customerRegisterAction(formData: FormData): Promise<AuthAc
   if (!rateCheck.success) {
     return {
       success: false,
-      error: `Çok fazla kayıt denemesi yapıldı. Lütfen ${rateCheck.reset} saniye sonra tekrar deneyin.`,
+      error: rateCheck.unavailable ? RATE_LIMIT_UNAVAILABLE : `Çok fazla kayıt denemesi yapıldı. Lütfen ${rateCheck.reset} saniye sonra tekrar deneyin.`,
     };
   }
 
   const supabase = await createSupabaseServerClient();
-  const appUrl = process.env['NEXT_PUBLIC_APP_URL'] || 'http://localhost:3000';
+  const appUrl = await authOriginForRequest();
+  if (!appUrl) return { success: false, error: RATE_LIMIT_UNAVAILABLE };
 
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
@@ -114,19 +122,19 @@ export async function customerRegisterAction(formData: FormData): Promise<AuthAc
     },
   });
 
-  if (error) {
+  if (error && error.code !== 'user_already_exists' && error.code !== 'email_exists') {
     return {
       success: false,
-      error: error.message ?? 'Kayıt sırasında bir hata oluştu',
+      error: 'Kayıt sırasında bir hata oluştu. Bilgilerinizi kontrol edip tekrar deneyin.',
     };
   }
 
-  // If user identities is empty or session is null, Supabase requires email verification
-  if (data.user && !data.session && data.user.identities && data.user.identities.length > 0) {
+  // Use the same response for new and already registered addresses without an active session.
+  if (!data.session) {
     return {
       success: true,
       requireVerification: true,
-      message: 'Kayıt başarılı! Lütfen hesabınızı aktifleştirmek için e-posta adresinize gönderilen doğrulama bağlantısına tıklayın.',
+      message: 'Kayıt talebi alındı. Devam etmek için e-posta kutunuzu kontrol edin.',
     };
   }
 
@@ -134,7 +142,7 @@ export async function customerRegisterAction(formData: FormData): Promise<AuthAc
   try {
     await getActiveCartContext({ createGuestCookie: true });
   } catch {
-    // Non-blocking cart merge attempt
+    console.warn('[Auth] Guest cart could not be merged');
   }
 
   redirect('/account/orders');
@@ -160,13 +168,14 @@ export async function customerForgotPasswordAction(formData: FormData): Promise<
   if (!rateCheck.success) {
     return {
       success: false,
-      error: `Çok fazla şifre sıfırlama talebi gönderildi. Lütfen ${rateCheck.reset} saniye sonra tekrar deneyin.`,
+      error: rateCheck.unavailable ? RATE_LIMIT_UNAVAILABLE : `Çok fazla şifre sıfırlama talebi gönderildi. Lütfen ${rateCheck.reset} saniye sonra tekrar deneyin.`,
     };
   }
 
 
   const supabase = await createSupabaseServerClient();
-  const appUrl = process.env['NEXT_PUBLIC_APP_URL'] || 'http://localhost:3000';
+  const appUrl = await authOriginForRequest();
+  if (!appUrl) return { success: false, error: RATE_LIMIT_UNAVAILABLE };
 
   const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
     redirectTo: `${appUrl}/auth/callback?next=/account/reset-password`,
@@ -174,7 +183,7 @@ export async function customerForgotPasswordAction(formData: FormData): Promise<
 
   // Log error for internal debugging if needed, but always return generic success to user
   if (error) {
-    console.error('[customerForgotPasswordAction] Reset request error:', error.message);
+    console.warn('[Auth] Password reset email could not be requested');
   }
 
   return {

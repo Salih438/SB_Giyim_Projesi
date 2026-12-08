@@ -1,15 +1,10 @@
 import { prismaAdmin } from '@/lib/db';
-import { PrismaCategoryRepository } from '@/lib/repositories/prisma/category.prisma.repository';
-import { PrismaProfileRepository } from '@/lib/repositories/prisma/profile.prisma.repository';
-import {
-  PrismaSiteSettingRepository,
-  PrismaCustomPageRepository,
-} from '@/lib/repositories/prisma/cms.prisma.repository';
-import { CategoryService } from '@/lib/services/category.service';
-import { SiteSettingService } from '@/lib/services/site_setting.service';
+import { PrismaCustomPageRepository } from '@/lib/repositories/prisma/cms.prisma.repository';
 import { CustomPageService } from '@/lib/services/custom_page.service';
+import { getStorefrontProfile } from '@/lib/services/customer-account.server';
+import { getStorefrontCategories, getStorefrontSettings } from '@/lib/services/storefront-catalog.server';
 import { getActiveCartContext } from '@/lib/cart/cart-session';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { getStorefrontUser } from '@/lib/supabase/storefront-user';
 import { CartProvider } from '@/components/storefront/cart-provider';
 import { CartDrawer } from '@/components/storefront/cart-drawer';
 import { isDemoPaymentMode } from '@/lib/services/payment/payment-mode';
@@ -26,31 +21,15 @@ export default async function StorefrontLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const categoryRepo = new PrismaCategoryRepository(prismaAdmin);
-  const profileRepo = new PrismaProfileRepository(prismaAdmin);
-  const settingRepo = new PrismaSiteSettingRepository(prismaAdmin);
-  const pageRepo = new PrismaCustomPageRepository(prismaAdmin);
-
-  const categoryService = new CategoryService(categoryRepo);
-  const settingService = new SiteSettingService(settingRepo);
-  const pageService = new CustomPageService(pageRepo);
-
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  let isAdmin = false;
-  if (user) {
-    const profile = await profileRepo.getById(user.id);
-    isAdmin = profile?.role === 'ADMIN';
-  }
-
-  const [categories, settings, pages, { cartSummary }] = await Promise.all([
-    categoryService.getTree(),
-    settingService.getAll(),
+  const pageService = new CustomPageService(new PrismaCustomPageRepository(prismaAdmin));
+  const userPromise = getStorefrontUser();
+  const [categories, settings, pages, { cartSummary }, user, profile] = await Promise.all([
+    getStorefrontCategories(),
+    getStorefrontSettings(),
     pageService.listAll(false), // only published pages
     getActiveCartContext(),
+    userPromise,
+    userPromise.then((customer) => customer ? getStorefrontProfile(customer.id) : null),
   ]);
 
   return (
@@ -62,7 +41,7 @@ export default async function StorefrontLayout({
 
           categories={categories}
           userEmail={user?.email}
-          isAdmin={isAdmin}
+          isAdmin={profile?.role === 'ADMIN'}
           announcementText={settings['announcement_text']}
           announcementLink={settings['announcement_link']}
         />

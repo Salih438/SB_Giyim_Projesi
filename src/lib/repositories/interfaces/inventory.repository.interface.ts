@@ -23,7 +23,7 @@ export interface IInventoryRepository {
    * Atomically decrements the stock quantity for a variant.
    * Returns updated inventory entity.
    */
-  decrement(variantId: string, quantity: number): Promise<InventoryEntity>;
+  decrement(variantId: string, quantity: number, requireActiveListing?: boolean): Promise<InventoryEntity>;
 
   /**
    * Increments stock quantity (e.g. on order cancellation / restock).

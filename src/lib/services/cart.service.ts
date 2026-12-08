@@ -57,7 +57,7 @@ export class CartService {
     ]);
 
     if (!cart) throw new CartNotFoundError(input.cartId);
-    if (!variant) throw new VariantNotFoundError(input.variantId);
+    if (!variant || variant.deletedAt || variant.product?.deletedAt) throw new VariantNotFoundError(input.variantId);
 
     return this.cartRepo.addItem(input.cartId, input.variantId, input.quantity);
   }

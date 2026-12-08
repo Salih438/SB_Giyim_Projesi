@@ -1,12 +1,12 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import Image from 'next/image';
 import type { ProductEntity, VariantEntity } from '@/lib/repositories/interfaces/types';
 import { useCart } from './cart-provider';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import { ProductPlaceholder } from './product-placeholder';
+import { ProductDisplayImage } from './product-display-image';
 
 interface QuickViewModalProps {
   product: ProductEntity;
@@ -112,7 +112,7 @@ export function QuickViewModal({ product, isOpen = true, onClose }: QuickViewMod
         {/* Product Image Stage */}
         <div className="w-full md:w-1/2 aspect-[3/4] bg-sand relative overflow-hidden flex items-center justify-center">
           {primaryImg ? (
-            <Image
+            <ProductDisplayImage
               src={primaryImg}
               alt={product.name}
               fill

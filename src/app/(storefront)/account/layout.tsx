@@ -1,9 +1,4 @@
-import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { prismaAdmin } from '@/lib/db';
-import { PrismaOrderRepository } from '@/lib/repositories/prisma/order.prisma.repository';
-import { PrismaAddressRepository } from '@/lib/repositories/prisma/address.prisma.repository';
-import { PrismaProfileRepository } from '@/lib/repositories/prisma/profile.prisma.repository';
-import { redirect } from 'next/navigation';
+import { getAccountAddressCount, getAccountOrderCount, getStorefrontProfile, requireAccountUser } from '@/lib/services/customer-account.server';
 import Link from 'next/link';
 import { AccountHeaderCard } from '@/components/storefront/account/account-header-card';
 import { AccountNavRail } from '@/components/storefront/account/account-nav-rail';
@@ -15,23 +10,11 @@ export default async function CustomerAccountLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect('/login?redirect=/account');
-  }
-
-  const orderRepo = new PrismaOrderRepository(prismaAdmin);
-  const addressRepo = new PrismaAddressRepository(prismaAdmin);
-  const profileRepo = new PrismaProfileRepository(prismaAdmin);
-
-  const [orders, addresses, profile] = await Promise.all([
-    orderRepo.listByUser(user.id),
-    addressRepo.listByUser(user.id),
-    profileRepo.getById(user.id),
+  const user = await requireAccountUser('/account');
+  const [orderCount, addressCount, profile] = await Promise.all([
+    getAccountOrderCount(user.id),
+    getAccountAddressCount(user.id),
+    getStorefrontProfile(user.id),
   ]);
 
   const fullName = (user.user_metadata?.['full_name'] as string) || '';
@@ -54,8 +37,8 @@ export default async function CustomerAccountLayout({
         fullName={fullName}
         role={userRole}
         createdAt={user.created_at}
-        orderCount={orders.length}
-        addressCount={addresses.length}
+        orderCount={orderCount}
+        addressCount={addressCount}
       />
 
       {/* Main Responsive 2-Column Shell */}
@@ -63,12 +46,12 @@ export default async function CustomerAccountLayout({
         {/* Navigation Rail (Sticky Horizontal on Mobile, Persistent Left Sidebar on Desktop) */}
         <AccountNavRail
           userRole={userRole}
-          orderCount={orders.length}
-          addressCount={addresses.length}
+          orderCount={orderCount}
+          addressCount={addressCount}
         />
 
         {/* Dynamic Child Page Content */}
-        <main className="flex-1 w-full min-w-0">{children}</main>
+        <section aria-label="Hesap içeriği" className="flex-1 w-full min-w-0">{children}</section>
       </div>
     </div>
   );

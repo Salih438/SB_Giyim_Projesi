@@ -10,6 +10,7 @@ import { customerSignOutAction } from '@/lib/actions/storefront.auth.actions';
 import { SearchAutocompleteDropdown } from './search/search-autocomplete-dropdown';
 import { MobileSearchModal } from './search/mobile-search-modal';
 import { ModalDialog } from '@/components/ui/modal-dialog';
+import { SBMonogram } from '@/components/ui/sb-monogram';
 import {
   BoltIcon,
   UserIcon,
@@ -106,22 +107,21 @@ export function StorefrontNavbar({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
         <div className="flex items-center justify-between h-20 gap-2 sm:gap-8">
           {/* Brand Logo */}
-          <div className="flex items-center gap-10 shrink-0">
-            <Link href="/" className="flex flex-col group">
-              <span className="font-serif text-xl min-[375px]:text-2xl sm:text-3xl font-black tracking-[0.1em] sm:tracking-[0.2em] text-neutral-950 uppercase">
-                SB GİYİM
-              </span>
-              <span className="text-[9px] tracking-[0.35em] text-neutral-500 uppercase font-sans -mt-1 group-hover:text-neutral-900 transition-colors">
-                ISTANBUL • ATELIER
+          <div className="flex items-center gap-8 shrink-0">
+            <Link href="/" className="flex min-h-11 items-center gap-1.5 sm:gap-2 group rounded-md focus-visible:outline-2 focus-visible:outline-offset-2" aria-label="SB Giyim ana sayfa">
+              <SBMonogram className="size-8 shrink-0 sm:size-10" />
+              <span className="flex flex-col whitespace-nowrap">
+                <span className="font-serif text-base sm:text-2xl font-black tracking-[0.08em] sm:tracking-[0.13em] text-neutral-950 uppercase">SB GİYİM</span>
+                <span className="hidden min-[375px]:block text-[8px] tracking-[0.2em] text-neutral-600 uppercase font-sans -mt-0.5">ISTANBUL • ATELIER</span>
               </span>
             </Link>
 
             {/* Desktop Navigation Category Tabs */}
             <nav className="hidden lg:flex items-center gap-6">
               <Link
-                href="/products?sort=newest"
+                href="/products?sortBy=newest"
                 className={`text-xs font-semibold tracking-wider py-7 border-b-2 transition-all uppercase ${
-                  pathname === '/products' && searchParams.get('sort') === 'newest'
+                  pathname === '/products' && searchParams.get('sortBy') === 'newest'
                     ? 'border-neutral-950 text-neutral-950 font-bold'
                     : 'border-transparent text-neutral-800 hover:text-neutral-950 hover:border-neutral-950'
                 }`}
@@ -450,7 +450,7 @@ export function StorefrontNavbar({
             </div>
               <div className="space-y-1">
                 <Link
-                  href="/products?sort=newest"
+                  href="/products?sortBy=newest"
                   onClick={() => setMobileMenuOpen(false)}
                   className="block px-3 py-2 text-xs font-bold uppercase tracking-wider text-neutral-900 hover:bg-sand rounded-xl"
                 >

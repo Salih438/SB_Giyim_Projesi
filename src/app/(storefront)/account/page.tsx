@@ -1,12 +1,4 @@
-import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { prismaAdmin } from '@/lib/db';
-import { PrismaOrderRepository } from '@/lib/repositories/prisma/order.prisma.repository';
-import { PrismaCartRepository } from '@/lib/repositories/prisma/cart.prisma.repository';
-import { PrismaAddressRepository } from '@/lib/repositories/prisma/address.prisma.repository';
-import { PrismaTransactionManager } from '@/lib/repositories/prisma/transaction.prisma.manager';
-import { OrderService } from '@/lib/services/order.service';
-import { AddressService } from '@/lib/services/address.service';
-import { redirect } from 'next/navigation';
+import { getAccountOrderCount, getAccountSummary, requireAccountUser } from '@/lib/services/customer-account.server';
 import Link from 'next/link';
 import { AccountPasswordForm } from '@/components/storefront/account-password-form';
 import { CustomerOrdersView } from '@/components/storefront/account/customer-orders-view';
@@ -14,30 +6,11 @@ import { CustomerOrdersView } from '@/components/storefront/account/customer-ord
 export const dynamic = 'force-dynamic';
 
 export default async function CustomerAccountPage() {
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect('/login?redirect=/account');
-  }
-
-  const orderRepo = new PrismaOrderRepository(prismaAdmin);
-  const cartRepo = new PrismaCartRepository(prismaAdmin);
-  const addressRepo = new PrismaAddressRepository(prismaAdmin);
-  const txManager = new PrismaTransactionManager(prismaAdmin);
-
-  const orderService = new OrderService(orderRepo, cartRepo, txManager);
-  const addressService = new AddressService(addressRepo);
-
-  const [orders, addresses] = await Promise.all([
-    orderService.listByUser(user.id),
-    addressService.listUserAddresses(user.id),
+  const user = await requireAccountUser('/account');
+  const [{ recentOrders, defaultAddress }, orderCount] = await Promise.all([
+    getAccountSummary(user.id),
+    getAccountOrderCount(user.id),
   ]);
-
-  const defaultAddress = addresses.find((a) => a.isDefault) || addresses[0];
-  const recentOrders = orders.slice(0, 2);
 
   return (
     <div className="space-y-8 text-neutral-900">
@@ -47,7 +20,7 @@ export default async function CustomerAccountPage() {
         <div className="bg-cream border border-stone-brand rounded-3xl p-6 space-y-3 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">
-              Varsayılan Teslimat Adresi
+              {defaultAddress && !defaultAddress.isDefault ? 'Son Teslimat Adresi' : 'Varsayılan Teslimat Adresi'}
             </span>
             <Link
               href="/account/addresses"
@@ -117,12 +90,12 @@ export default async function CustomerAccountPage() {
       <div className="space-y-4 pt-2">
         <div className="flex items-center justify-between border-b border-stone-brand pb-3">
           <h2 className="font-serif text-xl font-bold text-neutral-950">Son Siparişlerim</h2>
-          {orders.length > 2 && (
+          {orderCount > recentOrders.length && (
             <Link
               href="/account/orders"
               className="text-xs font-bold text-neutral-900 underline underline-offset-2 hover:text-neutral-600"
             >
-              Tümünü Gör ({orders.length}) →
+              Tümünü Gör ({orderCount}) →
             </Link>
           )}
         </div>

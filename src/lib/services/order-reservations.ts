@@ -14,9 +14,10 @@ export const EXPRESS_SHIPPING = 5_990;
 async function reserveItems(context: ITransactionContext, items: CartItemEntity[]) {
   const snapshots: Pick<OrderItemEntity, 'variantId' | 'quantity' | 'unitPrice'>[] = [];
   for (const item of [...items].sort((a, b) => a.variantId.localeCompare(b.variantId))) {
-    const product = item.variant?.product ?? (await context.variants.getById(item.variantId))?.product;
-    if (!product || product.deletedAt) throw new VariantNotFoundError(item.variantId);
-    await context.inventory.decrement(item.variantId, item.quantity);
+    const variant = item.variant?.product ? item.variant : await context.variants.getById(item.variantId);
+    const product = variant?.product;
+    if (!product || product.deletedAt || variant?.deletedAt) throw new VariantNotFoundError(item.variantId);
+    await context.inventory.decrement(item.variantId, item.quantity, true);
     snapshots.push({ variantId: item.variantId, quantity: item.quantity, unitPrice: product.basePrice });
   }
   return snapshots;

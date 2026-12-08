@@ -3,7 +3,7 @@
 import { useCart } from './cart-provider';
 import Link from 'next/link';
 import { useState } from 'react';
-import { ProductPlaceholder } from './product-placeholder';
+import { ProductDisplayImage } from './product-display-image';
 
 const FREE_SHIPPING_THRESHOLD_KURUS = 50000; // 500 TL
 
@@ -138,16 +138,8 @@ export function CartPageView() {
               <div key={item.id} className="not-first:pt-6 flex gap-6">
                 {/* Product Image */}
                 <div className="w-24 h-32 bg-sand border border-stone-brand rounded-2xl overflow-hidden shrink-0 flex items-center justify-center">
-                  {itemImg ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={itemImg}
-                      alt={product?.name || 'Ürün'}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <ProductPlaceholder iconClassName="w-8 h-8 opacity-40" />
-                  )}
+                  <ProductDisplayImage src={itemImg} alt={product?.name || 'Ürün'} width={96} height={128}
+                    className="w-full h-full object-cover" placeholderClassName="size-8 opacity-70" />
                 </div>
 
                 {/* Details */}

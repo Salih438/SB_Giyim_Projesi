@@ -2,9 +2,9 @@
 
 import { useState } from 'react';
 import { ModalDialog } from '@/components/ui/modal-dialog';
-import Image from 'next/image';
 import type { ProductImageEntity, VariantEntity } from '@/lib/repositories/interfaces/types';
 import { ProductPlaceholder } from './product-placeholder';
+import { ProductDisplayImage } from './product-display-image';
 
 interface ProductMediaGalleryProps {
   images: ProductImageEntity[];
@@ -19,17 +19,13 @@ export function ProductMediaGallery({
   selectedColor,
   variants,
 }: ProductMediaGalleryProps) {
-  const [userSelectedId, setUserSelectedId] = useState<string | null>(null);
-  const [prevColor, setPrevColor] = useState<string | undefined>(selectedColor);
+  const [selection, setSelection] = useState<{ id: string; color?: string }>();
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
 
   const activeImages = images && images.length > 0 ? images : [];
 
-  // Reset user selection when selectedColor changes so the color-matching image takes precedence
-  if (selectedColor !== prevColor) {
-    setPrevColor(selectedColor);
-    setUserSelectedId(null);
-  }
+  const userSelectedId = selection?.color === selectedColor ? selection?.id : undefined;
+  const selectImage = (id: string) => setSelection({ id, color: selectedColor });
 
   // Determine active image: user click > matching variant color image > primary > first
   let currentImage = activeImages[0];
@@ -57,13 +53,13 @@ export function ProductMediaGallery({
   const handleNext = (e: React.MouseEvent) => {
     e.stopPropagation();
     const nextIdx = (safeIndex + 1) % activeImages.length;
-    setUserSelectedId(activeImages[nextIdx]!.id);
+    selectImage(activeImages[nextIdx]!.id);
   };
 
   const handlePrev = (e: React.MouseEvent) => {
     e.stopPropagation();
     const prevIdx = (safeIndex - 1 + activeImages.length) % activeImages.length;
-    setUserSelectedId(activeImages[prevIdx]!.id);
+    selectImage(activeImages[prevIdx]!.id);
   };
 
   return (
@@ -77,12 +73,13 @@ export function ProductMediaGallery({
             className="w-full h-full relative cursor-zoom-in"
             onClick={() => setIsLightboxOpen(true)}
           >
-            <Image
+            <ProductDisplayImage
               src={currentImage.url}
               alt={currentImage.altText || productName}
               fill
-              preload
-              sizes="(max-width: 1024px) 100vw, 50vw"
+              loading="eager"
+              fetchPriority="high"
+              sizes="(min-width: 1280px) 582px, (min-width: 1024px) calc((100vw - 7rem) / 2), (min-width: 640px) calc(100vw - 3rem), calc(100vw - 2rem)"
               className="object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
             />
           </button>
@@ -158,7 +155,9 @@ export function ProductMediaGallery({
               <button
                 key={img.id || idx}
                 type="button"
-                onClick={() => setUserSelectedId(img.id)}
+                onClick={() => selectImage(img.id)}
+                aria-label={`Görsel ${idx + 1}`}
+                aria-pressed={isSelected}
                 className={`relative w-20 h-24 rounded-2xl overflow-hidden shrink-0 border transition-all active:scale-95 touch-manipulation ${
                   isSelected
                     ? 'border-neutral-950 ring-2 ring-neutral-950 scale-105 shadow-sm'
@@ -166,7 +165,7 @@ export function ProductMediaGallery({
                 }`}
               >
 
-                <Image
+                <ProductDisplayImage
                   src={img.url}
                   alt={img.altText || `${productName} Görsel ${idx + 1}`}
                   fill
@@ -195,7 +194,7 @@ export function ProductMediaGallery({
           <div
             className="relative w-[90vw] h-[85vh] max-w-4xl animate-in zoom-in-95 duration-200"
           >
-            <Image
+            <ProductDisplayImage
               src={currentImage.url}
               alt={currentImage.altText || productName}
               fill

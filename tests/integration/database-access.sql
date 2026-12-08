@@ -6,6 +6,14 @@ CREATE ROLE sb_giyim_fixture_auth NOLOGIN;
 GRANT USAGE ON SCHEMA auth TO sb_giyim_fixture_auth;
 GRANT INSERT ON TABLE auth.users TO sb_giyim_fixture_auth;
 
+-- The local Supabase Auth table enables RLS. This policy is rolled back with the fixtures.
+CREATE POLICY sb_giyim_fixture_auth_insert ON auth.users
+  FOR INSERT TO sb_giyim_fixture_auth WITH CHECK (id IN (
+    '10000000-0000-4000-8000-000000000001',
+    '10000000-0000-4000-8000-000000000002',
+    '10000000-0000-4000-8000-000000000003'
+  ));
+
 SET LOCAL ROLE sb_giyim_fixture_auth;
 INSERT INTO auth.users (id) VALUES
   ('10000000-0000-4000-8000-000000000001'),

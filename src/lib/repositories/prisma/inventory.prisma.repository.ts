@@ -95,12 +95,18 @@ export class PrismaInventoryRepository extends BasePrismaRepository implements I
     return inv.quantity >= quantity;
   }
 
-  async decrement(variantId: string, quantity: number): Promise<InventoryEntity> {
+  async decrement(variantId: string, quantity: number, requireActiveListing = false): Promise<InventoryEntity> {
     // Single atomic conditional UPDATE to prevent race conditions
     const count = await this.db.$executeRaw`
       UPDATE inventory
       SET quantity = quantity - ${quantity}
       WHERE variant_id = ${variantId} AND quantity >= ${quantity}
+        AND (${!requireActiveListing} OR EXISTS (
+          SELECT 1 FROM public.variants AS variant
+          JOIN public.products AS product ON product.id = variant.product_id
+          WHERE variant.id = ${variantId} AND variant.deleted_at IS NULL AND product.deleted_at IS NULL
+          FOR SHARE OF variant, product
+        ))
     `;
 
     if (count === 0) {

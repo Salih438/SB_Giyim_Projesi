@@ -1,5 +1,7 @@
 'use client';
 
+import { useHydrated } from '@/lib/hooks/use-hydrated';
+
 import { Suspense, useState, useTransition } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { adminLoginAction } from '@/lib/actions/admin.auth.actions';
@@ -8,6 +10,7 @@ function AdminLoginForm() {
   const searchParams = useSearchParams();
   const redirectPath = searchParams.get('redirect') ?? '/admin';
 
+  const hydrated = useHydrated();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -47,7 +50,7 @@ function AdminLoginForm() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form method="post" onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label htmlFor="admin-email" className="block text-xs font-medium text-zinc-300 mb-1.5">
             E-posta Adresi
@@ -80,7 +83,7 @@ function AdminLoginForm() {
 
         <button
           type="submit"
-          disabled={isPending}
+          disabled={!hydrated || isPending}
           className="w-full py-2.5 px-4 bg-orange-600 hover:bg-orange-500 text-white font-medium text-sm rounded-lg transition-colors disabled:opacity-50 shadow-md shadow-orange-950/40"
         >
           {isPending ? 'Doğrulanıyor...' : 'Giriş Yap'}

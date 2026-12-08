@@ -5,7 +5,7 @@ import { prismaAdmin } from '../db';
 import { PrismaProfileRepository } from '../repositories/prisma/profile.prisma.repository';
 import { redirect } from 'next/navigation';
 import { adminLoginSchema } from '../validations/auth.validation';
-import { checkRateLimitAsync } from '../security/rate-limiter';
+import { checkRateLimitAsync, RATE_LIMIT_UNAVAILABLE } from '../security/rate-limiter';
 import { safeRedirectPath } from '../security/redirect';
 
 
@@ -32,7 +32,7 @@ export async function adminLoginAction(formData: FormData): Promise<ActionResult
   if (!rateCheck.success) {
     return {
       success: false,
-      error: `Çok fazla başarısız giriş denemesi. Lütfen ${rateCheck.reset} saniye sonra tekrar deneyin.`,
+      error: rateCheck.unavailable ? RATE_LIMIT_UNAVAILABLE : `Çok fazla başarısız giriş denemesi. Lütfen ${rateCheck.reset} saniye sonra tekrar deneyin.`,
     };
   }
 
@@ -45,7 +45,7 @@ export async function adminLoginAction(formData: FormData): Promise<ActionResult
   if (error || !data.user) {
     return {
       success: false,
-      error: error?.message ?? 'Invalid login credentials',
+      error: 'E-posta veya şifre hatalı.',
     };
   }
 

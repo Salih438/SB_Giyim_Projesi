@@ -8,7 +8,7 @@ import { PrismaReviewRepository } from '../repositories/prisma/review.prisma.rep
 import { ReviewService } from '../services/review.service';
 import { revalidatePath } from 'next/cache';
 import type { CreateReviewInput } from '../validations/review.validation';
-import { checkRateLimitAsync } from '../security/rate-limiter';
+import { checkRateLimitAsync, RATE_LIMIT_UNAVAILABLE } from '../security/rate-limiter';
 
 export async function submitProductReviewAction(
   data: CreateReviewInput,
@@ -28,7 +28,7 @@ export async function submitProductReviewAction(
     if (!rateCheck.success) {
       return {
         success: false,
-        error: `Çok fazla değerlendirme gönderildi. Lütfen ${rateCheck.reset} saniye sonra tekrar deneyin.`,
+        error: rateCheck.unavailable ? RATE_LIMIT_UNAVAILABLE : `Çok fazla değerlendirme gönderildi. Lütfen ${rateCheck.reset} saniye sonra tekrar deneyin.`,
       };
     }
 

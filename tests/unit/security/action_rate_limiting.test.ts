@@ -86,7 +86,7 @@ describe('Security: Server Actions Rate Limiting Guards', () => {
         formData.append('password', 'wrong-pass');
         const res = await adminLoginAction(formData);
         expect(res.success).toBe(false);
-        expect(res.error).toBe('Invalid login credentials');
+        expect(res.error).toBe('E-posta veya şifre hatalı.');
       }
       expect(mocks.mockSignInWithPassword).toHaveBeenCalledTimes(5);
 

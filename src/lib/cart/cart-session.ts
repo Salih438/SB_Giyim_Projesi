@@ -1,5 +1,5 @@
 import { cookies } from 'next/headers';
-import { createSupabaseServerClient } from '../supabase/server';
+import { getStorefrontUser, readStorefrontUser } from '../supabase/storefront-user';
 import { prismaAdmin } from '../db';
 import { PrismaCartRepository } from '../repositories/prisma/cart.prisma.repository';
 import { PrismaVariantRepository } from '../repositories/prisma/variant.prisma.repository';
@@ -34,9 +34,8 @@ async function mergeGuestCart(sourceId: string, targetId: string): Promise<void>
 
 /** Resolves the current cart. Render paths read only, while mutations may start or merge a session. */
 export async function getActiveCartContext(options: { createGuestCookie?: boolean } = {}): Promise<ResolvedCartContext> {
+  const user = await (options.createGuestCookie ? readStorefrontUser() : getStorefrontUser());
   const cookieStore = await cookies();
-  const supabase = await createSupabaseServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
   const cartRepo = new PrismaCartRepository(prismaAdmin);
   const cartService = new CartService(cartRepo, new PrismaVariantRepository(prismaAdmin));
   const userId = user?.id ?? null;

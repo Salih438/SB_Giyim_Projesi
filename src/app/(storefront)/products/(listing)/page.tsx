@@ -4,31 +4,21 @@ import { PrismaProductRepository } from '@/lib/repositories/prisma/product.prism
 import { PrismaCategoryRepository } from '@/lib/repositories/prisma/category.prisma.repository';
 import { ProductService } from '@/lib/services/product.service';
 import { CategoryService } from '@/lib/services/category.service';
+import { getStorefrontCategories } from '@/lib/services/storefront-catalog.server';
 import { ProductCard } from '@/components/storefront/product-card';
 import { ProductFilterSidebar } from '@/components/storefront/product-filter-sidebar';
 import { ProductPagination } from '@/components/storefront/product-pagination';
-import type { ProductSortBy } from '@/lib/repositories/interfaces/types';
+import { parseStorefrontProductFilters } from '@/lib/catalog/storefront-product-filters';
 import Link from 'next/link';
 
 export const dynamic = 'force-dynamic';
 
 interface ProductsPageProps {
-  searchParams: Promise<{
-    search?: string;
-    category?: string;
-    size?: string;
-    color?: string;
-    minPrice?: string;
-    maxPrice?: string;
-    sortBy?: string;
-    page?: string;
-    limit?: string;
-    inStock?: string;
-  }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
 export async function generateMetadata({ searchParams }: ProductsPageProps): Promise<Metadata> {
-  const params = await searchParams;
+  const params = parseStorefrontProductFilters(await searchParams);
   const query = params.search ? `"${params.search}" Arama Sonuçları` : 'Tüm Koleksiyon';
   const title = `${query} | SB Giyim Luxury Ready-to-Wear`;
   const description = 'SB Giyim premium erkek ve kadın giyim koleksiyonunu keşfedin. Lüks kumaşlar, zamansız tasarımlar.';
@@ -36,11 +26,12 @@ export async function generateMetadata({ searchParams }: ProductsPageProps): Pro
   return {
     title,
     description,
+    alternates: { canonical: '/products' },
     openGraph: {
       title,
       description,
       type: 'website',
-      url: 'https://sbgiyim.com/products',
+      url: '/products',
     },
     twitter: {
       card: 'summary',
@@ -53,7 +44,7 @@ export async function generateMetadata({ searchParams }: ProductsPageProps): Pro
 const TRENDING_SEARCH_TERMS = ['Keten Gömlek', 'Oversize T-Shirt', 'Triko Kazak', 'Takım Elbise', 'Polo Yaka'];
 
 export default async function ProductsPage({ searchParams }: ProductsPageProps) {
-  const params = await searchParams;
+  const params = parseStorefrontProductFilters(await searchParams);
 
   const productRepo = new PrismaProductRepository(prismaAdmin);
   const categoryRepo = new PrismaCategoryRepository(prismaAdmin);
@@ -61,37 +52,19 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
   const productService = new ProductService(productRepo);
   const categoryService = new CategoryService(categoryRepo);
 
-  const categories = await categoryService.getTree();
-
-  // Resolve category IDs recursively if a category filter is selected
-  let categoryIds: string[] | undefined;
-  if (params.category) {
-    categoryIds = await categoryService.getDescendantCategoryIds(params.category);
-  }
-
-  // Convert TL search params into kuruş for database query with safe NaN guards
-  const rawMinPrice = params.minPrice ? parseFloat(params.minPrice) : NaN;
-  const rawMaxPrice = params.maxPrice ? parseFloat(params.maxPrice) : NaN;
-  const minPriceKurus = Number.isFinite(rawMinPrice) && rawMinPrice >= 0 ? Math.round(rawMinPrice * 100) : undefined;
-  const maxPriceKurus = Number.isFinite(rawMaxPrice) && rawMaxPrice >= 0 ? Math.round(rawMaxPrice * 100) : undefined;
-
-  const rawPage = params.page ? parseInt(params.page, 10) : 1;
-  const page = Number.isFinite(rawPage) && rawPage >= 1 ? rawPage : 1;
-
-  const rawLimit = params.limit ? parseInt(params.limit, 10) : 12;
-  const limit = Number.isFinite(rawLimit) && rawLimit >= 1 && rawLimit <= 100 ? rawLimit : 12;
-
-  const inStockOnly = params.inStock === 'true';
+  const categories = await getStorefrontCategories();
+  const categoryIds = params.category ? await categoryService.getDescendantCategoryIds(params.category, categories) : undefined;
+  const { page, limit } = params;
 
   const productsData = await productService.listFiltered({
     categoryIds,
     search: params.search,
     size: params.size,
     color: params.color,
-    minPrice: minPriceKurus,
-    maxPrice: maxPriceKurus,
-    sortBy: (params.sortBy as ProductSortBy) || 'newest',
-    inStockOnly: inStockOnly || undefined,
+    minPrice: params.minPriceKurus,
+    maxPrice: params.maxPriceKurus,
+    sortBy: params.sortBy,
+    inStockOnly: params.inStock === 'true' || undefined,
     page,
     limit,
   });
@@ -104,7 +77,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
     if (params.color) q.set('color', params.color);
     if (params.minPrice) q.set('minPrice', params.minPrice);
     if (params.maxPrice) q.set('maxPrice', params.maxPrice);
-    if (params.sortBy) q.set('sortBy', params.sortBy);
+    if (params.sortBy !== 'newest') q.set('sortBy', params.sortBy);
     if (params.inStock) q.set('inStock', params.inStock);
     const str = q.toString();
     return str ? `/products?${str}` : '/products';
@@ -222,7 +195,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6">
               {productsData.items.map((product, i) => (
-                <ProductCard key={product.id} product={product} priority={i < 4} />
+                <ProductCard key={product.id} product={product} priority={i < 2} catalogueGrid />
               ))}
             </div>
           )}

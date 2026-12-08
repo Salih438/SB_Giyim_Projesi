@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Playfair_Display } from 'next/font/google';
+import { allowSearchIndexing, getSiteOrigin } from '@/lib/site-origin';
 import './globals.css';
 
 /** Luxury editorial serif — used for all product headings, brand logotype, and hero titles. */
@@ -22,7 +23,8 @@ export const viewport: Viewport = {
 
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://sbgiyim.com'),
+  metadataBase: new URL(getSiteOrigin()),
+  robots: allowSearchIndexing() ? undefined : { index: false, follow: false },
   title: {
     default: 'SB Giyim — Modern, Zamansız & Kaliteli Giyim Koleksiyonları',
     template: '%s | SB Giyim',
@@ -45,7 +47,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'tr_TR',
-    url: 'https://sbgiyim.com',
+    url: getSiteOrigin(),
     siteName: 'SB Giyim',
     title: 'SB Giyim — Zamansız Moda & Kaliteli Giyim',
     description: 'Modern, zamansız ve kaliteli giyim koleksiyonlarını hemen keşfedin.',

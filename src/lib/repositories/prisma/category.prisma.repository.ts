@@ -3,12 +3,6 @@ import type { ICategoryRepository } from '../interfaces/category.repository.inte
 import type { CategoryEntity } from '../interfaces/types';
 import type { Category, Prisma } from '@prisma/client';
 
-type CategoryWithChildren = Prisma.CategoryGetPayload<{
-  include: {
-    children: true;
-  };
-}>;
-
 type CategoryWithChildrenAndParent = Prisma.CategoryGetPayload<{
   include: {
     children: true;
@@ -25,26 +19,17 @@ export class PrismaCategoryRepository extends BasePrismaRepository implements IC
   }
 
   async getTree(): Promise<CategoryEntity[]> {
-    const categories: CategoryWithChildren[] = await this.db.category.findMany({
-      where: { parentId: null },
-      include: {
-        children: true,
-      },
-      orderBy: { name: 'asc' },
+    const categories = await this.db.category.findMany({
+      select: { id: true, name: true, slug: true, parentId: true },
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
     });
-
-    return categories.map((cat: CategoryWithChildren): CategoryEntity => ({
-      id: cat.id,
-      name: cat.name,
-      slug: cat.slug,
-      parentId: cat.parentId,
-      children: cat.children.map((child: Category): CategoryEntity => ({
-        id: child.id,
-        name: child.name,
-        slug: child.slug,
-        parentId: child.parentId,
-      })),
-    }));
+    const nodes = new Map(categories.map((category) => [category.id, { ...category, children: [] as CategoryEntity[] }]));
+    const roots: CategoryEntity[] = [];
+    for (const node of nodes.values()) {
+      if (node.parentId) nodes.get(node.parentId)?.children.push(node);
+      else roots.push(node);
+    }
+    return roots;
   }
 
   async getBySlug(slug: string): Promise<CategoryEntity | null> {

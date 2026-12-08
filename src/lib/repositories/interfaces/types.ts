@@ -96,6 +96,7 @@ export interface VariantEntity {
   color: string;
   size: string;
   sku: string;
+  deletedAt?: Date | null;
   inventory?: InventoryEntity | null;
   product?: ProductEntity;
   images?: ProductImageEntity[];

@@ -59,7 +59,7 @@ export async function updateOrderStatusAction(
           console.warn(`[Admin] No auth email found for userId ${updated.userId}; skipping shipping notification email.`);
         }
       } catch (emailErr) {
-        console.error('[Admin] Shipping email dispatch error (non-blocking):', emailErr);
+        console.error('[Admin] Shipping email dispatch failed', emailErr instanceof Error ? emailErr.name : 'Unknown error');
       }
     }
 
@@ -113,7 +113,7 @@ export async function refundOrderAction(
         });
       }
     } catch (emailErr) {
-      console.error('[Admin] Refund email dispatch error (non-blocking):', emailErr);
+      console.error('[Admin] Refund email dispatch failed', emailErr instanceof Error ? emailErr.name : 'Unknown error');
     }
 
     revalidatePath('/admin/orders');

@@ -1,6 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const localDatabase = process.env.E2E_LOCAL_DB === '1';
+const port = Number(process.env.E2E_PORT ?? 3000);
+if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('E2E_PORT must be a valid unprivileged port');
+const isolatedHost = process.env.E2E_PORT ? '127.0.0.1' : undefined;
+const baseURL = `http://${isolatedHost ?? 'localhost'}:${port}`;
 
 /**
  * Playwright e2e test configuration.
@@ -17,7 +21,7 @@ export default defineConfig({
   reporter: [['html', { outputFolder: 'playwright-report' }]],
 
   use: {
-    baseURL: 'http://localhost:3000',
+    baseURL,
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
   },
@@ -30,8 +34,8 @@ export default defineConfig({
   ],
 
   webServer: {
-    command: 'npm run dev',
-    url: 'http://localhost:3000',
+    command: `npm run dev -- --port ${port}${isolatedHost ? ` --hostname ${isolatedHost}` : ''}`,
+    url: baseURL,
     reuseExistingServer: !localDatabase && !process.env['CI'],
     timeout: 120 * 1000,
   },

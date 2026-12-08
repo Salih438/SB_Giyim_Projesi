@@ -1,4 +1,23 @@
 import { expect, test } from '@playwright/test';
+import sharp from 'sharp';
+
+test('storefront advertises the generated SB icon and handles malformed filters', async ({ page, request }) => {
+  const response = await page.goto('/products?search=a&search=b&sortBy=bad&minPrice=99999999&page=999999');
+  expect(response?.status()).toBe(200);
+  await expect(page.getByRole('heading', { name: 'Tüm Koleksiyon' })).toBeVisible();
+  await expect(page.getByRole('banner').locator('[data-sb-monogram]')).toBeVisible();
+  const icon = await page.locator('link[rel="icon"]').getAttribute('href');
+  expect(icon).toMatch(/^\/icon(?:\?|$)/);
+  const iconResponse = await request.get(icon!);
+  expect(iconResponse.ok()).toBe(true);
+  expect(iconResponse.headers()['content-type']).toContain('image/png');
+  const { data, info } = await sharp(await iconResponse.body()).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  expect(info).toMatchObject({ width: 48, height: 48, channels: 3 });
+  const brightPixels = data.filter((value, index) => index % 3 === 0 && value > 180).length;
+  expect(brightPixels).toBeGreaterThan(50);
+  expect(brightPixels).toBeLessThan(1000);
+  expect((await request.get('/favicon.ico')).status()).toBe(404);
+});
 
 test('home navigation reaches the product catalogue', async ({ page }) => {
   await page.goto('/');

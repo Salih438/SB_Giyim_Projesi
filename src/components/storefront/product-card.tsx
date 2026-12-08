@@ -1,12 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import Image from 'next/image';
 import { useState } from 'react';
 import type { ProductEntity } from '@/lib/repositories/interfaces/types';
+import { withStorefrontProductPhotos } from '@/lib/catalog/demo-catalog-image';
 import { QuickViewModal } from './quick-view-modal';
 import { useWishlist } from '@/lib/hooks/use-wishlist';
-import { ProductPlaceholder } from './product-placeholder';
+import { ProductDisplayImage } from './product-display-image';
+
+const CATALOG_CARD_IMAGE_SIZES = '(min-width: 1280px) 292px, (min-width: 1024px) calc((100vw - 25rem) / 3), (min-width: 768px) calc((100vw - 6rem) / 3), calc((100vw - 3rem) / 2)';
+const DEFAULT_CARD_IMAGE_SIZES = '(min-width: 1280px) 286px, (min-width: 1024px) 25vw, (min-width: 768px) 33vw, calc((100vw - 3rem) / 2)';
 
 /** Timestamp captured at module load — used to determine "new product" badge eligibility. */
 const MODULE_LOAD_TIME = Date.now();
@@ -17,9 +20,11 @@ const NEW_PRODUCT_THRESHOLD_MS = 30 * 24 * 60 * 60 * 1000;
 interface ProductCardProps {
   product: ProductEntity;
   priority?: boolean;
+  catalogueGrid?: boolean;
 }
 
-export function ProductCard({ product, priority = false }: ProductCardProps) {
+export function ProductCard({ product: storedProduct, priority = false, catalogueGrid = false }: ProductCardProps) {
+  const product = withStorefrontProductPhotos(storedProduct);
   const [selectedColor, setSelectedColor] = useState<string | null>(null);
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
@@ -89,20 +94,17 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
       >
         {/* Product Image Stage (Aspect 3/4) */}
         <div className="relative aspect-[3/4] bg-sand rounded-2xl overflow-hidden mb-3 border border-stone-brand">
-          <Link href={productUrl} className="w-full h-full block relative">
-            {activeImg ? (
-              <Image
-                src={activeImg}
-                alt={product.name}
-                fill
-                loading={priority ? 'eager' : 'lazy'}
-                fetchPriority={priority ? 'high' : 'auto'}
-                sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
-                className="object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
-              />
-            ) : (
-              <ProductPlaceholder iconClassName="w-12 h-12 opacity-40" />
-            )}
+          <Link href={productUrl} prefetch={false} aria-label={product.name} className="w-full h-full block relative">
+            <ProductDisplayImage
+              src={activeImg}
+              alt={product.name}
+              fill
+              loading={priority ? 'eager' : 'lazy'}
+              fetchPriority={priority ? 'high' : 'auto'}
+              sizes={catalogueGrid ? CATALOG_CARD_IMAGE_SIZES : DEFAULT_CARD_IMAGE_SIZES}
+              className="object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
+              placeholderClassName="size-12 opacity-70"
+            />
           </Link>
 
           {/* Status Badges */}
@@ -165,7 +167,7 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
           )}
 
           {/* Title */}
-          <Link href={productUrl} className="min-h-[2.5rem]">
+          <Link href={productUrl} prefetch={false} className="min-h-[2.5rem]">
             <h3 className="text-sm font-medium text-neutral-900 hover:text-neutral-600 transition-colors line-clamp-2">
               {product.name}
             </h3>

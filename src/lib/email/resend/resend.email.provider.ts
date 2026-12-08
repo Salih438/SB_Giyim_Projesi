@@ -315,7 +315,7 @@ export class ResendEmailProvider implements IEmailProvider {
   private async sendMail(to: string, subject: string, html: string): Promise<EmailSendResult> {
     if (!this.apiKey) {
       // Offline / Local Development Mock Dispatch
-      console.log(`[EmailService:Mock] To: ${to} | Subject: "${subject}"`);
+      console.info('[EmailService:Mock] Message simulated');
       return {
         success: true,
         messageId: `msg_mock_${Date.now()}`,
@@ -338,8 +338,7 @@ export class ResendEmailProvider implements IEmailProvider {
       });
 
       if (!response.ok) {
-        const errText = await response.text();
-        console.error(`[EmailService] Resend API error: ${response.status} ${errText}`);
+        console.error('[EmailService] Resend rejected message', response.status);
         return {
           success: false,
           error: `Resend API error (${response.status})`,
@@ -351,12 +350,11 @@ export class ResendEmailProvider implements IEmailProvider {
         success: true,
         messageId: data.id,
       };
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : String(err);
-      console.error(`[EmailService] Network error:`, message);
+    } catch {
+      console.error('[EmailService] Could not reach email provider');
       return {
         success: false,
-        error: message,
+        error: 'E-posta hizmetine ulaşılamadı.',
       };
     }
   }

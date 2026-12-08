@@ -1,10 +1,13 @@
 'use client';
 
+import { useHydrated } from '@/lib/hooks/use-hydrated';
+
 import { useState, useTransition } from 'react';
 import { customerForgotPasswordAction } from '@/lib/actions/storefront.auth.actions';
 import Link from 'next/link';
 
 export default function CustomerForgotPasswordPage() {
+  const hydrated = useHydrated();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -51,7 +54,7 @@ export default function CustomerForgotPasswordPage() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form method="post" onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label
               htmlFor="forgot-email"
@@ -71,7 +74,7 @@ export default function CustomerForgotPasswordPage() {
 
           <button
             type="submit"
-            disabled={isPending}
+            disabled={!hydrated || isPending}
             className="w-full py-3.5 bg-neutral-950 hover:bg-neutral-800 disabled:bg-neutral-300 text-white font-bold text-xs uppercase tracking-widest rounded-xl transition-all shadow-md mt-2"
           >
             {isPending ? 'Gönderiliyor...' : 'Sıfırlama Bağlantısı Gönder'}

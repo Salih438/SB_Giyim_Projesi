@@ -20,7 +20,7 @@ export default function StorefrontError({
         ⚠️
       </div>
 
-      <div className="space-y-2">
+      <div role="alert" className="space-y-2">
         <h1 className="font-serif text-2xl font-bold text-neutral-950">Bir Sorun Oluştu</h1>
         <p className="text-xs sm:text-sm text-neutral-600 max-w-md mx-auto">
           Sayfa yüklenirken beklenmeyen bir hata meydana geldi. Lütfen tekrar deneyin veya ana sayfaya dönün.
@@ -45,7 +45,7 @@ export default function StorefrontError({
       </div>
 
 
-      <div className="flex gap-4 justify-center">
+      <div className="flex flex-wrap gap-4 justify-center">
         <button
           type="button"
           onClick={() => retry()}

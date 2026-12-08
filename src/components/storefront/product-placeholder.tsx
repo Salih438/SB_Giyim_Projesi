@@ -1,5 +1,4 @@
-import React from 'react';
-import { HangerIcon } from '@/components/ui/icons';
+import { SBMonogram } from '@/components/ui/sb-monogram';
 
 interface ProductPlaceholderProps {
   className?: string;
@@ -7,16 +6,15 @@ interface ProductPlaceholderProps {
 }
 
 /**
- * Luxury apparel placeholder for products without an image.
- * Replaces generic/raw emoji placeholders with a refined aesthetic container and hanger icon.
+ * Keeps the image area stable when a product does not have a usable photo.
  */
 export function ProductPlaceholder({
-  className = 'w-full h-full flex flex-col items-center justify-center bg-sand text-neutral-400',
+  className = 'w-full h-full flex items-center justify-center bg-sand text-neutral-600',
   iconClassName = 'w-8 h-8 opacity-60',
 }: ProductPlaceholderProps) {
   return (
     <div className={className} aria-label="Görsel bulunmuyor" role="img">
-      <HangerIcon className={iconClassName} />
+      <SBMonogram className={iconClassName} />
     </div>
   );
 }

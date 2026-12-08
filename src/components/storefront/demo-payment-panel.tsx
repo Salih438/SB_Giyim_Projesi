@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCart } from './cart-provider';
 import { useEffect, useRef, useState } from 'react';
+import { useHydrated } from '@/lib/hooks/use-hydrated';
 import { formatPaymentResult, type DemoOutcome, type DemoPaymentResult } from '@/lib/services/payment/demo-payment-result';
 
 const paymentChoices: { outcome: DemoOutcome; label: string }[] = [
@@ -21,6 +22,7 @@ const PAYMENT_STATUS_INTERVAL_MS = 3000;
 
 /** Presents the persisted, card-free payment simulation to the order owner. */
 export function DemoPaymentPanel({ initialResult }: { initialResult: DemoPaymentResult }) {
+  const hydrated = useHydrated();
   const [result, setResult] = useState(initialResult);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -105,7 +107,7 @@ export function DemoPaymentPanel({ initialResult }: { initialResult: DemoPayment
             <button
               key={outcome}
               type="button"
-              disabled={busy}
+              disabled={!hydrated || busy}
               onClick={() => void submit(outcome)}
               className="rounded-md border border-neutral-900 px-4 py-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60"
             >

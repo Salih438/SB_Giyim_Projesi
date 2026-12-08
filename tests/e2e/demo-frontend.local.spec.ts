@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import sharp from 'sharp';
 import { PrismaClient } from '@prisma/client';
 import { createClient } from '@supabase/supabase-js';
 import { expect, test as base, type Locator, type Page } from '@playwright/test';
@@ -8,7 +9,6 @@ import { PrismaTransactionManager } from '../../src/lib/repositories/prisma/tran
 
 const address = 'Sentetik test teslimat adresi';
 const viewport = { width: 375, height: 850 };
-const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXxkAAAAASUVORK5CYII=', 'base64');
 const exact = (page: Page, role: 'button' | 'heading' | 'link', name: string) => page.getByRole(role, { name, exact: true });
 
 function hydrationErrors(page: Page) {
@@ -139,7 +139,7 @@ const test = base.extend<{ shop: Fixture }>({
         const uploads = await direct.$queryRaw<{ name: string }[]>`
           SELECT name FROM storage.objects
           WHERE bucket_id = 'product-images' AND name LIKE 'products/%'
-            AND right(name, length(${fileName})) = ${fileName}
+            AND strpos(name, ${fileName.replace(/\.png$/, '.')}) > 0
         `;
         const paths = uploads.map(({ name }) => name);
         if (paths.length) {
@@ -197,6 +197,74 @@ async function assertDialogFocus(page: Page, trigger: Locator, dialog: Locator) 
   await expect(dialog).toBeHidden();
   await expect(trigger).toBeFocused();
 }
+
+for (const width of [375, 768, 1440]) {
+  test(`home to demo checkout applies a color filter and selected size at ${width}px`, async ({ page, shop }) => {
+    test.setTimeout(90_000);
+    const hydration = hydrationErrors(page);
+    await page.setViewportSize({ width, height: 850 });
+    await page.goto('/');
+    await exact(page, 'link', 'Koleksiyonu Keşfet').click();
+    await expect(page).toHaveURL(/\/products$/);
+
+    const drawerLayout = width < 1024;
+    const filters = drawerLayout ? page.getByRole('dialog', { name: 'Filtrele & Sırala' }) : page.locator('main aside');
+    if (drawerLayout) await page.getByRole('button', { name: /Filtrele/ }).click();
+    const color = filters.getByRole('button', { name: 'Lacivert', exact: true });
+    await color.focus();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/color=Lacivert/);
+    await expect(color).toHaveAttribute('aria-pressed', 'true');
+    if (drawerLayout) await page.keyboard.press('Escape');
+
+    await page.locator(`main a[href="/products/${shop.productId}"]`).first().click();
+    await expect(page).toHaveURL(new RegExp(`/products/${shop.productId}$`));
+    await expect(exact(page, 'heading', shop.productName)).toBeVisible();
+    const size = page.locator('main').getByRole('button', { name: 'S', exact: true }).first();
+    await size.focus();
+    await page.keyboard.press('Enter');
+    await expect(size).toHaveAttribute('aria-pressed', 'true');
+    await exact(page, 'button', 'Sepete Ekle').first().click();
+    const drawer = page.getByRole('dialog', { name: 'Alışveriş Sepeti' });
+    await expect(drawer).toBeVisible();
+    await rememberGuest(page, shop);
+    await expect(drawer).toContainText('Lacivert / S');
+    await page.goto('/cart');
+    await expect(page.locator('main')).toContainText(shop.productName);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await page.getByRole('link', { name: /Ödemeye Geç/ }).click();
+    await expect(page).toHaveURL(/\/login.*redirect=.*checkout/);
+    await login(page, shop.customer);
+    await submitCheckout(page);
+    await exact(page, 'button', 'Başarılı ödeme').click();
+    await expect(exact(page, 'heading', 'Ödeme başarılı')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    expect(hydration).toEqual([]);
+  });
+}
+
+test('account keeps its login and limits the summary and each order page', async ({ page, shop }) => {
+  const orderIds = Array.from({ length: 12 }, (_, index) => `${shop.productId}-order-${index}`);
+  await shop.db.order.createMany({ data: orderIds.map((id, index) => ({
+    id, userId: shop.customer.id, totalAmount: 10000, status: 'DELIVERED', createdAt: new Date(2025, 0, index + 1),
+  })) });
+
+  await page.goto('/login?redirect=%2Faccount');
+  await page.locator('input[name=email]').fill(shop.customer.email);
+  await page.locator('input[name=password]').fill(shop.customer.password);
+  await exact(page, 'button', 'Giriş Yap').click();
+  await expect(exact(page, 'heading', 'Son Siparişlerim')).toBeVisible();
+  await page.reload();
+  await expect(exact(page, 'heading', 'Son Siparişlerim')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Detay/i })).toHaveCount(2);
+
+  await page.getByRole('link', { name: 'Tümünü Gör (12) →' }).click();
+  await expect(exact(page, 'heading', 'Sipariş Geçmişim (12)')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Detay/i })).toHaveCount(10);
+  await exact(page, 'link', 'Sonraki sayfa').click();
+  await expect(page).toHaveURL(/\/account\/orders\?page=2$/);
+  await expect(page.getByRole('button', { name: /Detay/i })).toHaveCount(2);
+});
 
 test('cart drawer persists 1→2→1→0, recovers failed mutations and merges on login', async ({ page, shop }) => {
   await page.setViewportSize(viewport);
@@ -256,11 +324,11 @@ async function compareResult(payment: Page, admin: Page, id: string, label: stri
   }
 }
 
-test('saved payment details, server expiry and checkout retry stay consistent with the cart', async ({ page, browser, shop }, testInfo) => {
+test('saved payment details, server expiry and checkout retry stay consistent with the cart', async ({ page, browser, shop, baseURL }, testInfo) => {
   test.setTimeout(150_000);
   const hydration = hydrationErrors(page);
   await page.setViewportSize(viewport);
-  const admin = await browser.newPage({ viewport, baseURL: 'http://localhost:3000' });
+  const admin = await browser.newPage({ viewport, baseURL });
   try {
     await Promise.all([login(admin, shop.admin, true), addToCart(page, shop.productId)]);
     await rememberGuest(page, shop);
@@ -350,7 +418,8 @@ test('saved payment details, server expiry and checkout retry stay consistent wi
   }
 });
 
-test('mobile filter submits both ways and dialogs restore focus', async ({ page }) => {
+test('mobile filter submits both ways and dialogs restore focus', async ({ page, shop }) => {
+  test.setTimeout(75_000);
   const hydration = hydrationErrors(page);
   await page.setViewportSize({ width: 320, height: 850 });
   for (const method of ['button', 'enter']) {
@@ -365,7 +434,13 @@ test('mobile filter submits both ways and dialogs restore focus', async ({ page 
     await expect(exact(page, 'heading', 'Aradığınız kriterlere uygun ürün bulunamadı')).toBeVisible();
   }
   await assertDialogFocus(page, exact(page, 'button', 'Menüyü Aç'), page.getByRole('dialog', { name: 'Mağaza menüsü' }));
-  await page.goto('/products/seed-kusakli-trenckot');
+  const bucket = shop.auth.storage.from('product-images');
+  const objectPath = `products/${shop.fileName.replace(/\.png$/, '.gallery.png')}`;
+  const image = await sharp({ create: { width: 48, height: 64, channels: 3, background: '#ac9778' } }).png().toBuffer();
+  const { error } = await bucket.upload(objectPath, image, { contentType: 'image/png' });
+  expect(error).toBeNull();
+  await shop.db.productImage.updateMany({ where: { productId: shop.productId }, data: { url: bucket.getPublicUrl(objectPath).data.publicUrl } });
+  await page.goto(`/products/${shop.productId}`);
   await assertDialogFocus(page, exact(page, 'button', 'Tam Ekran Büyüt'), page.getByRole('dialog', { name: 'Ürün Görseli Önizleme' }));
   await assertDialogFocus(page, page.getByRole('button', { name: /Beden Rehberi/i }), page.getByRole('dialog', { name: /Beden Tablosu/ }));
   await page.setViewportSize({ width: 1440, height: 850 });
@@ -403,9 +478,9 @@ test('cookie policy opens, preference controls are named and the banner stays be
   await expect(exact(page, 'heading', 'Aradığınız Parça Bulunamadı')).toBeVisible();
 });
 
-test('authenticated pages fit 320px and admin uploads and previews a local PNG', async ({ page, browser, shop }) => {
+test('authenticated pages fit 320px and admin validates, previews and saves local product images', async ({ page, browser, shop, baseURL }) => {
   test.setTimeout(120_000);
-  const mobile = await browser.newPage({ isMobile: true, hasTouch: true, viewport: { width: 320, height: 850 }, baseURL: 'http://localhost:3000' });
+  const mobile = await browser.newPage({ isMobile: true, hasTouch: true, viewport: { width: 320, height: 850 }, baseURL });
   try {
     await Promise.all([login(page, shop.admin, true), addToCart(mobile, shop.productId)]);
     await rememberGuest(mobile, shop);
@@ -426,14 +501,126 @@ test('authenticated pages fit 320px and admin uploads and previews a local PNG',
       await expect(row.getByText('₺299,90', { exact: true })).toBeInViewport();
       await expect(row.getByRole('button', { name: 'İncele & Yazdır' })).toBeInViewport();
     }
+    const original = await shop.db.productImage.findFirstOrThrow({ where: { productId: shop.productId } });
+    await shop.db.productImage.update({ where: { id: original.id }, data: { variantId: shop.variantId } });
     await page.goto(`/admin/products/${shop.productId}/edit`);
     const upload = page.getByLabel('Ürün görsellerini yükle');
     await expect(upload).toBeEnabled();
-    await upload.setInputFiles({ name: shop.fileName, mimeType: 'image/png', buffer: png });
-    const preview = page.locator(`img[src*="${shop.fileName}"]`);
-    await expect(preview).toBeVisible();
-    await expect.poll(() => preview.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+    await upload.setInputFiles({ name: shop.fileName, mimeType: 'image/png', buffer: Buffer.from('Not an image') });
+    await expect(page.getByText(/Görsel bozuk, desteklenmiyor/)).toBeVisible();
+    await expect(page.locator(`img[src*="${shop.fileName}"]`)).toHaveCount(0);
+
+    const name = shop.fileName.replace(/\.png$/, '');
+    for (const [format, extension] of [['jpeg', 'jpg'], ['png', 'png'], ['webp', 'webp'], ['avif', 'avif']] as const) {
+      const buffer = await sharp({ create: { width: 64, height: 64, channels: 3, background: '#245371' } }).toFormat(format).toBuffer();
+      await upload.setInputFiles({ name: `${name}.${extension}`, mimeType: `image/${format}`, buffer });
+      const preview = page.locator(`img[src*="${name}.${extension}"]`);
+      await expect(preview).toBeVisible();
+      await expect.poll(() => preview.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(64);
+    }
+    await exact(page, 'button', 'Güncelle').click();
+    await expect(page).toHaveURL(/\/admin\/products$/);
+    await expect.poll(() => shop.db.productImage.count({ where: { productId: shop.productId, url: { contains: name } } })).toBe(4);
+    await expect.poll(() => shop.db.productImage.findUnique({ where: { id: original.id } }))
+      .toMatchObject({ url: original.url, variantId: shop.variantId });
   } finally {
     await mobile.context().close();
+  }
+});
+
+test('preview indexing stays off and unknown URLs return real 404 responses', async ({ page }) => {
+  const publicPage = await page.goto('/products');
+  expect(publicPage?.headers()['x-robots-tag']).toBe('noindex, nofollow');
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /https:\/\/[^/]+\/products$/);
+  const robots = await page.request.get('/robots.txt');
+  expect(await robots.text()).toContain('Disallow: /');
+  expect(await robots.text()).not.toContain('Sitemap');
+  const sitemap = await page.request.get('/sitemap.xml');
+  expect(await sitemap.text()).not.toContain('<loc>');
+  for (const route of ['/release-unknown', '/products/release-unknown', '/category/release-unknown', '/pages/release-unknown']) {
+    const response = await page.goto(route);
+    expect(response?.status(), route).toBe(404);
+    await expect(page.getByRole('heading', { name: 'Aradığınız Parça Bulunamadı' })).toBeVisible();
+  }
+});
+
+test('local registration and password recovery complete without leaving the Auth origin', async ({ page, browser, request, baseURL }) => {
+  test.setTimeout(90_000);
+  const local = await connectLocal();
+  const mailbox = `release-auth-${randomUUID()}`;
+  const email = `${mailbox}@example.com`;
+  const password = `Fixture-${randomUUID()}`;
+  const replacement = `Replaced-${randomUUID()}`;
+  const localApp = new URL(baseURL!);
+  localApp.hostname = '127.0.0.1';
+  const app = localApp.origin;
+  const mailUrl = 'http://127.0.0.1:54324/api/v1';
+  let messageId: string | undefined;
+  const recoveryBrowser = await browser.newContext({ baseURL: app });
+  const recovery = await recoveryBrowser.newPage();
+  try {
+    await page.goto(`${app}/register`);
+    await page.locator('input[name=email]').fill(email);
+    await page.locator('input[name=password]').fill(password);
+    await page.locator('input[name=confirmPassword]').fill(password);
+    await exact(page, 'button', 'Üye Ol').click();
+    await expect.poll(() => new URL(page.url()).pathname).toBe('/account/orders');
+
+    await recovery.goto('/forgot-password');
+    await recovery.locator('input[name=email]').fill(email);
+    await exact(recovery, 'button', 'Sıfırlama Bağlantısı Gönder').click();
+    await expect(recovery.getByText(/Şifre sıfırlama talebiniz alındı/)).toBeVisible();
+    await expect.poll(async () => {
+      const list = await request.get(`${mailUrl}/search`, { params: { query: `to:${email}` } });
+      if (!list.ok()) return false;
+      const { messages } = await list.json() as { messages: { ID: string; Subject: string; To: { Address: string }[] }[] };
+      messageId = messages.find(({ Subject, To }) =>
+        /reset.*password/i.test(Subject) && To.some(({ Address }) => Address === email))?.ID;
+      return Boolean(messageId);
+    }, { timeout: 20_000, message: 'Local recovery mail' }).toBe(true);
+    const response = await request.get(`${mailUrl}/message/${messageId}`);
+    const message = await response.json() as { HTML: string };
+    const link = message.HTML.match(/href="([^"]*\/verify\?[^"]+)"/)?.[1];
+    if (!link) throw new Error('Local recovery link missing');
+    const verify = new URL(link.replaceAll('&amp;', '&'));
+    const auth = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!);
+    expect(['localhost', '127.0.0.1']).toContain(verify.hostname);
+    expect(verify.port).toBe(auth.port);
+    expect(new URL(verify.searchParams.get('redirect_to')!).origin).toBe(app);
+    try {
+      await recovery.goto(verify.href);
+    } catch {
+      throw new Error('Local recovery link did not navigate');
+    }
+    await expect(recovery).toHaveURL(`${app}/account/reset-password`);
+    await recovery.locator('input[name=password]').fill(replacement);
+    await recovery.locator('input[name=confirmPassword]').fill(replacement);
+    await exact(recovery, 'button', 'Şifreyi Güncelle').click();
+    await expect(recovery.getByText(/Şifreniz başarıyla güncellendi/)).toBeVisible();
+  } finally {
+    await recoveryBrowser.close();
+    const [account] = await local.direct.$queryRaw<{ id: string }[]>`SELECT id FROM auth.users WHERE email = ${email}`;
+    if (account) {
+      await local.db.cart.deleteMany({ where: { userId: account.id } });
+      const { error } = await local.auth.auth.admin.deleteUser(account.id);
+      if (error) throw new Error('Local Auth recovery fixture could not be removed');
+    }
+    if (messageId) await request.delete(`${mailUrl}/messages`, { data: { IDs: [messageId] } });
+    await Promise.all([local.db.$disconnect(), local.direct.$disconnect()]);
+  }
+});
+
+test('credential forms are disabled before hydration and use POST', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
+  try {
+    const page = await context.newPage();
+    for (const route of ['/register', '/login', '/forgot-password', '/admin/login']) {
+      const response = await page.goto(route);
+      expect(response?.status()).toBe(200);
+      await expect(page.locator('form')).toHaveAttribute('method', 'post');
+      await expect(page.locator('form button[type=submit]')).toBeDisabled();
+    }
+  } finally {
+    await context.close();
   }
 });

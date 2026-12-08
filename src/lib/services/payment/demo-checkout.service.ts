@@ -99,10 +99,10 @@ export class DemoCheckoutService {
   }
 
   /** Returns a bounded batch of open simulated payments eligible for expiry. */
-  async findExpired(): Promise<string[]> {
+  async findExpired(exclude?: string[]): Promise<string[]> {
     const now = this.clock();
     return this.transactions.runDemo(({ demoCheckout }) =>
-      demoCheckout.findExpired(now, new Date(now.getTime() - CHECKOUT_TTL_MS)));
+      demoCheckout.findExpired(now, new Date(now.getTime() - CHECKOUT_TTL_MS), exclude));
   }
 
   /** Expires a pending attempt and returns whether this call released the reservation. */

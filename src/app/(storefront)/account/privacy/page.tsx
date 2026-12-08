@@ -1,18 +1,10 @@
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { requireAccountUser } from '@/lib/services/customer-account.server';
 import { PrivacyManager } from '@/components/storefront/privacy-manager';
-import { redirect } from 'next/navigation';
 
 export const dynamic = 'force-dynamic';
 
 export default async function CustomerPrivacyPage() {
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect('/login?redirect=/account/privacy');
-  }
+  await requireAccountUser('/account/privacy');
 
   return (
     <div className="space-y-6 text-neutral-900">

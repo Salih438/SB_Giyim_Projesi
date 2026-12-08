@@ -1,6 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { seedCategories } from './categories';
-import { seedProducts } from './products';
+import { seedProductImages, seedProducts } from './products';
 
 /** Runs the idempotent catalog seed without creating customer or order records. */
 async function main(): Promise<void> {
@@ -8,6 +8,7 @@ async function main(): Promise<void> {
   try {
     await seedCategories(prisma);
     await seedProducts(prisma);
+    await seedProductImages(prisma);
     for (const coupon of [
       { code: 'HOSGELDIN10', discountType: 'PERCENTAGE' as const, discountValue: 10, minOrderAmount: 100000 },
       { code: 'SB500', discountType: 'FIXED_AMOUNT' as const, discountValue: 50000, minOrderAmount: 250000 },
@@ -20,7 +21,7 @@ async function main(): Promise<void> {
       { slug: 'iade-ve-degisim', title: 'İade ve Değişim', content: 'İade ve değişim talepleriniz için müşteri hizmetlerimizle iletişime geçebilirsiniz.' },
     ];
     for (const page of pages) await prisma.customPage.upsert({ where: { slug: page.slug }, update: page, create: page });
-    console.info('Seed complete: 16 products, 15 categories, 64 variants, 64 inventory rows, 16 fallback images, 2 coupons, 3 CMS pages.');
+    console.info('Demo catalog, product photos, coupons and CMS pages seeded.');
   }
   finally { await prisma.$disconnect(); }
 }

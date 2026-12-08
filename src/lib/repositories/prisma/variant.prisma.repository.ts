@@ -41,6 +41,7 @@ export class PrismaVariantRepository extends BasePrismaRepository implements IVa
       color: v.color,
       size: v.size,
       sku: v.sku,
+      deletedAt: v.deletedAt,
       inventory: v.inventory
         ? {
             id: v.inventory.id,

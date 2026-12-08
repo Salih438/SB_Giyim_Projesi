@@ -160,6 +160,7 @@ export class PrismaCartRepository extends BasePrismaRepository implements ICartR
             color: item.variant.color,
             size: item.variant.size,
             sku: item.variant.sku,
+              deletedAt: item.variant.deletedAt,
             inventory: item.variant.inventory
               ? {
                   id: item.variant.inventory.id,

@@ -1,28 +1,22 @@
 import { prismaAdmin } from '@/lib/db';
 import { PrismaProductRepository } from '@/lib/repositories/prisma/product.prisma.repository';
-import { PrismaSiteSettingRepository } from '@/lib/repositories/prisma/cms.prisma.repository';
 import { ProductService } from '@/lib/services/product.service';
-import { SiteSettingService } from '@/lib/services/site_setting.service';
+import { getStorefrontSettings } from '@/lib/services/storefront-catalog.server';
 import { ProductCard } from '@/components/storefront/product-card';
 import Link from 'next/link';
 import Image from 'next/image';
 
 
 export const dynamic = 'force-dynamic';
+export const metadata = { alternates: { canonical: '/' } };
 
 export default async function StorefrontHomePage() {
-  const productRepo = new PrismaProductRepository(prismaAdmin);
-  const settingRepo = new PrismaSiteSettingRepository(prismaAdmin);
-
-  const productService = new ProductService(productRepo);
-  const settingService = new SiteSettingService(settingRepo);
-
-
-  const [settings, newArrivals, featured] = await Promise.all([
-    settingService.getAll(),
+  const productService = new ProductService(new PrismaProductRepository(prismaAdmin));
+  const [settings, newArrivals] = await Promise.all([
+    getStorefrontSettings(),
     productService.listFiltered({ limit: 8, sortBy: 'newest' }),
-    productService.listFiltered({ limit: 4 }),
   ]);
+  const featured = newArrivals.items.slice(0, 4);
 
 
   const heroBadge = settings['hero_badge'] || '2026 İLKBAHAR / YAZ EDİTORYAL';
@@ -167,7 +161,7 @@ export default async function StorefrontHomePage() {
 
           {/* Card 3: Aksesuar & Yeni Sezon */}
           <Link
-            href="/products?sort=newest"
+            href="/products?sortBy=newest"
             className="group relative h-96 rounded-2xl overflow-hidden p-8 flex flex-col justify-end border border-stone-brand transition-all hover:shadow-2xl duration-500 md:col-span-2 lg:col-span-1"
           >
             <Image
@@ -218,8 +212,8 @@ export default async function StorefrontHomePage() {
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-          {newArrivals.items.map((prod, i) => (
-            <ProductCard key={prod.id} product={prod} priority={i < 4} />
+          {newArrivals.items.map((prod) => (
+            <ProductCard key={prod.id} product={prod} />
           ))}
         </div>
       </section>
@@ -260,8 +254,8 @@ export default async function StorefrontHomePage() {
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-          {featured.items.map((prod, i) => (
-            <ProductCard key={prod.id} product={prod} priority={i < 4} />
+          {featured.map((prod) => (
+            <ProductCard key={prod.id} product={prod} />
           ))}
         </div>
       </section>

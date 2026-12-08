@@ -1,7 +1,9 @@
 import type { NextConfig } from 'next';
+import { allowSearchIndexing } from './src/lib/site-origin';
 
 const isDev = process.env.NODE_ENV === 'development';
-const localStorageOrigin = isDev && /^http:\/\/(localhost|127\.0\.0\.1):54321\/?$/.test(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '')
+const noIndex = { key: 'X-Robots-Tag', value: 'noindex, nofollow' };
+const localStorageOrigin = process.env.VERCEL !== '1' && /^http:\/\/(localhost|127\.0\.0\.1):54321\/?$/.test(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '')
   ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).origin
   : '';
 
@@ -20,10 +22,14 @@ const cspHeader = `
 `.replace(/\s{2,}/g, ' ').trim();
 
 const nextConfig: NextConfig = {
+  ...(isDev && process.env.E2E_LOCAL_DB === '1' && process.env.E2E_PORT ? { distDir: '.next/playwright-dev' } : {}),
+  ...(isDev ? { allowedDevOrigins: ['127.0.0.1'] } : {}),
+  logging: { serverFunctions: false, incomingRequests: { ignore: [/\/(?:auth\/callback|register|login|forgot-password|reset-password)(?:[/?]|$)/] } },
   experimental: { serverActions: { bodySizeLimit: '6mb' } },
   // Remote image optimization patterns
   images: {
     dangerouslyAllowLocalIP: Boolean(localStorageOrigin),
+    deviceSizes: [360, 384, 480, 640, 750, 828, 1080, 1200, 1920, 2048, 3840],
     remotePatterns: [
       ...(localStorageOrigin ? [new URL('/storage/v1/object/public/product-images/**', localStorageOrigin)] : []),
       {
@@ -44,9 +50,16 @@ const nextConfig: NextConfig = {
   // HTTP Security Headers
   async headers() {
     return [
+      ...(allowSearchIndexing() ? [
+        {
+          source: '/:privatePath(admin|account|cart|checkout|favorites|login|register|forgot-password|reset-password|verify-email|auth|api)/:path*',
+          headers: [noIndex],
+        },
+      ] : []),
       {
         source: '/:path*',
         headers: [
+          ...(allowSearchIndexing() ? [] : [noIndex]),
           {
             key: 'Content-Security-Policy',
             value: cspHeader,

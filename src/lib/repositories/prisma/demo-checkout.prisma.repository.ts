@@ -1,8 +1,7 @@
 import type { DemoPaymentUpdate, IDemoCheckoutRepository } from '../interfaces/demo-checkout.repository.interface';
+import { DEMO_EXPIRATION_BATCH_SIZE } from '../interfaces/demo-checkout.repository.interface';
 import type { OrderItemEntity } from '../interfaces/types';
 import { BasePrismaRepository } from './base.prisma.repository';
-
-const EXPIRATION_BATCH_SIZE = 50;
 
 /** Stores simulated payment attempts and locks their owning records for state transitions. */
 export class PrismaDemoCheckoutRepository extends BasePrismaRepository implements IDemoCheckoutRepository {
@@ -61,9 +60,10 @@ export class PrismaDemoCheckoutRepository extends BasePrismaRepository implement
     }
   }
 
-  async findExpired(now: Date, legacyCutoff: Date): Promise<string[]> {
+  async findExpired(now: Date, legacyCutoff: Date, exclude: string[] = []): Promise<string[]> {
     const rows = await this.db.order.findMany({
       where: {
+        id: { notIn: exclude },
         status: 'PENDING',
         payment: { is: { provider: 'simulated', status: { in: ['PENDING', 'REQUIRES_ACTION'] } } },
         OR: [
@@ -76,7 +76,7 @@ export class PrismaDemoCheckoutRepository extends BasePrismaRepository implement
       },
       select: { id: true },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-      take: EXPIRATION_BATCH_SIZE,
+      take: DEMO_EXPIRATION_BATCH_SIZE,
     });
     return rows.map(({ id }) => id);
   }

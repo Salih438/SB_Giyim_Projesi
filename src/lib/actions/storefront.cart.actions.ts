@@ -1,6 +1,7 @@
 'use server';
 
 import { safeActionErrorMessage } from '../security/action-error';
+import { VariantNotFoundError } from '../errors';
 
 import { getActiveCartContext } from '../cart/cart-session';
 import { prismaAdmin } from '../db';
@@ -88,6 +89,7 @@ export async function addToCartAction(input: {
 
     return { success: true, data: updatedSummary };
   } catch (error: unknown) {
+    if (error instanceof VariantNotFoundError) return { success: false, error: 'Seçtiğiniz ürün artık satışta değil.' };
     const message = safeActionErrorMessage(error, 'Sepete eklenirken hata oluştu');
     return { success: false, error: message };
   }

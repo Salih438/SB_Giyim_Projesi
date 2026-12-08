@@ -1,12 +1,15 @@
 import { BasePrismaRepository, type PrismaClientOrTx } from './base.prisma.repository';
 import type {
   IAddressRepository,
+  ICustomerAddressReader,
   CreateAddressData,
   UpdateAddressData,
 } from '../interfaces/address.repository.interface';
 import type { AddressEntity } from '../interfaces/types';
 
-export class PrismaAddressRepository extends BasePrismaRepository implements IAddressRepository {
+const preferredAddressOrder = [{ isDefault: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }] as const;
+
+export class PrismaAddressRepository extends BasePrismaRepository implements IAddressRepository, ICustomerAddressReader {
   constructor(db: PrismaClientOrTx) {
     super(db);
   }
@@ -50,14 +53,20 @@ export class PrismaAddressRepository extends BasePrismaRepository implements IAd
   }
 
   async listByUser(userId: string): Promise<AddressEntity[]> {
-    const addresses = await (this.db as unknown as {
-      address: { findMany: (args: { where: { userId: string }; orderBy: unknown }) => Promise<AddressEntity[]> };
-    }).address.findMany({
+    return this.db.address.findMany({
       where: { userId },
-      orderBy: [{ isDefault: 'desc' }, { createdAt: 'desc' }],
+      orderBy: [...preferredAddressOrder],
     });
+  }
 
-    return addresses;
+  /** Counts the addresses that belong to a single customer. */
+  countByUser(userId: string): Promise<number> {
+    return this.db.address.count({ where: { userId } });
+  }
+
+  /** Picks the default address, falling back to the most recently saved address. */
+  getPreferredByUser(userId: string): Promise<AddressEntity | null> {
+    return this.db.address.findFirst({ where: { userId }, orderBy: [...preferredAddressOrder] });
   }
 
   async update(id: string, data: UpdateAddressData): Promise<AddressEntity> {

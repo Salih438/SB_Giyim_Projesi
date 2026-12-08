@@ -10,7 +10,7 @@ interface ProductFilterSidebarProps {
   selectedCategorySlug?: string;
 }
 
-const AVAILABLE_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '30', '32', '34'];
+const AVAILABLE_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '30', '32', '34', '36', '38', '40', '42'];
 const AVAILABLE_COLORS = [
   'Siyah',
   'Beyaz',
@@ -42,6 +42,7 @@ export function ProductFilterSidebar({
 
   const [minPrice, setMinPrice] = useState(currentMinPrice);
   const [maxPrice, setMaxPrice] = useState(currentMaxPrice);
+  const [priceError, setPriceError] = useState(false);
 
   const updateFilters = (updates: Record<string, string | null>) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -64,6 +65,11 @@ export function ProductFilterSidebar({
 
   const handlePriceApply = (e: React.FormEvent) => {
     e.preventDefault();
+    if (minPrice && maxPrice && Number(minPrice) > Number(maxPrice)) {
+      setPriceError(true);
+      return;
+    }
+    setPriceError(false);
     updateFilters({
       minPrice: minPrice.trim() || null,
       maxPrice: maxPrice.trim() || null,
@@ -74,9 +80,8 @@ export function ProductFilterSidebar({
   const clearAllFilters = () => {
     setMinPrice('');
     setMaxPrice('');
-    startTransition(() => {
-      router.push(pathname);
-    });
+    setPriceError(false);
+    updateFilters({ size: null, color: null, minPrice: null, maxPrice: null, inStock: null, category: null });
   };
 
   const activeFilterCount = [
@@ -95,8 +100,9 @@ export function ProductFilterSidebar({
       {/* Header & Clear */}
       <div className="flex items-center justify-between border-b border-stone-brand pb-4">
         <h3 className="text-xs font-bold uppercase tracking-widest text-neutral-950">
-          Filtreler {isPending && <span className="text-[10px] text-neutral-400">...</span>}
+          Filtreler
         </h3>
+        {isPending && <span role="status" className="text-[10px] text-neutral-600">Sonuçlar güncelleniyor</span>}
         {hasActiveFilters && (
           <button
             onClick={clearAllFilters}
@@ -152,6 +158,7 @@ export function ProductFilterSidebar({
                 <button
                   key={c.id}
                   type="button"
+                  aria-pressed={isSelected}
                   onClick={() => updateFilters({ category: isSelected ? null : c.slug })}
                   className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs transition-colors flex items-center justify-between ${
                     isSelected
@@ -178,6 +185,8 @@ export function ProductFilterSidebar({
           </label>
           {currentSize && (
             <button
+              type="button"
+              aria-label="Beden filtresini kaldır"
               onClick={() => updateFilters({ size: null })}
               className="text-[10px] text-neutral-400 hover:text-neutral-950"
             >
@@ -192,6 +201,7 @@ export function ProductFilterSidebar({
               <button
                 key={size}
                 type="button"
+                aria-pressed={isSelected}
                 onClick={() => updateFilters({ size: isSelected ? null : size })}
                 className={`py-1.5 rounded-lg text-xs font-semibold border transition-all ${
                   isSelected
@@ -214,6 +224,8 @@ export function ProductFilterSidebar({
           </label>
           {currentColor && (
             <button
+              type="button"
+              aria-label="Renk filtresini kaldır"
               onClick={() => updateFilters({ color: null })}
               className="text-[10px] text-neutral-400 hover:text-neutral-950"
             >
@@ -228,6 +240,7 @@ export function ProductFilterSidebar({
               <button
                 key={color}
                 type="button"
+                aria-pressed={isSelected}
                 onClick={() => updateFilters({ color: isSelected ? null : color })}
                 className={`px-2.5 py-1 rounded-lg text-xs border transition-all ${
                   isSelected
@@ -266,23 +279,30 @@ export function ProductFilterSidebar({
             <input
               type="number"
               min="0"
+              step="0.01"
+              aria-invalid={priceError || undefined}
+              aria-describedby={priceError ? `${formId}-error` : undefined}
               aria-label="Minimum fiyat"
               placeholder="Min"
               value={minPrice}
-              onChange={(e) => setMinPrice(e.target.value)}
+              onChange={(e) => { setMinPrice(e.target.value); setPriceError(false); }}
               className="min-w-0 w-full px-2.5 py-1.5 bg-white border border-stone-brand rounded-lg text-base sm:text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-900"
             />
             <span className="text-neutral-400 text-xs">-</span>
             <input
               type="number"
               min="0"
+              step="0.01"
+              aria-invalid={priceError || undefined}
+              aria-describedby={priceError ? `${formId}-error` : undefined}
               aria-label="Maksimum fiyat"
               placeholder="Max"
               value={maxPrice}
-              onChange={(e) => setMaxPrice(e.target.value)}
+              onChange={(e) => { setMaxPrice(e.target.value); setPriceError(false); }}
               className="min-w-0 w-full px-2.5 py-1.5 bg-white border border-stone-brand rounded-lg text-base sm:text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-900"
             />
           </div>
+          {priceError && <p id={`${formId}-error`} role="alert" className="text-xs text-red-800">Minimum fiyat, maksimum fiyattan büyük olamaz.</p>}
           <button
             type="submit"
             className="w-full py-2 bg-neutral-950 hover:bg-neutral-800 text-white font-bold text-xs uppercase tracking-wider rounded-lg transition-colors"

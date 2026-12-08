@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
     try {
       event = await paymentProvider.verifyWebhookSignature(rawBody, signature);
     } catch (err: unknown) {
-      console.warn('[Webhook] Signature verification rejected', err instanceof Error ? err.message : 'Unknown error');
+      console.warn('[Webhook] Signature verification rejected', err instanceof Error ? err.name : 'Unknown error');
       return NextResponse.json({ error: 'Webhook signature verification failed' }, { status: 400 });
     }
 
@@ -128,7 +128,7 @@ export async function POST(req: NextRequest) {
             });
           }
         } catch (emailErr) {
-          console.error('[Webhook] Email dispatch failed (non-blocking):', emailErr);
+          console.error('[Webhook] Email dispatch failed', emailErr instanceof Error ? emailErr.name : 'Unknown error');
         }
         break;
       }
@@ -155,7 +155,7 @@ export async function POST(req: NextRequest) {
               });
             }
           } catch (emailErr) {
-            console.error('[Webhook] Cancellation email dispatch failed (non-blocking):', emailErr);
+            console.error('[Webhook] Cancellation email dispatch failed', emailErr instanceof Error ? emailErr.name : 'Unknown error');
           }
         }
         break;
@@ -172,10 +172,10 @@ export async function POST(req: NextRequest) {
       try {
         await prismaAdmin.processedWebhookEvent.delete({ where: { id: claimedEventId } });
       } catch (cleanupError: unknown) {
-        console.error('[Webhook] Failed to release event claim', cleanupError instanceof Error ? cleanupError.message : 'Unknown error');
+        console.error('[Webhook] Failed to release event claim', cleanupError instanceof Error ? cleanupError.name : 'Unknown error');
       }
     }
-    console.error('[Webhook] Processing failed', error instanceof Error ? error.message : 'Unknown error');
+    console.error('[Webhook] Processing failed', error instanceof Error ? error.name : 'Unknown error');
     return NextResponse.json({ error: 'Webhook processing failed' }, { status: 500 });
   }
 }

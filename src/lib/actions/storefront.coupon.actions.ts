@@ -6,7 +6,7 @@ import { prismaAdmin } from '../db';
 import { PrismaCouponRepository } from '../repositories/prisma/coupon.prisma.repository';
 import { CouponService, type CouponValidationResult } from '../services/coupon.service';
 import type { ValidateCouponInput } from '../validations/coupon.validation';
-import { checkRateLimitAsync } from '../security/rate-limiter';
+import { checkRateLimitAsync, RATE_LIMIT_UNAVAILABLE } from '../security/rate-limiter';
 
 export async function validateCouponAction(
   data: ValidateCouponInput,
@@ -20,7 +20,7 @@ export async function validateCouponAction(
         valid: false,
         discountAmount: 0,
         finalTotal: data.subtotalAmount,
-        error: `Çok fazla kupon denemesi yapıldı. Lütfen ${rateCheck.reset} saniye sonra tekrar deneyin.`,
+        error: rateCheck.unavailable ? RATE_LIMIT_UNAVAILABLE : `Çok fazla kupon denemesi yapıldı. Lütfen ${rateCheck.reset} saniye sonra tekrar deneyin.`,
       };
     }
 

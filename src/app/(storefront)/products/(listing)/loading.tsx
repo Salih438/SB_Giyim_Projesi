@@ -1,6 +1,7 @@
 export default function ProductsLoading() {
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 animate-pulse">
+    <div role="status" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 motion-safe:animate-pulse">
+      <span className="sr-only">Ürünler yükleniyor.</span>
       {/* Page header skeleton */}
       <div className="mb-8 space-y-2 border-b border-stone-brand pb-6">
         <div className="h-8 w-48 bg-neutral-200 rounded-lg" />

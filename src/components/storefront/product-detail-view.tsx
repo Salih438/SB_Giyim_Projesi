@@ -283,6 +283,8 @@ export function ProductDetailView({
                     <button
                       key={size}
                       type="button"
+                      aria-pressed={isSelected}
+                      aria-label={isSizeEmpty ? `${size}, stokta yok` : undefined}
                       onClick={() => {
                         setSelectedSize(size);
                         setQuantity(1);

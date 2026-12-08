@@ -23,6 +23,11 @@ export interface UpdateAddressData {
   isDefault?: boolean;
 }
 
+export interface ICustomerAddressReader {
+  countByUser(userId: string): Promise<number>;
+  getPreferredByUser(userId: string): Promise<AddressEntity | null>;
+}
+
 export interface IAddressRepository {
   create(data: CreateAddressData): Promise<AddressEntity>;
   getById(id: string): Promise<AddressEntity | null>;

@@ -22,6 +22,16 @@ export interface CreateOrderRecord {
   items: Array<{ variantId: string; quantity: number; unitPrice: number }>;
 }
 
+export interface CustomerOrderPage {
+  take: number;
+  skip?: number;
+}
+
+export interface ICustomerOrderReader {
+  listByUser(userId: string, page?: CustomerOrderPage): Promise<OrderEntity[]>;
+  countByUser(userId: string): Promise<number>;
+}
+
 /**
  * Interface for Order Data Access
  */
@@ -39,7 +49,7 @@ export interface IOrderRepository {
   /**
    * Lists orders for a specific authenticated user.
    */
-  listByUser(userId: string): Promise<OrderEntity[]>;
+  listByUser(userId: string, page?: CustomerOrderPage): Promise<OrderEntity[]>;
 
   /**
    * Lists all orders across the system (for admin management).

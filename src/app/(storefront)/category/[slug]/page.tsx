@@ -1,13 +1,15 @@
 import type { Metadata } from 'next';
+import { cache } from 'react';
 import { prismaAdmin } from '@/lib/db';
 import { PrismaProductRepository } from '@/lib/repositories/prisma/product.prisma.repository';
 import { PrismaCategoryRepository } from '@/lib/repositories/prisma/category.prisma.repository';
 import { ProductService } from '@/lib/services/product.service';
 import { CategoryService } from '@/lib/services/category.service';
+import { getStorefrontCategories } from '@/lib/services/storefront-catalog.server';
 import { ProductCard } from '@/components/storefront/product-card';
 import { ProductFilterSidebar } from '@/components/storefront/product-filter-sidebar';
 import { ProductPagination } from '@/components/storefront/product-pagination';
-import type { ProductSortBy } from '@/lib/repositories/interfaces/types';
+import { parseStorefrontProductFilters } from '@/lib/catalog/storefront-product-filters';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 
@@ -15,50 +17,30 @@ export const dynamic = 'force-dynamic';
 
 interface CategoryPageProps {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{
-    search?: string;
-    size?: string;
-    color?: string;
-    minPrice?: string;
-    maxPrice?: string;
-    sortBy?: string;
-    page?: string;
-    limit?: string;
-    inStock?: string;
-  }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
+const categoryService = new CategoryService(new PrismaCategoryRepository(prismaAdmin));
+const readCategory = cache(async (slug: string) => {
+  const category = categoryService.getCategoryInTree(await getStorefrontCategories(), slug);
+  if (!category) notFound();
+  return category;
+});
+
 export async function generateMetadata({ params }: CategoryPageProps): Promise<Metadata> {
-  const { slug } = await params;
-  const categoryRepo = new PrismaCategoryRepository(prismaAdmin);
-  const categoryService = new CategoryService(categoryRepo);
-
-  let category;
-  try {
-    category = await categoryService.getBySlug(slug);
-  } catch {
-    return {
-      title: 'Kategori Bulunamadı | SB Giyim',
-    };
-  }
-
-  if (!category) {
-    return {
-      title: 'Kategori Bulunamadı | SB Giyim',
-    };
-  }
-
+  const category = await readCategory((await params).slug);
   const title = `${category.name} Koleksiyonu | SB Giyim Luxury Ready-to-Wear`;
   const description = `SB Giyim ${category.name} koleksiyonunu keşfedin. Özel tasarım, premium kumaşlar ve lüks hazır giyim.`;
 
   return {
     title,
     description,
+    alternates: { canonical: `/category/${encodeURIComponent(category.slug)}` },
     openGraph: {
       title,
       description,
       type: 'website',
-      url: `https://sbgiyim.com/category/${category.slug}`,
+      url: `/category/${encodeURIComponent(category.slug)}`,
     },
     twitter: {
       card: 'summary',
@@ -70,48 +52,24 @@ export async function generateMetadata({ params }: CategoryPageProps): Promise<M
 
 export default async function CategoryPage({ params, searchParams }: CategoryPageProps) {
   const { slug } = await params;
-  const searchParamsResolved = await searchParams;
+  const filters = parseStorefrontProductFilters(await searchParams);
 
-  const productRepo = new PrismaProductRepository(prismaAdmin);
-  const categoryRepo = new PrismaCategoryRepository(prismaAdmin);
+  const category = await readCategory(slug);
+  const productService = new ProductService(new PrismaProductRepository(prismaAdmin));
 
-  const productService = new ProductService(productRepo);
-  const categoryService = new CategoryService(categoryRepo);
-
-  let category;
-  try {
-    category = await categoryService.getBySlug(slug);
-  } catch {
-    notFound();
-  }
-
-  // Recursive category resolution (includes subcategory IDs)
-  const descendantCategoryIds = await categoryService.getDescendantCategoryIds(slug);
-  const categories = await categoryService.getTree();
-
-  // Convert TL search params into kuruş for database query with safe NaN guards
-  const rawMinPrice = searchParamsResolved.minPrice ? parseFloat(searchParamsResolved.minPrice) : NaN;
-  const rawMaxPrice = searchParamsResolved.maxPrice ? parseFloat(searchParamsResolved.maxPrice) : NaN;
-  const minPriceKurus = Number.isFinite(rawMinPrice) && rawMinPrice >= 0 ? Math.round(rawMinPrice * 100) : undefined;
-  const maxPriceKurus = Number.isFinite(rawMaxPrice) && rawMaxPrice >= 0 ? Math.round(rawMaxPrice * 100) : undefined;
-
-  const rawPage = searchParamsResolved.page ? parseInt(searchParamsResolved.page, 10) : 1;
-  const page = Number.isFinite(rawPage) && rawPage >= 1 ? rawPage : 1;
-
-  const rawLimit = searchParamsResolved.limit ? parseInt(searchParamsResolved.limit, 10) : 12;
-  const limit = Number.isFinite(rawLimit) && rawLimit >= 1 && rawLimit <= 100 ? rawLimit : 12;
-
-  const inStockOnly = searchParamsResolved.inStock === 'true';
+  const categories = await getStorefrontCategories();
+  const descendantCategoryIds = await categoryService.getDescendantCategoryIds(slug, categories);
+  const { page, limit } = filters;
 
   const productsData = await productService.listFiltered({
     categoryIds: descendantCategoryIds,
-    search: searchParamsResolved.search,
-    size: searchParamsResolved.size,
-    color: searchParamsResolved.color,
-    minPrice: minPriceKurus,
-    maxPrice: maxPriceKurus,
-    sortBy: (searchParamsResolved.sortBy as ProductSortBy) || 'newest',
-    inStockOnly: inStockOnly || undefined,
+    search: filters.search,
+    size: filters.size,
+    color: filters.color,
+    minPrice: filters.minPriceKurus,
+    maxPrice: filters.maxPriceKurus,
+    sortBy: filters.sortBy,
+    inStockOnly: filters.inStock === 'true' || undefined,
     page,
     limit,
   });
@@ -195,7 +153,7 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6">
               {productsData.items.map((product, i) => (
-                <ProductCard key={product.id} product={product} priority={i < 4} />
+                <ProductCard key={product.id} product={product} priority={i < 2} catalogueGrid />
               ))}
             </div>
           )}

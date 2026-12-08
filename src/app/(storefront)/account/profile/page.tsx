@@ -1,19 +1,11 @@
-import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { redirect } from 'next/navigation';
+import { requireAccountUser } from '@/lib/services/customer-account.server';
 import { AccountProfileForm } from '@/components/storefront/account-profile-form';
 
 
 export const dynamic = 'force-dynamic';
 
 export default async function CustomerProfilePage() {
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect('/login?redirect=/account/profile');
-  }
+  const user = await requireAccountUser('/account/profile');
 
   const fullName = (user.user_metadata?.['full_name'] as string) || '';
   const phone = (user.user_metadata?.['phone'] as string) || '';

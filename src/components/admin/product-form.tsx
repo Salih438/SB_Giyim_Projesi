@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useSyncExternalStore, useTransition } from 'react';
+import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import { useHydrated } from '@/lib/hooks/use-hydrated';
 import type { CategoryEntity, ProductEntity } from '@/lib/repositories/interfaces/types';
 import {
   createProductWithVariantsAction,
@@ -11,6 +12,7 @@ import { uploadProductImageAction } from '@/lib/actions/admin.media.actions';
 
 interface ProductFormProps {
   categories: CategoryEntity[];
+  maxUploadBytes: number;
   initialProduct?: ProductEntity;
 }
 
@@ -24,17 +26,14 @@ interface VariantRow {
 }
 
 interface ImageRow {
+  id?: string;
   url: string;
   altText?: string | null;
   isPrimary: boolean;
   displayOrder: number;
 }
 
-const subscribeToHydration = () => () => {};
-const getClientSnapshot = () => true;
-const getServerSnapshot = () => false;
-
-export function ProductForm({ categories, initialProduct }: ProductFormProps) {
+export function ProductForm({ categories, initialProduct, maxUploadBytes }: ProductFormProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -50,6 +49,7 @@ export function ProductForm({ categories, initialProduct }: ProductFormProps) {
   const [images, setImages] = useState<ImageRow[]>(
     initialProduct?.images && initialProduct.images.length > 0
       ? initialProduct.images.map((img, i) => ({
+          id: img.id,
           url: img.url,
           altText: img.altText || '',
           isPrimary: img.isPrimary,
@@ -59,7 +59,7 @@ export function ProductForm({ categories, initialProduct }: ProductFormProps) {
   );
 
   const [isUploading, setIsUploading] = useState(false);
-  const canUpload = useSyncExternalStore(subscribeToHydration, getClientSnapshot, getServerSnapshot);
+  const canUpload = useHydrated();
   const [manualUrl, setManualUrl] = useState('');
 
   const [variants, setVariants] = useState<VariantRow[]>(
@@ -91,29 +91,32 @@ export function ProductForm({ categories, initialProduct }: ProductFormProps) {
     setIsUploading(true);
     setError(null);
 
-    for (let i = 0; i < files.length; i++) {
-      const file = files[i]!;
-      const formData = new FormData();
-      formData.append('file', file);
-
-      const res = await uploadProductImageAction(formData);
-      if (res.success && res.url) {
-        setImages((prev) => [
-          ...prev,
-          {
-            url: res.url!,
-            altText: name || file.name,
-            isPrimary: prev.length === 0, // make first image primary
-            displayOrder: prev.length,
-          },
-        ]);
-      } else {
-        setError(res.error ?? 'Resim yüklenemedi');
+    try {
+      for (const file of Array.from(files)) {
+        if (file.size > maxUploadBytes) {
+          setError(`Görsel ${maxUploadBytes / 1024 ** 2} MB yükleme sınırını aşıyor.`);
+          continue;
+        }
+        const formData = new FormData();
+        formData.append('file', file);
+        const res = await uploadProductImageAction(formData);
+        const url = res.url;
+        if (res.success && url) {
+          setImages((prev) => [
+            ...prev,
+            { url, altText: name || file.name, isPrimary: prev.length === 0, displayOrder: prev.length },
+          ]);
+        } else {
+          setError(res.error ?? 'Görsel yüklenemedi.');
+        }
       }
+    } catch {
+      console.error('[Admin media] Upload request failed');
+      setError('Görsel yüklenemedi. Lütfen tekrar deneyin.');
+    } finally {
+      setIsUploading(false);
+      e.target.value = '';
     }
-
-    setIsUploading(false);
-    e.target.value = '';
   };
 
   const handleAddManualUrl = () => {
@@ -212,7 +215,7 @@ export function ProductForm({ categories, initialProduct }: ProductFormProps) {
           description,
           basePrice: basePriceKurus,
           categoryId,
-          images,
+          images: images.map(({ url, altText, isPrimary, displayOrder }) => ({ url, altText, isPrimary, displayOrder })),
           variants: variants.map((v) => ({
             color: v.color,
             size: v.size,
@@ -342,7 +345,7 @@ export function ProductForm({ categories, initialProduct }: ProductFormProps) {
                 {isUploading ? 'Görseller Yükleniyor...' : 'Görselleri Seçin veya Sürükleyin'}
               </div>
               <p className="text-[11px] text-zinc-500">
-                Supabase Storage (WebP, PNG, JPEG)
+                JPEG, PNG, WebP, AVIF · En fazla {maxUploadBytes / 1024 ** 2} MB ve 4096 × 4096 px
               </p>
             </div>
           </div>
@@ -533,7 +536,7 @@ export function ProductForm({ categories, initialProduct }: ProductFormProps) {
         </button>
         <button
           type="submit"
-          disabled={isPending || isUploading}
+          disabled={!canUpload || isPending || isUploading}
           className="px-6 py-2 bg-orange-600 hover:bg-orange-500 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-50 shadow-sm"
         >
           {isPending ? 'Kaydediliyor...' : initialProduct ? 'Güncelle' : 'Ürünü Oluştur'}

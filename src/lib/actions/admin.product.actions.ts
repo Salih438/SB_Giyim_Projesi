@@ -13,6 +13,7 @@ import { InventoryService } from '../services/inventory.service';
 import { ProductImageService } from '../services/product_image.service';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { productImageUrlSchema } from '../validations/cms.validation';
 
 const createProductWithVariantsFormSchema = z.object({
   name: z.string().min(1, 'Product name is required').max(200),
@@ -22,7 +23,7 @@ const createProductWithVariantsFormSchema = z.object({
   images: z
     .array(
       z.object({
-        url: z.string().url('Geçerli bir resim URLsi giriniz'),
+        url: productImageUrlSchema,
         altText: z.string().max(200).optional().nullable(),
         isPrimary: z.boolean().default(false),
         displayOrder: z.number().int().default(0),
@@ -50,7 +51,8 @@ const updateProductInputSchema = z.object({
   basePrice: z.number().int().min(0).optional(),
   categoryId: z.string().min(1).max(100).optional(),
   images: z.array(z.object({
-    url: z.string().url().max(2048),
+    id: z.string().min(1).max(100).optional(),
+    url: productImageUrlSchema,
     altText: z.string().max(200).nullable().optional(),
     isPrimary: z.boolean().optional(),
     displayOrder: z.number().int().min(0).max(1000).optional(),
@@ -126,7 +128,7 @@ export async function updateProductAction(
     description?: string | null;
     basePrice?: number;
     categoryId?: string;
-    images?: Array<{ url: string; altText?: string | null; isPrimary?: boolean; displayOrder?: number }>;
+    images?: Array<{ id?: string; url: string; altText?: string | null; isPrimary?: boolean; displayOrder?: number }>;
   },
 ): Promise<{ success: boolean; data?: unknown; error?: string }> {
   try {
@@ -146,18 +148,7 @@ export async function updateProductAction(
         basePrice: parsed.data.basePrice,
         categoryId: parsed.data.categoryId,
       });
-      if (parsed.data.images && parsed.data.images.length > 0) {
-        await productImageService.deleteByProduct(id);
-        for (const image of parsed.data.images) {
-          await productImageService.add({
-            productId: id,
-            url: image.url,
-            altText: image.altText || product.name,
-            isPrimary: image.isPrimary ?? false,
-            displayOrder: image.displayOrder ?? 0,
-          });
-        }
-      }
+      if (parsed.data.images) await productImageService.saveGallery(id, parsed.data.images);
       return product;
     });
 

@@ -17,7 +17,7 @@ export const checkoutFormSchema = z.object({
   deliveryMethod: z.enum(['standard', 'express']).default('standard'),
   couponCode: z.string().min(1).max(50).optional(),
   acceptAgreements: z.literal(true, {
-    errorMap: () => ({ message: 'Demo siparişini açıkça onaylamanız gerekiyor.' }),
+    error: 'Demo siparişini açıkça onaylamanız gerekiyor.',
   }),
 }).strict();
 
@@ -25,7 +25,7 @@ export type CheckoutFormInput = z.infer<typeof checkoutFormSchema>;
 
 /** Validates the server-derived identities together with the customer's checkout payload. */
 export const startDemoCheckoutSchema = checkoutFormSchema.extend({
-  userId: z.string().uuid(),
+  userId: z.guid(),
   cartId: z.string().min(1).max(100),
 });
 
@@ -33,9 +33,9 @@ export type StartDemoCheckoutInput = z.infer<typeof startDemoCheckoutSchema>;
 
 export const createOrderFromCartSchema = z.object({
   cartId: z.string().min(1, 'Cart ID is required'),
-  userId: z.string().uuid('Valid user UUID is required'),
+  userId: z.guid('Valid user UUID is required'),
   couponCode: z.string().min(1).max(50).optional(),
-  shippingAmount: z.number().int().min(0).default(0).optional(),
+  shippingAmount: z.number().int().min(0).optional(),
   shippingAddress: shippingAddressSchema.optional(),
 });
 
@@ -48,7 +48,7 @@ export const getOrderByIdSchema = z.object({
 export type GetOrderByIdInput = z.infer<typeof getOrderByIdSchema>;
 
 export const listUserOrdersSchema = z.object({
-  userId: z.string().uuid('Valid user UUID is required'),
+  userId: z.guid('Valid user UUID is required'),
 });
 
 export type ListUserOrdersInput = z.infer<typeof listUserOrdersSchema>;

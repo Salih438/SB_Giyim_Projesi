@@ -1,5 +1,5 @@
 import { BasePrismaRepository, type PrismaClientOrTx } from './base.prisma.repository';
-import type { CreateOrderRecord, IOrderRepository } from '../interfaces/order.repository.interface';
+import type { CreateOrderRecord, CustomerOrderPage, ICustomerOrderReader, IOrderRepository } from '../interfaces/order.repository.interface';
 import type { OrderEntity, OrderItemEntity, OrderStatus, ShippingAddressSnapshot } from '../interfaces/types';
 import type { Prisma } from '@prisma/client';
 
@@ -25,7 +25,7 @@ type OrderItemWithVariant = Prisma.OrderItemGetPayload<{
 /**
  * Prisma implementation of IOrderRepository
  */
-export class PrismaOrderRepository extends BasePrismaRepository implements IOrderRepository {
+export class PrismaOrderRepository extends BasePrismaRepository implements IOrderRepository, ICustomerOrderReader {
   constructor(db: PrismaClientOrTx) {
     super(db);
   }
@@ -66,14 +66,21 @@ export class PrismaOrderRepository extends BasePrismaRepository implements IOrde
     return this.mapOrderToEntity(order);
   }
 
-  async listByUser(userId: string): Promise<OrderEntity[]> {
+  /** Lists the owner's orders in a stable order, with optional database pagination. */
+  async listByUser(userId: string, page?: CustomerOrderPage): Promise<OrderEntity[]> {
     const orders: OrderWithItems[] = await this.db.order.findMany({
       where: { userId },
       include: orderDetails,
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      ...page,
     });
 
     return orders.map((o: OrderWithItems): OrderEntity => this.mapOrderToEntity(o));
+  }
+
+  /** Counts orders for a single authenticated customer. */
+  countByUser(userId: string): Promise<number> {
+    return this.db.order.count({ where: { userId } });
   }
 
   async listAll(filters?: { status?: OrderStatus }): Promise<OrderEntity[]> {

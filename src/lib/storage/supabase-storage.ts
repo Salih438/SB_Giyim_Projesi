@@ -1,4 +1,5 @@
 import { createSupabaseAdminClient } from '../supabase/server';
+import { validateProductImage } from './product-image';
 
 export interface StorageUploadResult {
   success: boolean;
@@ -6,9 +7,6 @@ export interface StorageUploadResult {
   path?: string;
   error?: string;
 }
-
-export const ALLOWED_IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif'];
-export const MAX_IMAGE_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 
 /**
  * Stores an image from the authorized admin action and returns its public URL.
@@ -19,34 +17,22 @@ export async function uploadProductImageToStorage(
   contentType: string = 'image/webp',
 ): Promise<StorageUploadResult> {
   try {
-    if (!ALLOWED_IMAGE_MIME_TYPES.includes(contentType.toLowerCase())) {
-      return {
-        success: false,
-        error: 'Geçersiz dosya formatı. Yalnızca JPEG, PNG, WebP ve AVIF formatları kabul edilmektedir.',
-      };
-    }
-
-    if (fileBuffer.length > MAX_IMAGE_FILE_SIZE_BYTES) {
-      return {
-        success: false,
-        error: 'Dosya boyutu 5 MB sınırını aşamaz.',
-      };
-    }
+    const validated = await validateProductImage(fileBuffer, fileName, contentType.toLowerCase());
+    if (!validated.valid) return { success: false, error: validated.error };
 
     const supabase = createSupabaseAdminClient();
-    const sanitizedName = fileName.replace(/[^a-zA-Z0-9.-]/g, '_').toLowerCase();
-    const uniqueFileName = `${crypto.randomUUID()}_${sanitizedName}`;
+    const uniqueFileName = `${crypto.randomUUID()}_${validated.fileName}`;
     const filePath = `products/${uniqueFileName}`;
 
     const { data, error } = await supabase.storage
       .from('product-images')
-      .upload(filePath, fileBuffer, {
-        contentType,
+      .upload(filePath, validated.buffer, {
+        contentType: validated.contentType,
       });
 
     if (error) {
-      console.error('[Storage] Upload error:', error.message);
-      return { success: false, error: error.message };
+      console.error('[Storage] Product image upload was rejected');
+      return { success: false, error: 'Görsel depoya kaydedilemedi.' };
     }
 
     const { data: publicUrlData } = supabase.storage
@@ -59,8 +45,7 @@ export async function uploadProductImageToStorage(
       path: data.path,
     };
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : String(err);
-    console.error('[Storage] Exception during upload:', message);
-    return { success: false, error: message };
+    console.error('[Storage] Product image upload failed', err instanceof Error ? err.name : 'Unknown error');
+    return { success: false, error: 'Görsel depoya kaydedilemedi.' };
   }
 }

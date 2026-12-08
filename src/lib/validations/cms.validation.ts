@@ -26,10 +26,16 @@ export const updateCustomPageSchema = z.object({
 
 export type UpdateCustomPageInput = z.infer<typeof updateCustomPageSchema>;
 
+export const productImageUrlSchema = z.string().max(2048).refine((value) =>
+  (/^https?:\/\//i.test(value) && URL.canParse(value))
+  || /^\/images\/(?:[a-z0-9_-]+\/)*[a-z0-9_-][a-z0-9_.-]*$/i.test(value),
+  'Geçerli bir görsel adresi giriniz.',
+);
+
 export const productImageSchema = z.object({
   productId: z.string().min(1, 'Product ID is required'),
   variantId: z.string().nullable().optional(),
-  url: z.string().url('Must be a valid URL or path'),
+  url: productImageUrlSchema,
   altText: z.string().max(200).nullable().optional(),
   displayOrder: z.number().int().default(0).optional(),
   isPrimary: z.boolean().default(false).optional(),

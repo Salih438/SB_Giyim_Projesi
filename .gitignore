@@ -22,6 +22,19 @@
 # production
 /build
 
+# Local catalogue sources and generated review artifacts
+/public/images/demo-catalog/
+/.local-assets/
+/docs/screenshots/
+/screenshots/
+/artifacts/
+/backups/
+/dumps/
+/sb-giyim-katalog-*.zip
+/sb-giyim-katalog-*.patch
+/supabase/.temp/
+/*.log
+
 # misc
 .DS_Store
 *.pem

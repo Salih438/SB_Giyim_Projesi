@@ -7,7 +7,7 @@ import { useCart } from './cart-provider';
 import { getWishlistProductsAction } from '@/lib/actions/storefront.wishlist.actions';
 import type { ProductEntity } from '@/lib/repositories/interfaces/types';
 import { QuickViewModal } from './quick-view-modal';
-import { ProductPlaceholder } from './product-placeholder';
+import { ProductDisplayImage } from './product-display-image';
 
 export function FavoritesView() {
   const { wishlistIds, toggleWishlist, isLoaded } = useWishlist();
@@ -179,16 +179,8 @@ export function FavoritesView() {
                 {/* Image Stage */}
                 <div className="relative aspect-[3/4] bg-sand rounded-xl overflow-hidden mb-3">
                   <Link href={`/products/${product.id}`} className="w-full h-full block">
-                    {primaryImg ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={primaryImg}
-                        alt={product.name}
-                        className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
-                      />
-                    ) : (
-                      <ProductPlaceholder iconClassName="w-10 h-10 opacity-40" />
-                    )}
+                    <ProductDisplayImage src={primaryImg} alt={product.name} fill sizes="(min-width: 1024px) 25vw, 50vw"
+                      className="object-cover object-center group-hover:scale-105 transition-transform duration-500" placeholderClassName="size-10 opacity-70" />
                   </Link>
 
                   {/* Remove from Wishlist Button */}

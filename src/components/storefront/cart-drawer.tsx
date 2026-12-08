@@ -2,11 +2,10 @@
 
 import { useCart } from './cart-provider';
 import Link from 'next/link';
-import Image from 'next/image';
 import { useState, useEffect, useRef, useTransition } from 'react';
 import { validateCouponAction } from '@/lib/actions/storefront.coupon.actions';
 import type { CouponEntity } from '@/lib/repositories/interfaces/types';
-import { ProductPlaceholder } from './product-placeholder';
+import { ProductDisplayImage } from './product-display-image';
 
 const FREE_SHIPPING_THRESHOLD_KURUS = 50000; // 500.00 TL
 
@@ -244,17 +243,8 @@ export function CartDrawer() {
                   <div key={item.id} className="not-first:pt-4 flex gap-4">
                     {/* Item Image */}
                     <div className="w-20 h-24 bg-sand border border-stone-brand rounded-xl overflow-hidden shrink-0 flex items-center justify-center">
-                      {itemImg ? (
-                        <Image
-                          src={itemImg}
-                          alt={product?.name || 'Ürün'}
-                          width={80}
-                          height={96}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <ProductPlaceholder iconClassName="w-6 h-6 opacity-40" />
-                      )}
+                      <ProductDisplayImage src={itemImg} alt={product?.name || 'Ürün'} width={80} height={96}
+                        className="w-full h-full object-cover" placeholderClassName="size-8 opacity-70" />
                     </div>
 
                     {/* Details */}

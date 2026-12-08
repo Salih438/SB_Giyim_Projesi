@@ -6,11 +6,12 @@ import { createClient } from '@supabase/supabase-js';
 import { DemoCheckoutService } from '../../src/lib/services/payment/demo-checkout.service';
 import { SimulatedPaymentProvider } from '../../src/lib/services/payment/SimulatedPaymentProvider';
 import { PrismaTransactionManager } from '../../src/lib/repositories/prisma/transaction.prisma.manager';
+import { PrismaRateLimitRepository } from '../../src/lib/repositories/prisma/rate-limit.prisma.repository';
 import type { DemoOutcome } from '../../src/lib/services/payment/demo-payment-result';
 import type { StartDemoCheckoutInput } from '../../src/lib/validations/order.validation';
 import {
   CartNotFoundError, CheckoutInProgressError, InsufficientStockError,
-  InvalidOrderStatusTransitionError, UnauthorizedOrderAccessError, ValidationError,
+  InvalidOrderStatusTransitionError, UnauthorizedOrderAccessError, ValidationError, VariantNotFoundError,
 } from '../../src/lib/errors';
 
 const UNIT_PRICE = 24_000;
@@ -43,6 +44,24 @@ function verifyTargets() {
   console.info(`Local targets verified: Prisma ${appUrl.host}, direct ${migrationUrl.host}, Auth ${authUrl.host}`);
   return { migrationUrl, authUrl, anonKey, adminKey };
 }
+
+test('shares atomic production rate limits across connections using the restricted runtime role', async (t) => {
+  const local = await connectLocalServices(t);
+  const other = new PrismaClient();
+  t.after(() => other.$disconnect());
+  const key = `release-test-${randomUUID()}`;
+  const repositories = [new PrismaRateLimitRepository(local.database), new PrismaRateLimitRepository(other)];
+  try {
+    const result = await Promise.all(Array.from({ length: 16 }, (_, index) =>
+      repositories[index % 2]!.consume(key, 5, 60_000)));
+    assert.equal(result.filter(({ count }) => count <= 5).length, 5);
+    assert.equal((await local.database.rateLimitBucket.findUniqueOrThrow({ where: { key } })).count, 6);
+    await local.database.rateLimitBucket.update({ where: { key }, data: { expiresAt: new Date(0) } });
+    assert.deepEqual(await repositories[1]!.consume(key, 5, 60_000), { count: 1, reset: 60 });
+  } finally {
+    await local.database.rateLimitBucket.deleteMany({ where: { key } });
+  }
+});
 
 const authOptions = { auth: { autoRefreshToken: false, persistSession: false } };
 type LocalServices = Awaited<ReturnType<typeof connectLocalServices>>;
@@ -342,6 +361,17 @@ test('demo checkout against isolated local Supabase and PostgreSQL', async (t) =
     assert.equal((await database.inventory.findUniqueOrThrow({ where: { variantId: fixture.variantId } })).quantity, BASE_STOCK);
     assert.equal(await database.cartItem.count({ where: { cartId: input.cartId } }), 1);
     assert.ok(await fixture.service.start(input));
+  });
+
+  await t.test('rejects an archived cart variant without touching stock, coupon or the cart line', async (t) => {
+    const fixture = await createFixture(t, local);
+    const input = fixture.checkoutInput();
+    await database.variant.update({ where: { id: fixture.variantId }, data: { deletedAt: new Date() } });
+    await assert.rejects(fixture.service.start(input), VariantNotFoundError);
+    assert.equal(await database.order.count({ where: { userId: input.userId } }), 0);
+    assert.equal((await database.inventory.findUniqueOrThrow({ where: { variantId: fixture.variantId } })).quantity, BASE_STOCK);
+    assert.equal((await database.coupon.findUniqueOrThrow({ where: { id: fixture.couponId } })).usedCount, 0);
+    assert.equal(await database.cartItem.count({ where: { cartId: input.cartId } }), 1);
   });
 
   await t.test('validates explicit approval, checkout key and ownership using real Auth-created profiles', async (t) => {

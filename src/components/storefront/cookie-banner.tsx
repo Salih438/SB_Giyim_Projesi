@@ -61,8 +61,8 @@ export function CookieBanner() {
   if (!isVisible || isCartOpen) return null;
 
   return (
-    <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-md z-50 animate-in fade-in slide-in-from-bottom-5 duration-300">
-      <div className="bg-white/95 backdrop-blur-md border border-stone-brand rounded-3xl max-h-[70dvh] overflow-y-auto p-4 sm:p-6 shadow-2xl space-y-4 text-neutral-900">
+    <div role="region" aria-label="Çerez tercihleri" className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 right-3 sm:left-auto sm:right-6 sm:max-w-md z-50 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-5 duration-300">
+      <div className="bg-white/95 backdrop-blur-md border border-stone-brand rounded-2xl max-h-[48dvh] sm:max-h-[70dvh] overflow-y-auto p-3 sm:p-6 shadow-2xl space-y-3 text-neutral-900">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2">
             <span className="text-xl">🍪</span>
@@ -71,7 +71,7 @@ export function CookieBanner() {
           <button
             onClick={handleAcceptNecessary}
             aria-label="Çerez bildirimini kapat"
-            className="size-8 shrink-0 text-neutral-600 hover:text-neutral-950 text-xs"
+            className="size-10 shrink-0 text-neutral-700 hover:text-neutral-950 text-sm rounded focus-visible:outline-2"
           >
             ✕
           </button>

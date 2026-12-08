@@ -1,10 +1,12 @@
 import type { MetadataRoute } from 'next';
 import { prismaAdmin } from '@/lib/db';
+import { allowSearchIndexing, getSiteOrigin } from '@/lib/site-origin';
 
 export const dynamic = 'force-dynamic';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env['NEXT_PUBLIC_SITE_URL'] || 'https://sbgiyim.com';
+  if (!allowSearchIndexing()) return [];
+  const baseUrl = getSiteOrigin();
 
   const [categories, products, pages] = await Promise.all([
     prismaAdmin.category.findMany({ select: { slug: true } }),
@@ -25,30 +27,24 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'daily',
       priority: 0.9,
     },
-    {
-      url: `${baseUrl}/cart`,
-      lastModified: new Date(),
-      changeFrequency: 'monthly',
-      priority: 0.3,
-    },
   ];
 
   const categoryUrls: MetadataRoute.Sitemap = categories.map((cat) => ({
-    url: `${baseUrl}/category/${cat.slug}`,
+    url: `${baseUrl}/category/${encodeURIComponent(cat.slug)}`,
     lastModified: new Date(),
     changeFrequency: 'weekly',
     priority: 0.8,
   }));
 
   const productUrls: MetadataRoute.Sitemap = products.map((prod) => ({
-    url: `${baseUrl}/products/${prod.id}`,
+    url: `${baseUrl}/products/${encodeURIComponent(prod.id)}`,
     lastModified: prod.updatedAt,
     changeFrequency: 'weekly',
     priority: 0.7,
   }));
 
   const pageUrls: MetadataRoute.Sitemap = pages.map((page) => ({
-    url: `${baseUrl}/pages/${page.slug}`,
+    url: `${baseUrl}/pages/${encodeURIComponent(page.slug)}`,
     lastModified: page.updatedAt,
     changeFrequency: 'monthly',
     priority: 0.5,

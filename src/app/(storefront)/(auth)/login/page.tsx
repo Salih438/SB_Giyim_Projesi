@@ -1,5 +1,7 @@
 'use client';
 
+import { useHydrated } from '@/lib/hooks/use-hydrated';
+
 import { useState, useTransition } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { customerLoginAction } from '@/lib/actions/storefront.auth.actions';
@@ -12,6 +14,7 @@ export default function CustomerLoginPage() {
   const urlError = searchParams.get('error');
   const urlMessage = searchParams.get('message');
 
+  const hydrated = useHydrated();
   const [isPending, startTransition] = useTransition();
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -57,7 +60,7 @@ export default function CustomerLoginPage() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form method="post" onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label
               htmlFor="login-email"
@@ -100,7 +103,7 @@ export default function CustomerLoginPage() {
 
           <button
             type="submit"
-            disabled={isPending}
+            disabled={!hydrated || isPending}
             className="w-full py-3.5 bg-neutral-950 hover:bg-neutral-800 disabled:bg-neutral-300 text-white font-bold text-xs uppercase tracking-widest rounded-xl transition-all shadow-md mt-2"
           >
             {isPending ? 'Giriş Yapılıyor...' : 'Giriş Yap'}

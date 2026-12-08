@@ -2,8 +2,11 @@ import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { NextResponse, type NextRequest } from 'next/server';
 import { safeRedirectPath } from '@/lib/security/redirect';
 import { getActiveCartContext } from '@/lib/cart/cart-session';
+import { getAuthOrigin } from '@/lib/site-origin';
+import { z } from 'zod';
 
 export const dynamic = 'force-dynamic';
+const authCode = z.string().min(1).max(512);
 
 /**
  * Supabase Auth Callback Route Handler.
@@ -12,21 +15,14 @@ export const dynamic = 'force-dynamic';
  */
 export async function GET(request: NextRequest) {
   const requestUrl = new URL(request.url);
-  const code = requestUrl.searchParams.get('code');
+  const code = authCode.safeParse(requestUrl.searchParams.get('code'));
   const next = requestUrl.searchParams.get('next') ?? '/account/orders';
-  const error = requestUrl.searchParams.get('error');
-  const errorDescription = requestUrl.searchParams.get('error_description');
+  const origin = getAuthOrigin(requestUrl.host);
+  if (!origin) return new NextResponse('Doğrulama işlemi şu anda kullanılamıyor.', { status: 503 });
 
-  if (error) {
-    console.error('[Auth Callback] Error from Supabase:', error, errorDescription);
-    const loginUrl = new URL('/login', requestUrl.origin);
-    loginUrl.searchParams.set('error', errorDescription ?? 'Doğrulama işlemi başarısız oldu.');
-    return NextResponse.redirect(loginUrl);
-  }
-
-  if (code) {
+  if (code.success && !requestUrl.searchParams.has('error')) {
     const supabase = await createSupabaseServerClient();
-    const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+    const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code.data);
 
     if (!exchangeError) {
       try {
@@ -36,14 +32,14 @@ export async function GET(request: NextRequest) {
       }
       // Clean redirect to the designated post-auth route
       const destination = safeRedirectPath(next, '/account/orders');
-      return NextResponse.redirect(new URL(destination, requestUrl.origin));
+      return NextResponse.redirect(new URL(destination, origin));
     }
 
-    console.error('[Auth Callback] exchangeCodeForSession failed:', exchangeError.message);
+    console.warn('[Auth Callback] Session exchange rejected');
   }
 
   // If no code was provided or code exchange failed (e.g. link expired or already used)
-  const loginUrl = new URL('/login', requestUrl.origin);
+  const loginUrl = new URL('/login', origin);
   loginUrl.searchParams.set('error', 'Doğrulama bağlantısı geçersiz veya süresi dolmuş.');
   return NextResponse.redirect(loginUrl);
 }

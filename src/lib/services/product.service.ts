@@ -1,6 +1,7 @@
 import type { IProductRepository } from '../repositories/interfaces/product.repository.interface';
 import type { PaginatedProducts, ProductEntity, ProductFilterParams } from '../repositories/interfaces/types';
 import { ProductNotFoundError } from '../errors';
+import { storefrontPhotoUrl } from '../catalog/demo-catalog-image';
 import {
   validate,
   listProductsFilterSchema,
@@ -78,6 +79,11 @@ export class ProductService {
    */
   async getRelatedProducts(productId: string, limit = 4): Promise<ProductEntity[]> {
     const product = await this.getById(productId);
+    return this.getRelatedProductsFor(product, limit);
+  }
+
+  /** Finds related items using a product that was already loaded by the caller. */
+  getRelatedProductsFor(product: Pick<ProductEntity, 'id' | 'categoryId'>, limit = 4): Promise<ProductEntity[]> {
     return this.productRepo.getRelated(product.id, product.categoryId, limit);
   }
 
@@ -103,8 +109,8 @@ export class ProductService {
     });
 
     const products: SearchSuggestionItem[] = searchResult.items.map((p) => {
-      const primaryImg =
-        p.images?.find((img) => img.isPrimary)?.url || p.images?.[0]?.url;
+      const photos = p.images?.filter((image) => storefrontPhotoUrl(image.url));
+      const primaryImg = photos?.find((img) => img.isPrimary)?.url || photos?.[0]?.url;
 
       return {
         id: p.id,

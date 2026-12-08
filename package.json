@@ -14,18 +14,20 @@
     "test:watch": "vitest",
     "test:db": "tsx --test tests/integration/demo-checkout.postgres.ts",
     "test:e2e": "playwright test",
-    "seed": "tsx prisma/seed.ts"
+    "seed": "tsx prisma/seed.ts",
+    "seed:images": "node --import tsx prisma/seed/images.ts"
   },
   "dependencies": {
     "@prisma/client": "^6",
     "@supabase/ssr": "^0.12.4",
     "@supabase/supabase-js": "^2.112.3",
-    "next": "16.3.2",
+    "next": "16.5.0",
     "react": "19.2.8",
     "react-dom": "19.2.8",
+    "sharp": "0.35.6",
     "sonner": "^2.0.8",
     "stripe": "^22.5.0",
-    "zod": "^3"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@playwright/test": "^1.62.1",
@@ -38,7 +40,7 @@
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^4.7.0",
     "eslint": "^9",
-    "eslint-config-next": "16.3.2",
+    "eslint-config-next": "16.5.0",
     "eslint-config-prettier": "^10.1.8",
     "jsdom": "^26.1.0",
     "prettier": "^3.9.6",

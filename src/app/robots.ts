@@ -1,16 +1,14 @@
 import type { MetadataRoute } from 'next';
+import { allowSearchIndexing, getSiteOrigin } from '@/lib/site-origin';
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = process.env['NEXT_PUBLIC_SITE_URL'] || 'https://sbgiyim.com';
+  if (!allowSearchIndexing()) return { rules: { userAgent: '*', disallow: '/' } };
 
   return {
-    rules: [
-      {
-        userAgent: '*',
-        allow: ['/', '/products', '/category/', '/pages/', '/login', '/register'],
-        disallow: ['/admin/', '/account/', '/checkout/', '/api/'],
-      },
-    ],
-    sitemap: `${baseUrl}/sitemap.xml`,
+    rules: {
+      userAgent: '*',
+      disallow: ['/admin', '/account', '/cart', '/checkout', '/favorites', '/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/auth', '/api'],
+    },
+    sitemap: `${getSiteOrigin()}/sitemap.xml`,
   };
 }

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useTransition, useCallback, type RefObject } from 'react';
 import { useRouter } from 'next/navigation';
-import Image from 'next/image';
+import { ProductDisplayImage } from '../product-display-image';
 import Link from 'next/link';
 import { getSearchSuggestionsAction } from '@/lib/actions/storefront.search.actions';
 import type { SearchSuggestionsResult } from '@/lib/services/product.service';
@@ -201,17 +201,13 @@ export function SearchAutocompleteDropdown({ isOpen, onClose, trigger }: SearchA
 
                         <div className="flex items-center gap-3">
                           <div className="w-11 h-14 bg-sand rounded-xl overflow-hidden relative shrink-0 border border-stone-brand">
-                            {item.imageUrl ? (
-                              <Image
+                              <ProductDisplayImage
                                 src={item.imageUrl}
                                 alt={item.name}
                                 fill
                                 sizes="44px"
                                 className="object-cover group-hover:scale-105 transition-transform duration-300"
                               />
-                            ) : (
-                              <div className="w-full h-full flex items-center justify-center text-xs">👔</div>
-                            )}
                           </div>
 
                           <div>

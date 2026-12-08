@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
+import { SBMonogram } from '@/components/ui/sb-monogram';
 
 export const ADMIN_NAV_ITEMS = [
   { label: 'Genel Bakış', href: '/admin', icon: '📊' },
@@ -22,6 +23,7 @@ export function AdminSidebar() {
   return (
     <aside className="hidden md:flex w-64 bg-zinc-900 text-zinc-100 flex-col min-h-screen border-r border-zinc-800 shrink-0">
       <div className="p-6 border-b border-zinc-800 flex items-center gap-3">
+        <SBMonogram className="size-8 shrink-0 text-amber-200" />
         <span className="text-2xl font-bold tracking-tight bg-gradient-to-r from-amber-400 to-orange-500 bg-clip-text text-transparent">
           SB Giyim
         </span>
@@ -107,6 +109,7 @@ export function AdminMobileDrawer({ isOpen, onClose }: AdminMobileDrawerProps) {
       <div className="fixed inset-y-0 left-0 w-72 max-w-[80vw] bg-zinc-900 text-zinc-100 flex flex-col z-10 border-r border-zinc-800 shadow-2xl animate-in slide-in-from-left duration-300">
         <div className="p-5 border-b border-zinc-800 flex items-center justify-between">
           <div className="flex items-center gap-2">
+            <SBMonogram className="size-8 shrink-0 text-amber-200" />
             <span className="text-xl font-bold bg-gradient-to-r from-amber-400 to-orange-500 bg-clip-text text-transparent">
               SB Giyim
             </span>

@@ -12,6 +12,10 @@ import {
   type UpdateCategoryInput,
 } from '../validations';
 
+function flattenCategories(nodes: CategoryEntity[]): CategoryEntity[] {
+  return nodes.flatMap((node) => [node, ...flattenCategories(node.children ?? [])]);
+}
+
 /**
  * Category Business Logic Service
  * Orchestrates category hierarchy, tree listing, recursive descendant discovery, and administrative mutations.
@@ -58,52 +62,16 @@ export class CategoryService {
    * Recursively resolves all descendant category IDs (self + all subcategories) for a given category slug or ID.
    * Enables parent category browsing (e.g. 'Erkek' / 'Men') to fetch all nested products.
    */
-  async getDescendantCategoryIds(slugOrId: string): Promise<string[]> {
-    let root: CategoryEntity | null = null;
-    try {
-      root = await this.getBySlug(slugOrId);
-    } catch {
-      try {
-        root = await this.getById(slugOrId);
-      } catch {
-        return [];
-      }
-    }
+  async getDescendantCategoryIds(slugOrId: string, preloaded?: CategoryEntity[]): Promise<string[]> {
+    const tree = preloaded ?? await this.getTree();
+    const all = flattenCategories(tree);
+    const root = all.find((node) => node.slug === slugOrId) ?? all.find((node) => node.id === slugOrId);
+    return root ? flattenCategories([root]).map(({ id }) => id) : [];
+  }
 
-    if (!root) return [];
-
-    const tree = await this.getTree();
-    const ids: string[] = [];
-
-    const collectDescendants = (node: CategoryEntity) => {
-      ids.push(node.id);
-      if (node.children) {
-        for (const child of node.children) {
-          collectDescendants(child);
-        }
-      }
-    };
-
-    const findNodeInTree = (nodes: CategoryEntity[]): boolean => {
-      for (const node of nodes) {
-        if (node.id === root!.id) {
-          collectDescendants(node);
-          return true;
-        }
-        if (node.children && node.children.length > 0) {
-          if (findNodeInTree(node.children)) return true;
-        }
-      }
-      return false;
-    };
-
-    findNodeInTree(tree);
-
-    if (ids.length === 0) {
-      ids.push(root.id);
-    }
-
-    return ids;
+  /** Finds an exact category slug in a tree already loaded for the storefront. */
+  getCategoryInTree(tree: CategoryEntity[], slug: string): CategoryEntity | undefined {
+    return flattenCategories(tree).find((category) => category.slug === slug);
   }
 
   /**

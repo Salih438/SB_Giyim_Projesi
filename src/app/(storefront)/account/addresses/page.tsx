@@ -1,21 +1,13 @@
 import { prismaAdmin } from '@/lib/db';
 import { PrismaAddressRepository } from '@/lib/repositories/prisma/address.prisma.repository';
 import { AddressService } from '@/lib/services/address.service';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { requireAccountUser } from '@/lib/services/customer-account.server';
 import { AddressManager } from '@/components/storefront/address-manager';
-import { redirect } from 'next/navigation';
 
 export const dynamic = 'force-dynamic';
 
 export default async function CustomerAddressesPage() {
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect('/login?redirect=/account/addresses');
-  }
+  const user = await requireAccountUser('/account/addresses');
 
   const addressRepo = new PrismaAddressRepository(prismaAdmin);
   const addressService = new AddressService(addressRepo);

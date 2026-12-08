@@ -42,7 +42,7 @@ export class PrismaProductRepository extends BasePrismaRepository implements IPr
       where.deletedAt = null;
     }
 
-    if (filters.categoryIds && filters.categoryIds.length > 0) {
+    if (filters.categoryIds) {
       where.categoryId = { in: filters.categoryIds };
     } else if (filters.categoryId) {
       where.categoryId = filters.categoryId;
@@ -65,8 +65,11 @@ export class PrismaProductRepository extends BasePrismaRepository implements IPr
     if (filters.size || filters.color || filters.inStockOnly) {
       where.variants = {
         some: {
+          deletedAt: null,
           ...(filters.size && { size: filters.size }),
-          ...(filters.color && { color: filters.color }),
+          ...(filters.color && {
+            OR: [{ color: filters.color }, { color: { startsWith: `${filters.color}|` } }],
+          }),
           ...(filters.inStockOnly && {
             inventory: {
               quantity: { gt: 0 },
@@ -96,7 +99,7 @@ export class PrismaProductRepository extends BasePrismaRepository implements IPr
         where,
         skip,
         take: limit,
-        orderBy,
+        orderBy: [orderBy, { id: 'asc' }],
         include: {
           category: true,
           images: {
@@ -329,6 +332,7 @@ export class PrismaProductRepository extends BasePrismaRepository implements IPr
         color: v.color,
         size: v.size,
         sku: v.sku,
+        deletedAt: v.deletedAt,
         images: v.images?.map((img) => ({
           id: img.id,
           productId: img.productId,

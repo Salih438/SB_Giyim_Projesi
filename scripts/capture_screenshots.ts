@@ -1,13 +1,31 @@
 import { chromium } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { prismaAdmin } from '../src/lib/db';
+import { mkdir } from 'node:fs/promises';
 import * as path from 'path';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-const ARTIFACT_DIR = 'C:/Users/Salih/.gemini/antigravity-ide/brain/21013e36-ebfc-4f37-b3e8-64e39a6e4e15';
+const ARTIFACT_DIR = path.resolve('docs', 'screenshots');
+
+function isolatedCaptureOrigin() {
+  for (const [value, port] of [[SUPABASE_URL, '54321'], [process.env.DATABASE_URL, '54322'], [process.env.DIRECT_URL, '54322']]) {
+    const endpoint = new URL(value ?? '');
+    if (!['localhost', '127.0.0.1'].includes(endpoint.hostname) || endpoint.port !== port) {
+      throw new Error('Screenshot fixtures require local Supabase and PostgreSQL.');
+    }
+  }
+  const origin = new URL(process.env.SB_CAPTURE_ORIGIN ?? '');
+  if (process.env.E2E_LOCAL_DB !== '1' || origin.protocol !== 'http:' || origin.hostname !== '127.0.0.1' ||
+    !origin.port || origin.port === '3000' || origin.port !== process.env.E2E_PORT) {
+    throw new Error('Use the isolated Playwright server as SB_CAPTURE_ORIGIN.');
+  }
+  return origin.origin;
+}
 
 async function capture() {
+  const origin = isolatedCaptureOrigin();
+  await mkdir(ARTIFACT_DIR, { recursive: true });
   console.log('Launching browser (msedge channel)...');
   const browser = await chromium.launch({
     channel: 'msedge',
@@ -22,7 +40,7 @@ async function capture() {
 
   // 1. Screenshot 1: Denied / Redirected Access State (Unauthenticated /admin)
   console.log('1. Capturing unauthenticated access state (/admin)...');
-  await page.goto('http://localhost:3000/admin');
+  await page.goto(`${origin}/admin`);
   await page.waitForTimeout(1500);
   const screenshot1 = path.join(ARTIFACT_DIR, 'admin_access_denied.png');
   await page.screenshot({ path: screenshot1, fullPage: true });
@@ -52,7 +70,7 @@ async function capture() {
 
   // Login via UI form
   console.log('Logging in via /admin/login form...');
-  await page.goto('http://localhost:3000/admin/login');
+  await page.goto(`${origin}/admin/login`);
   await page.fill('input[name="email"]', adminEmail);
   await page.fill('input[name="password"]', adminPass);
   await page.click('button[type="submit"]');
@@ -65,7 +83,7 @@ async function capture() {
 
   // 3. Create Product with Two Variants
   console.log('3. Navigating to /admin/products/new...');
-  await page.goto('http://localhost:3000/admin/products/new');
+  await page.goto(`${origin}/admin/products/new`);
   await page.waitForTimeout(1500);
 
   await page.fill('input[placeholder*="Oxford"]', 'Klasik Deri Ceket');
@@ -92,7 +110,7 @@ async function capture() {
   await page.click('button[type="submit"]:has-text("Ürünü Oluştur")');
   await page.waitForTimeout(3000);
 
-  await page.goto('http://localhost:3000/admin/products');
+  await page.goto(`${origin}/admin/products`);
   await page.waitForTimeout(2000);
 
   const screenshot3 = path.join(ARTIFACT_DIR, 'admin_product_created.png');
@@ -109,7 +127,7 @@ async function capture() {
     },
   });
 
-  await page.goto('http://localhost:3000/admin/orders');
+  await page.goto(`${origin}/admin/orders`);
   await page.waitForTimeout(2000);
 
   await page.locator('select').first().selectOption('PROCESSING');

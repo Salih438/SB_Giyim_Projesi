@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { SBMonogram } from '@/components/ui/sb-monogram';
 import type { CategoryEntity, CustomPageEntity } from '@/lib/repositories/interfaces/types';
 import {
   TruckIcon,
@@ -83,12 +84,11 @@ export function StorefrontFooter({
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10">
           {/* Brand Column & Newsletter */}
           <div className="lg:col-span-2 space-y-4">
-            <Link href="/" className="flex flex-col">
-              <span className="font-serif text-2xl font-black tracking-[0.2em] text-neutral-950 uppercase">
-                SB GİYİM
-              </span>
-              <span className="text-[9px] tracking-[0.35em] text-neutral-500 uppercase font-sans -mt-1">
-                ISTANBUL • ATELIER
+            <Link href="/" className="inline-flex min-h-11 items-center gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2" aria-label="SB Giyim ana sayfa">
+              <SBMonogram className="size-10 shrink-0 text-neutral-950" />
+              <span className="flex flex-col">
+                <span className="font-serif text-2xl font-black tracking-[0.13em] text-neutral-950 uppercase">SB GİYİM</span>
+                <span className="text-[9px] tracking-[0.3em] text-neutral-600 uppercase font-sans -mt-1">ISTANBUL • ATELIER</span>
               </span>
             </Link>
             <p className="text-xs text-neutral-500 max-w-sm leading-relaxed">
@@ -107,7 +107,7 @@ export function StorefrontFooter({
             </h4>
             <ul className="space-y-2">
               <li>
-                <Link href="/products?sort=newest" className="hover:text-neutral-950 transition-colors">
+                <Link href="/products?sortBy=newest" className="hover:text-neutral-950 transition-colors">
                   Yeni Gelenler
                 </Link>
               </li>
