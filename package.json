@@ -15,7 +15,8 @@
     "test:db": "tsx --test tests/integration/demo-checkout.postgres.ts",
     "test:e2e": "playwright test",
     "seed": "tsx prisma/seed.ts",
-    "seed:images": "node --import tsx prisma/seed/images.ts"
+    "seed:images": "node --import tsx prisma/seed/images.ts",
+    "seed:catalog:expand": "node --import tsx prisma/seed/expand.ts"
   },
   "dependencies": {
     "@prisma/client": "^6",

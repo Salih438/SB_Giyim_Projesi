@@ -10,7 +10,7 @@ interface ProductFilterSidebarProps {
   selectedCategorySlug?: string;
 }
 
-const AVAILABLE_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '30', '32', '34', '36', '38', '40', '42'];
+const AVAILABLE_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '30', '32', '34', '36', '38', '40', '42', '104', '110', '116', '122'];
 const AVAILABLE_COLORS = [
   'Siyah',
   'Beyaz',

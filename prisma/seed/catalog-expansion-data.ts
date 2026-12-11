@@ -1,0 +1,55 @@
+const sizesByCut = {
+  shirt: ['S', 'M', 'L', 'XL'],
+  menPants: ['30', '32', '34', '36'],
+  womenTop: ['XS', 'S', 'M', 'L'],
+  womenPants: ['36', '38', '40', '42'],
+  dress: ['36', '38', '40', '42'],
+  kids: ['104', '110', '116', '122'],
+} as const;
+
+type Entry = readonly [
+  slug: string, name: string, category: string, price: number, color: string, hex: string,
+  cut: keyof typeof sizesByCut, stockPerSize: number, description: string, photoSubject: string,
+];
+
+const entries: readonly Entry[] = [
+  ["erkek-yikama-v-yaka-tisort","Yıkamalı V Yaka Tişört","erkek-ust-giyim",64900,"Füme","#4B4948","shirt",23,"V yakası ve yıkamalı pamuk yüzeyiyle yumuşak, rahat kesimli bir tişört.","charcoal washed cotton short sleeve T-shirt, visible V neckline, straight relaxed body, no print"],
+  ["erkek-uzun-kol-breton-tisort","Uzun Kollu Breton Tişört","erkek-ust-giyim",94900,"Ekru","#EEE2CB","shirt",16,"Ekru zemin üzerindeki lacivert şeritler ve kayık yaka, uzun kollu modele denizci görünümü verir.","ecru long-sleeve Breton top with thin navy horizontal stripes and boat neck"],
+  ["erkek-hakim-yaka-keten-gomlek","Hâkim Yaka Keten Gömlek","erkek-ust-giyim",154900,"Adaçayı","#909982","shirt",19,"Hâkim yaka, sedef görünümlü düğmeler ve havadar keten doku bir arada.","muted sage green linen long sleeve button-up shirt, small standing band collar, pearl-colored buttons, no chest pocket"],
+  ["erkek-flanel-oduncu-gomlek","Kareli Flanel Oduncu Gömleği","erkek-ust-giyim",139900,"Kiremit","#AD5946","shirt",14,"Fırçalanmış flanel, kiremit tonlu iri kareler ve çift kapaklı göğüs cebiyle tamamlanır.","brick-red and dark charcoal large plaid brushed flannel overshirt with two flap chest pockets, classic collar"],
+  ["erkek-fermuar-yaka-polar","Yarım Fermuarlı Polar","erkek-ust-giyim",144900,"Taş","#B5A48C","shirt",21,"Yumuşak polar gövde, dik yaka ve kısa fermuarla katmanlı giyime uygun.","taupe stone fleece pullover, half zipper at collar only, high stand collar, long sleeves, elastic cuffs"],
+  ["erkek-sac-orgu-kazak","Saç Örgü Desenli Kazak","erkek-ust-giyim",169900,"Bordo","#662F41","shirt",12,"Bordo tonlu kazakta iri saç örgüsü, yuvarlak yaka ve fitilli manşetler öne çıkar.","burgundy chunky cable-knit crew neck pullover, large raised vertical cable texture and ribbed cuffs"],
+  ["erkek-ispanyol-paca-jean","Hafif İspanyol Paça Jean","erkek-pantolon",179900,"İndigo","#2C4168","menPants",15,"Koyu indigo denim, dizden aşağı hafif açılan paça ve beş cep.","dark indigo men’s jeans, five pocket styling, gentle bootcut below the knee, full-length legs"],
+  ["erkek-pileli-kumas-pantolon","Tek Pileli Kumaş Pantolon","erkek-pantolon",199900,"Antrasit","#3F4549","menPants",14,"Öndeki tek pile hareket alanı verir. Ütü çizgisi ve düz paça kesimi görünümü toparlar.","charcoal tailored trousers, single front pleat on each side, crisp pressed crease, straight legs, no belt"],
+  ["erkek-yandan-cepli-kargo","Yandan Cepli Kanvas Kargo Pantolon","erkek-pantolon",184900,"Zeytin","#60634B","menPants",18,"Mat kanvas, diz hizasında kapaklı cepler ve bileğe doğru hafif daralan paça.","muted olive cotton canvas cargo trousers, two broad thigh flap pockets and tapered hems, natural canvas texture"],
+  ["erkek-su-itici-bomber","Dik Yakalı Bomber Ceket","erkek-dis-giyim",289900,"Gece Mavisi","#26384F","shirt",11,"Mat dokulu bomber ceket, metal fermuar ve esnek etek bandıyla bitirilir.","dark midnight-blue matte bomber jacket, central metal zip, short raised collar, rib-knit hem and wrist cuffs, no patches"],
+  ["erkek-kadife-yakali-ceket","Kadife Yakalı İş Ceketi","erkek-dis-giyim",319900,"Kahverengi","#71513F","shirt",9,"Tütün tonlu kanvas gövdeyi kontrast kadife yaka ve üstten dikilmiş cepler tamamlar.","tobacco brown canvas chore jacket with dark brown corduroy contrast collar and square patch pockets"],
+  ["erkek-yun-karisimli-kaban","Tek Düğmeli Yün Karışımlı Kaban","erkek-dis-giyim",449900,"Gri","#65666B","shirt",8,"Diz üstünde biten kaban, tek düğme ve geniş çentikli yakayla sade bir dış katman sunar.","mid gray wool blend knee-length coat, wide notched lapels, single visible button closure, slanted welt pockets"],
+  ["kadin-firfir-yaka-poplin-bluz","Fırfır Yakalı Poplin Bluz","kadin-ust-giyim",134900,"Beyaz","#F6F3EC","womenTop",16,"İnce yaka fırfırı ve hafif büzgülü kollar, tok pamuklu poplinle dengelenir.","white cotton poplin blouse with fine ruffled stand neckline, subtly gathered long sleeves and cuff buttons"],
+  ["kadin-kare-yaka-triko","Kare Yaka Fitilli Triko","kadin-ust-giyim",114900,"Siyah","#242324","womenTop",20,"Kare yaka, vücuda yakın kesim ve boyuna fitillerle tasarlanan ince triko.","black fitted long-sleeve rib-knit top with square neckline, fine vertical ribbing, waist-length"],
+  ["kadin-yarasa-kol-viskon-bluz","Yarasa Kollu Viskon Bluz","kadin-ust-giyim",124900,"Leylak","#A489AC","womenTop",12,"Dökümlü viskon, yarasa kol ve bilekte daralan manşetle yumuşak bir siluet çizer.","dusty lilac viscose blouse, wide batwing sleeves gathered into narrow cuffs, softly draped waist"],
+  ["kadin-inci-dugmeli-hirka","İnci Düğmeli Kısa Hırka","kadin-ust-giyim",159900,"Gül Kurusu","#A96876","womenTop",14,"Bel hizasındaki ince örgü hırkayı yuvarlak yaka ve inci görünümlü düğmeler tamamlar.","dusty rose cropped fine-knit cardigan with small pearl buttons and round neckline, closed front"],
+  ["kadin-genis-paca-keten","Geniş Paça Keten Pantolon","kadin-pantolon",189900,"Kum","#C5AC86","womenPants",17,"Doğal dokulu keten ve geniş paça, önde düzgün duran yüksek bel ile birleşir.","warm sand beige high-waisted linen trousers, very wide straight legs, flat clean front, subtle weave"],
+  ["kadin-yuksek-bel-mom-jean","Yüksek Bel Mom Jean","kadin-pantolon",174900,"Açık Mavi","#85A6BA","womenPants",18,"Açık yıkamalı denim, kalçada rahat ve bileğe doğru daralan mom jean kesimi.","light blue washed high-rise mom jeans, roomy hip, gently tapered ankle-length legs, subtle denim fading"],
+  ["kadin-bilek-boy-sigaret","Bilek Boy Sigaret Pantolon","kadin-pantolon",164900,"Lacivert","#222F51","womenPants",13,"Bilekte sonlanan dar paça ve temiz ön çizgi, sade kumaş pantolona belirgin form verir.","deep navy ankle-length cigarette pants with slim tailored straight legs and neat pressed creases"],
+  ["kadin-keten-gomlek-elbise","Kemerli Keten Gömlek Elbise","kadin-elbise",239900,"Haki","#737858","dress",13,"Düğmeli gövde ve kumaş kemer, diz altında biten keten gömlek elbiseye form verir.","warm khaki olive linen midi shirt dress, button-front and matching cloth waist tie belt, elbow sleeves"],
+  ["kadin-pileli-vual-elbise","Pileli Vual Midi Elbise","kadin-elbise",269900,"Gece Mavisi","#334560","dress",10,"Hafif vual katlar, hareketli pileli etek ve yuvarlak yaka bir arada.","midnight blue voile midi dress, fine pleated lower skirt, short cap sleeves, rounded neckline, no belt"],
+  ["kadin-kare-yaka-minikare-elbise","Kare Yaka Pötikare Elbise","kadin-elbise",219900,"Kırmızı","#A74643","dress",12,"Küçük kırmızı-beyaz kareler, kare yaka ve büzgülü kısa kollarla yazlık bir görünüm sunar.","red and off-white tiny gingham cotton dress, square neck, short puff sleeves and gently flared knee-length skirt"],
+  ["kadin-kisa-kapitone-ceket","Kısa Baklava Kapitone Ceket","kadin-dis-giyim",289900,"Zeytin","#626544","womenTop",11,"Bel hizasında biten ceket, baklava kapitone ve metal çıtçıtlarla tamamlanır.","short olive green diamond quilt jacket, metal snap fasteners, collarless round neck, waist-length"],
+  ["kadin-kusakli-yun-palto","Kuşaklı Yün Karışımlı Palto","kadin-dis-giyim",479900,"Karamel","#9C6947","womenTop",8,"Geniş şal yaka ve bağlanan kuşak, uzun yün karışımlı paltoyu sade tutar.","caramel brown long brushed wool wrap coat with wide shawl collar and tied fabric waist belt"],
+  ["cocuk-cizgili-uzun-kol","Çocuk Çizgili Uzun Kol Tişört","cocuk-ust-giyim",64900,"Lacivert","#253755","kids",19,"Lacivert pamuk zemin üzerinde ince beyaz çizgiler, yumuşak yuvarlak yaka.","child-sized navy and off-white thin-striped cotton long sleeve T-shirt with plain navy crew neck"],
+  ["cocuk-kanguru-cepli-kapsonlu","Çocuk Kanguru Cepli Kapüşonlu Sweatshirt","cocuk-ust-giyim",94900,"Mor","#826988","kids",17,"Kanguru cep ve rahat kapüşon, şardonlu iç yüzeyle tamamlanır.","child-sized muted plum hoodie with a wide kangaroo pouch pocket and no hood strings"],
+  ["cocuk-kontrast-yaka-polo","Çocuk Kontrast Yakalı Polo Tişört","cocuk-ust-giyim",74900,"Yeşil","#4B705D","kids",16,"Pike pamuklu polo tişörtte krem yaka ve iki düğmeli kısa pat bulunur.","child-sized soft forest green short sleeve pique polo shirt with contrasting cream collar and two buttons"],
+  ["cocuk-minik-cepli-keten-gomlek","Çocuk Cep Detaylı Keten Gömlek","cocuk-ust-giyim",109900,"Kum","#C6AF8A","kids",12,"Genişçe kollu keten karışımlı gömlek, küçük göğüs cebi ve mat düğmeler taşır.","child-sized sand beige short sleeve lightweight linen shirt, small chest pocket, matte buttons"],
+  ["cocuk-kordonlu-kumas-sort","Çocuk Bağcıklı Kumaş Şort","cocuk-alt-giyim",74900,"Haki","#75805C","kids",18,"Esnek bel ve dış bağcık, hafif dokuma şortu günlük kullanıma uygun kılar.","child-sized khaki olive woven shorts, elastic waistband with small center drawstring, slanted pockets"],
+  ["cocuk-katlamali-paca-jean","Çocuk Katlamalı Paça Jean","cocuk-alt-giyim",119900,"Açık Mavi","#7D9BAE","kids",14,"Yumuşak yıkamalı denim ve katlanmış paçalarla hareketli günlere uygun düz kalıp.","child-sized light blue denim jeans, visible neatly rolled cuffs and soft washed cotton denim texture"],
+  ["cocuk-rahat-fitilli-tayt","Çocuk Fitilli Tayt","cocuk-alt-giyim",59900,"Bordo","#803D4F","kids",21,"Esnek fitilli zemin, düz paça ve yumuşak bel lastiğiyle rahat bir tayt.","child-sized burgundy rib-knit leggings, narrow straight ankles, flat elastic waistband"],
+  ["cocuk-kapakli-cepli-yagmurluk","Çocuk Kapaklı Cepli Yağmurluk","cocuk-dis-giyim",189900,"Hardal","#BF913F","kids",11,"Hafif mat yağmurluğun kapüşonu, kapaklı ön cepleri ve çıtçıtlı fermuar örtüsü var.","child-sized mustard yellow matte hooded raincoat, two front flap pockets, snap placket over zip, no logo"],
+  ["cocuk-pelus-yakali-denim-ceket","Çocuk Pelüş Yakalı Kot Ceket","cocuk-dis-giyim",199900,"İndigo","#3E526B","kids",10,"Koyu denim gövdeye krem pelüş yaka ve metal düğmeler eşlik eder.","child-sized dark indigo denim jacket with a cream sherpa collar, front metal buttons and chest flap pockets"],
+  ["cocuk-fermuarli-yun-yelek","Çocuk Fermuarlı Keçe Yelek","cocuk-dis-giyim",139900,"Gri","#777A82","kids",13,"Yumuşak gri keçe yelek, önden fermuar ve iki dikey el cebiyle tamamlanır.","child-sized medium gray felted fleece vest, sleeveless, front zipper, small stand collar and two vertical hand pockets"],
+];
+
+/** Defines the additive demo launch collection and its product photo subjects. */
+export const catalogExpansion = entries.map(([slug, name, category, price, color, hex, cut, stockPerSize, description, photoSubject]) => ({
+  slug, name, category, price, color, hex, sizes: sizesByCut[cut], stockPerSize, description, photoSubject,
+}));

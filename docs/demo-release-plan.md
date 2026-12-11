@@ -45,6 +45,8 @@ PowerShell işlem değişkenleri Next.js ve Prisma dosya değerlerinden öncelik
 
 Bulutta 16 ürünün kimliği ve tek seed yer tutucusu paketle birebir eşleşti. `public/images/demo-catalog` yalnızca yerel aktarım kaynağıdır. Kayıtlı Storage görseli bulunmadığında mağaza SB yer tutucusunu gösterir. Kararlı Storage yolları ve salt okunur aktarım ön kontrolü yayın denetiminde belgelenmiştir. [Katalog görsel ön kontrolü](system-release-audit.md#katalog-görsel-aktarım-ön-kontrolü)
 
+50 ürünlük demo koleksiyonu için eklemeli seed ve yerel Storage doğrulaması ayrı komutla yürütülür. [Katalog genişletmesi](demo-catalog-expansion.md)
+
 ## Yerel doğrulama
 
 - Temiz PostgreSQL 17 kurulumunda 11 migration uygulandı. Mevcut Supabase şemasını temsil eden kopyada 4 eksik migration uygulandı. Her iki ortamda Prisma model farkı boş ve ikinci çalıştırmada bekleyen migration yok. Gölge veritabanında migration zinciri aynı hedefte art arda iki kez tekrarlandı.

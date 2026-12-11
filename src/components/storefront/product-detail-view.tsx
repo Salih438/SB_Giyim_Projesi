@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import type { ProductEntity, VariantEntity } from '@/lib/repositories/interfaces/types';
+import { describeVariantColor } from '@/lib/catalog/variant-color';
 import { useCart } from './cart-provider';
 import { useWishlist } from '@/lib/hooks/use-wishlist';
 import { ProductMediaGallery } from './product-media-gallery';
@@ -46,6 +47,7 @@ export function ProductDetailView({
   // Distinct colors and sizes
   const colors = Array.from(new Set(variants.map((v) => v.color).filter(Boolean)));
   const [selectedColor, setSelectedColor] = useState<string>(colors[0] ?? '');
+  const selectedColorLabel = describeVariantColor(selectedColor).label;
 
   // Available sizes for currently selected color
   const availableSizesForColor = variants
@@ -94,7 +96,7 @@ export function ProductDetailView({
     setIsAdding(false);
 
     if (res.success) {
-      toast.success(`${product.name} (${selectedColor} / ${selectedSize}) sepete eklendi!`, {
+      toast.success(`${product.name} (${selectedColorLabel} / ${selectedSize}) sepete eklendi!`, {
         action: {
           label: 'Sepeti Gör',
           onClick: () => openCart(),
@@ -230,7 +232,7 @@ export function ProductDetailView({
           {colors.length > 0 && (
             <div className="space-y-3">
               <label className="block text-xs font-bold text-neutral-950 uppercase tracking-wider">
-                Renk: <span className="font-normal text-neutral-600">{selectedColor}</span>
+                Renk: <span className="font-normal text-neutral-600">{selectedColorLabel}</span>
               </label>
               <div className="flex flex-wrap gap-2">
                 {colors.map((color) => {
@@ -239,6 +241,7 @@ export function ProductDetailView({
                     <button
                       key={color}
                       type="button"
+                      aria-pressed={isSelected}
                       onClick={() => handleColorSelect(color)}
                       className={`px-4 py-2 rounded-xl text-xs font-medium transition-all ${
                         isSelected
@@ -246,7 +249,7 @@ export function ProductDetailView({
                           : 'bg-white text-neutral-700 hover:text-neutral-950 border border-stone-brand hover:border-neutral-400'
                       }`}
                     >
-                      {color}
+                      {describeVariantColor(color).label}
                     </button>
                   );
                 })}
@@ -471,7 +474,7 @@ export function ProductDetailView({
       {/* Back-In-Stock Notification Modal */}
       <BackInStockModal
         productName={product.name}
-        color={selectedColor}
+        color={selectedColorLabel}
         size={selectedSize}
         isOpen={isBackInStockOpen}
         onClose={() => setIsBackInStockOpen(false)}
@@ -482,7 +485,7 @@ export function ProductDetailView({
         productName={product.name}
         formattedPrice={formattedPrice}
         primaryImage={primaryImage}
-        selectedColor={selectedColor}
+        selectedColor={selectedColorLabel}
         selectedSize={selectedSize}
         isOutOfStock={isOutOfStock}
         isAdding={isAdding}

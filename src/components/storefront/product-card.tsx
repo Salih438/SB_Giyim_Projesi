@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import type { ProductEntity } from '@/lib/repositories/interfaces/types';
 import { withStorefrontProductPhotos } from '@/lib/catalog/demo-catalog-image';
+import { describeVariantColor } from '@/lib/catalog/variant-color';
 import { QuickViewModal } from './quick-view-modal';
 import { useWishlist } from '@/lib/hooks/use-wishlist';
 import { ProductDisplayImage } from './product-display-image';
@@ -184,11 +185,13 @@ export function ProductCard({ product: storedProduct, priority = false, catalogu
               <div className="flex items-center gap-1">
                 {colors.map((c) => {
                   const isSelected = selectedColor === c;
+                  const { label, swatch } = describeVariantColor(c);
                   return (
                     <button
                       key={c}
                       type="button"
-                      aria-label={`Renk seç: ${c}`}
+                      aria-label={`Renk seç: ${label}`}
+                      aria-pressed={isSelected}
                       onClick={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
@@ -202,31 +205,8 @@ export function ProductCard({ product: storedProduct, priority = false, catalogu
                             ? 'border-neutral-950 ring-1 ring-neutral-950 scale-110'
                             : 'border-neutral-300 group-hover/swatch:border-neutral-600'
                         }`}
-                        style={{
-                          backgroundColor:
-                            c.toLowerCase() === 'beyaz' || c.toLowerCase() === 'white'
-                              ? '#ffffff'
-                              : c.toLowerCase() === 'siyah' || c.toLowerCase() === 'black'
-                              ? '#111111'
-                              : c.toLowerCase() === 'lacivert' || c.toLowerCase() === 'navy'
-                              ? '#1e293b'
-                              : c.toLowerCase() === 'bej' || c.toLowerCase() === 'cream'
-                              ? '#e6dfd5'
-                              : c.toLowerCase() === 'haki' || c.toLowerCase() === 'khaki'
-                              ? '#57534e'
-                              : c.toLowerCase() === 'mavi' || c.toLowerCase() === 'blue'
-                              ? '#3b82f6'
-                              : c.toLowerCase() === 'kırmızı' || c.toLowerCase() === 'red'
-                              ? '#ef4444'
-                              : c.toLowerCase() === 'yeşil' || c.toLowerCase() === 'green'
-                              ? '#22c55e'
-                              : c.toLowerCase() === 'kahverengi' || c.toLowerCase() === 'brown'
-                              ? '#92400e'
-                              : c.toLowerCase() === 'gri' || c.toLowerCase() === 'grey' || c.toLowerCase() === 'gray'
-                              ? '#9ca3af'
-                              : '#a8a29e',
-                        }}
-                        title={c}
+                        style={{ backgroundColor: swatch }}
+                        title={label}
                       />
                     </button>
                   );

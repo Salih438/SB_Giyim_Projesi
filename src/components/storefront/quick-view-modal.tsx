@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import type { ProductEntity, VariantEntity } from '@/lib/repositories/interfaces/types';
+import { describeVariantColor } from '@/lib/catalog/variant-color';
 import { useCart } from './cart-provider';
 import { toast } from 'sonner';
 import Link from 'next/link';
@@ -149,13 +150,14 @@ export function QuickViewModal({ product, isOpen = true, onClose }: QuickViewMod
             {colors.length > 0 && (
               <div className="mt-5">
                 <label className="block text-xs font-semibold text-neutral-700 mb-2">
-                  Renk: <span className="font-bold text-neutral-950">{selectedColor}</span>
+                  Renk: <span className="font-bold text-neutral-950">{describeVariantColor(selectedColor).label}</span>
                 </label>
                 <div className="flex flex-wrap gap-2">
                   {colors.map((c) => (
                     <button
                       key={c}
                       type="button"
+                      aria-pressed={selectedColor === c}
                       onClick={() => {
                         setSelectedColor(c);
                         const newSizes = variants.filter((v) => v.color === c).map((v) => v.size);
@@ -169,7 +171,7 @@ export function QuickViewModal({ product, isOpen = true, onClose }: QuickViewMod
                           : 'bg-cream text-neutral-700 border-stone-brand hover:border-neutral-400'
                       }`}
                     >
-                      {c}
+                      {describeVariantColor(c).label}
                     </button>
                   ))}
                 </div>
